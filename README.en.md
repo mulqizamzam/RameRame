@@ -67,7 +67,6 @@ A Linux host without `gdk-3.0` cannot run a full `cargo build`; that is an envir
 
 ```bash
 npm install
-npm run tauri -- icon icon-source.png  # once: generate src-tauri/icons/ (absent from snapshot)
 npm test              # contracts, browser logic, config flow, Rust tests
 npm run lint           # invariants + node --check
 npm run typecheck      # strict checkJs on ui/js/core.js
@@ -77,6 +76,8 @@ npm run tauri -- dev   # run the app (needs Tauri toolchain)
 ```
 
 Windows installer: `npm run tauri -- build -- --bundles nsis,msi`.
+
+App icons ship in `src-tauri/icons/` (generated from `icon-source.png`). If the source icon changes, rerun `npm run tauri -- icon icon-source.png`.
 
 ## Documentation map
 

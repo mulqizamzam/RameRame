@@ -67,7 +67,6 @@ Host Linux tanpa `gdk-3.0` **tidak** dapat menjalankan `cargo build` penuh; ini 
 
 ```bash
 npm install
-npm run tauri -- icon icon-source.png  # sekali: hasilkan src-tauri/icons/ (belum ada di snapshot)
 npm test              # kontrak, logika browser, alur config, tes Rust
 npm run lint           # invariant + node --check
 npm run typecheck      # checkJs ketat pada ui/js/core.js
@@ -77,6 +76,8 @@ npm run tauri -- dev   # jalankan aplikasi (butuh toolchain Tauri)
 ```
 
 Build installer Windows: `npm run tauri -- build -- --bundles nsis,msi`.
+
+Ikon aplikasi sudah tersedia di `src-tauri/icons/` (dibuat dari `icon-source.png`). Jika ikon sumber diubah, jalankan ulang `npm run tauri -- icon icon-source.png`.
 
 ## Peta dokumentasi
 
