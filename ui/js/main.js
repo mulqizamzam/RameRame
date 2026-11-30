@@ -1,7 +1,7 @@
 import { lockIdleMinutes, notifModeOf } from "./core.js";
 import { CATALOG, applyDiskConfig, el, hydrate, invoke, listen, markOnboarded, pushMaxAlive, pushPinned, pushPolicies, read, S, saveDownloads, saveServices, saveSplit, scheduleSave, write } from "./store.js";
 import { openPanel, closePanels, wirePanelDismiss } from "./panels.js";
-import { renderPicker, renderServices, switchTo, addCustom, togglePin, openEditor, toggleDisabled, openPermDialog, savePermDialog, contextAction, updateBadge, openServiceList, renderServiceList } from "./services.js";
+import { renderPicker, renderServices, switchTo, addCustom, togglePin, openEditor, toggleDisabled, openPermDialog, savePermDialog, contextAction, updateBadge, openServiceList, renderServiceList, wireRailKeys } from "./services.js";
 import { wireNotifications, openInbox } from "./notifications.js";
 import { wireDownloads, openDownloads, renderDlBadge } from "./downloads.js";
 import { applyMute, startMuteTicker, setManual } from "./mute.js";
@@ -248,6 +248,7 @@ async function boot() {
   hydrate();
   renderAll();
   wirePanelDismiss();
+  wireRailKeys();
   wireChrome();
   wireEvents();
   wireSplit();

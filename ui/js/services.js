@@ -5,6 +5,25 @@ import { emptyState, iconVisual, tile, toast, toastUndo, uniqueGroups } from "./
 
 export function groupOf(service) { return String((service && service.group) || "").trim(); }
 
+export function wireRailKeys() {
+  el("services").addEventListener("keydown", (event) => {
+    const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+    if (!keys.includes(event.key)) return;
+    const buttons = [...el("services").querySelectorAll(".svc")];
+    if (!buttons.length) return;
+    const at = buttons.indexOf(document.activeElement);
+    let next = at < 0 ? 0 : at;
+    if (event.key === "ArrowDown") next = Math.min(buttons.length - 1, next + 1);
+    if (event.key === "ArrowUp") next = Math.max(0, next - 1);
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = buttons.length - 1;
+    event.preventDefault();
+    for (const node of buttons) node.tabIndex = -1;
+    buttons[next].tabIndex = 0;
+    buttons[next].focus();
+  });
+}
+
 export function renderServices() {
   const nav = el("services");
   nav.innerHTML = "";
@@ -22,6 +41,8 @@ export function renderServices() {
     button.className = "svc" + (service.id === S.activeId ? " active" : "") + (S.disabled.has(service.id) ? " disabled" : "");
     button.dataset.svc = service.id;
     button.title = service.name;
+    button.tabIndex = -1;
+    if (service.id === S.activeId) button.setAttribute("aria-current", "true");
     button.appendChild(iconVisual(service, 28));
     if (S.pinned.has(service.id)) {
       const pin = document.createElement("i");
@@ -48,6 +69,9 @@ export function renderServices() {
     button.addEventListener("click", () => switchTo(service));
     nav.appendChild(button);
   }
+  const buttons = [...nav.querySelectorAll(".svc")];
+  const roving = buttons.find((node) => node.classList.contains("active")) || buttons[0];
+  if (roving) roving.tabIndex = 0;
   document.body.classList.toggle("showNames", S.showNames);
   el("activeName").textContent = S.activeId ? (S.services.find((s) => s.id === S.activeId)?.name || "") : "";
 }
