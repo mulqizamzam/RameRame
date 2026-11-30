@@ -11,6 +11,8 @@ export async function openPanel(id) {
   if (S.appLocked) return;
   const panel = el(id);
   if (!panel) return;
+  if (!panel.hasAttribute("role")) panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-modal", "true");
   seq += 1;
   lastFocus = document.activeElement;
   for (const name of PANELS) {
@@ -80,8 +82,20 @@ export function wirePanelDismiss() {
     }
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    if (PANELS.some((name) => !el(name).hidden)) closePanels();
+    if (event.key === "Escape") {
+      if (PANELS.some((name) => !el(name).hidden)) closePanels();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const panel = PANELS.map(el).find((node) => node && !node.hidden);
+    if (!panel) return;
+    const items = [...panel.querySelectorAll('button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
+      .filter((node) => node.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
   for (const button of document.querySelectorAll(".closeBtn")) {
     button.addEventListener("click", closePanels);

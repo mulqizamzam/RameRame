@@ -78,6 +78,8 @@ export function renderQuick() {
     rows.push(entry);
     const div = document.createElement("div");
     div.className = "quickRow";
+    div.setAttribute("role", "option");
+    div.setAttribute("aria-selected", "false");
     div.appendChild(iconVisual(entry.service || { name: entry.label }, 22));
     const text = document.createElement("span");
     text.textContent = entry.label;
@@ -99,7 +101,11 @@ export function renderQuick() {
 }
 
 function paintSelection() {
-  [...el("quickList").children].forEach((node, i) => node.classList.toggle("sel", i === selected));
+  [...el("quickList").children].forEach((node, i) => {
+    const on = i === selected;
+    node.classList.toggle("sel", on);
+    if (node.getAttribute("role") === "option") node.setAttribute("aria-selected", on ? "true" : "false");
+  });
 }
 
 export async function activate(entry) {

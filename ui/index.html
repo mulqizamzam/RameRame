@@ -53,7 +53,7 @@
 <div id="splitPicker" class="picker" hidden><div class="pickerHead"><h2>Pilih panel kanan</h2>
   <button id="splitPickCancel">Batal</button></div><div id="splitGrid"></div></div>
 <div id="scrim" hidden></div>
-<div id="toast" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 <div id="dlPill" hidden></div>
 
 <section id="pickerPanel" class="picker" hidden role="dialog" aria-modal="true">
@@ -96,12 +96,12 @@
 <section id="settingsPanel" class="picker wide" hidden role="dialog">
   <div class="settingsShell">
     <div class="settingsNav" role="tablist">
-      <button class="setNavItem" data-section="layanan">Layanan</button>
-      <button class="setNavItem" data-section="umum">Umum</button>
-      <button class="setNavItem" data-section="keamanan">Keamanan</button>
-      <button class="setNavItem" data-section="tampilan">Tampilan</button>
-      <button class="setNavItem" data-section="adblock">Adblock</button>
-      <button class="setNavItem" data-section="data">Data</button>
+      <button class="setNavItem" role="tab" aria-selected="true" data-section="layanan">Layanan</button>
+      <button class="setNavItem" role="tab" aria-selected="false" data-section="umum">Umum</button>
+      <button class="setNavItem" role="tab" aria-selected="false" data-section="keamanan">Keamanan</button>
+      <button class="setNavItem" role="tab" aria-selected="false" data-section="tampilan">Tampilan</button>
+      <button class="setNavItem" role="tab" aria-selected="false" data-section="adblock">Adblock</button>
+      <button class="setNavItem" role="tab" aria-selected="false" data-section="data">Data</button>
     </div>
     <div class="settingsBody">
       <section class="setSection" data-section="layanan"><h2>Kelola layanan</h2><div id="manageList"></div></section>
@@ -176,7 +176,7 @@
 
 <section id="quickPanel" class="picker quick" hidden>
   <input id="quickInput" placeholder="Cari layanan atau ketik > untuk perintah" aria-label="Cari">
-  <div id="quickList"></div><div id="quickFoot"></div>
+  <div id="quickList" role="listbox"></div><div id="quickFoot"></div>
 </section>
 
 <section id="permPanel" class="picker small" hidden>

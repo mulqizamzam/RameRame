@@ -19,6 +19,7 @@ export function paintSettings() {
   for (const button of el("settingsPanel").querySelectorAll(".setNavItem")) {
     const active = button.dataset.section === section;
     button.classList.toggle("sel", active);
+    button.setAttribute("aria-selected", active ? "true" : "false");
   }
   for (const pane of el("settingsPanel").querySelectorAll(".setSection")) {
     pane.hidden = pane.dataset.section !== section;
