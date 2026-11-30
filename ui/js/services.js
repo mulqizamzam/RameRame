@@ -1,7 +1,7 @@
 import { closeCommand, hostOf, sameGroupName, validUrl } from "./core.js";
 import { el, invoke, markOnboarded, nextId, read, S, saveDisabled, saveGroups, savePinned, saveServices, saveSplitPrefs, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
-import { emptyState, iconVisual, tile, toast, uniqueGroups } from "./ui.js";
+import { emptyState, iconVisual, tile, toast, toastUndo, uniqueGroups } from "./ui.js";
 
 export function groupOf(service) { return String((service && service.group) || "").trim(); }
 
@@ -286,6 +286,9 @@ export function contextAction(action) {
   }
   if (action === "delete") {
     askConfirm("Hapus layanan", "Layanan " + service.name + " dihapus. Sesi login disimpan.", () => {
+      const index = S.services.findIndex((s) => s.id === service.id);
+      const wasPinned = S.pinned.has(service.id);
+      const wasDisabled = S.disabled.has(service.id);
       invoke(closeCommand(true), { id: service.id }).catch(() => {});
       S.services = S.services.filter((s) => s.id !== service.id);
       S.pinned.delete(service.id);
@@ -295,6 +298,16 @@ export function contextAction(action) {
       savePinned();
       if (S.activeId === service.id) { S.activeId = null; el("welcome").hidden = false; }
       renderServices();
+      toastUndo("Layanan " + service.name + " dihapus", "Urungkan", () => {
+        S.services.splice(index, 0, service);
+        if (wasPinned) S.pinned.add(service.id);
+        if (wasDisabled) S.disabled.add(service.id);
+        saveServices();
+        savePinned();
+        saveDisabled();
+        renderServices();
+        toast("Layanan " + service.name + " dikembalikan");
+      });
     });
   }
 }

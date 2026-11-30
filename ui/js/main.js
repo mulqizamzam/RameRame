@@ -173,10 +173,17 @@ function wireChrome() {
   el("permSave").addEventListener("click", savePermDialog);
   el("inboxClear").addEventListener("click", () => import("./notifications.js").then((m) => m.clearInbox()));
   el("dlClear").addEventListener("click", () => {
+    const backup = S.downloads;
     S.downloads = [];
     saveDownloads();
     el("dlList").innerHTML = "";
     renderDlBadge();
+    import("./ui.js").then((m) => m.toastUndo("Riwayat unduhan dihapus", "Urungkan", () => {
+      S.downloads = backup;
+      saveDownloads();
+      import("./downloads.js").then((d) => d.renderDownloads());
+      renderDlBadge();
+    }));
   });
   el("inboxMenuBtn").addEventListener("click", (event) => { event.stopPropagation(); el("inboxMenu").hidden = !el("inboxMenu").hidden; });
   el("dlMenuBtn").addEventListener("click", (event) => { event.stopPropagation(); el("dlMenu").hidden = !el("dlMenu").hidden; });

@@ -3,12 +3,31 @@ import { safeColor, sameGroupName } from "./core.js";
 import { el } from "./store.js";
 
 let toastTimer = null;
+function hideToast() {
+  const node = el("toast");
+  node.hidden = true;
+  node.textContent = "";
+}
 export function toast(text, title = "") {
   const node = el("toast");
   node.textContent = title ? title + " — " + text : text;
   node.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, 3200);
+  toastTimer = setTimeout(hideToast, 3200);
+}
+export function toastUndo(text, label, onUndo, ms = 8000) {
+  const node = el("toast");
+  node.textContent = "";
+  const span = document.createElement("span");
+  span.textContent = text;
+  const button = document.createElement("button");
+  button.className = "toastUndo";
+  button.textContent = label;
+  button.addEventListener("click", () => { hideToast(); onUndo(); }, { once: true });
+  node.append(span, button);
+  node.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, ms);
 }
 
 export function iconVisual(service, px = 28) {
