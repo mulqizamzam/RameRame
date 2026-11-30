@@ -1,0 +1,593 @@
+//! Platform-free domain logic for Sodium.
+//! Everything here is std-only so it can be tested on any host
+//! with rustc --test core/mod.rs, without Tauri or WebView2.
+
+use std::collections::HashSet;
+
+pub const SIDEBAR_W: f64 = 76.0;
+pub const TOPBAR_H: f64 = 44.0;
+pub const LINKBAR_H: f64 = 40.0;
+pub const DIVIDER_W: f64 = 6.0;
+pub const MIN_PANE_W: f64 = 400.0;
+pub const COMPANION_STRIP_H: f64 = 32.0;
+pub const PARK_POS: f64 = -32_000.0;
+pub const DRAWER_W: f64 = 380.0;
+pub const MAX_NOTICES: usize = 200;
+pub const DEDUPE_WINDOW_MS: u64 = 5_000;
+pub const MIN_MONITOR_LOGICAL_W: f64 = 1_920.0;
+pub const MIN_WINDOW_LOGICAL_W: f64 = 1_600.0;
+pub const PIN_FAILURE_LIMIT: u32 = 5;
+pub const PIN_COOLDOWN_MS: u64 = 30_000;
+
+/// Brake window: true while PIN attempts must be refused.
+pub fn pin_brake_active(now_ms: u64, until_ms: u64) -> bool {
+    now_ms < until_ms
+}
+
+/// State after one failed PIN attempt: (failures, cooldown_until_ms).
+pub fn pin_failure_state(failures: u32, now_ms: u64) -> (u32, u64) {
+    let next = failures.saturating_add(1);
+    if next >= PIN_FAILURE_LIMIT {
+        (0, now_ms.saturating_add(PIN_COOLDOWN_MS))
+    } else {
+        (next, 0)
+    }
+}
+
+pub fn valid_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 64
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+pub fn valid_url(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    lower.starts_with("https://") || lower.starts_with("http://")
+}
+
+pub fn valid_pin(pin: &str) -> bool {
+    (4..=6).contains(&pin.len()) && pin.bytes().all(|b| b.is_ascii_digit())
+}
+
+pub fn is_youtube_host(host: &str) -> bool {
+    host.eq_ignore_ascii_case("youtube.com") || host.to_ascii_lowercase().ends_with(".youtube.com")
+}
+
+pub fn label_for(id: &str) -> String {
+    format!("service-{id}")
+}
+
+pub fn id_from_label(label: &str) -> &str {
+    label.strip_prefix("service-").unwrap_or(label)
+}
+
+pub fn parse_unread(title: &str) -> usize {
+    let head: String = title.chars().take(40).collect();
+    let Some(open) = head.find('(') else { return 0 };
+    let Some(close) = head[open + 1..].find(')') else {
+        return 0;
+    };
+    let inner = &head[open + 1..open + 1 + close];
+    if inner.is_empty() || !inner.bytes().all(|b| b.is_ascii_digit()) {
+        return 0;
+    }
+    inner.parse().ok().filter(|&n| n <= 999).unwrap_or(0)
+}
+
+pub fn logical_inner_size(w: f64, h: f64) -> (f64, f64) {
+    (w.max(SIDEBAR_W + 100.0), h.max(TOPBAR_H + 100.0))
+}
+
+pub fn service_bounds(inner_w: f64, inner_h: f64) -> (f64, f64, f64, f64) {
+    let (w, h) = logical_inner_size(inner_w, inner_h);
+    (SIDEBAR_W, TOPBAR_H, w - SIDEBAR_W, h - TOPBAR_H)
+}
+
+pub fn popup_bounds(inner_w: f64, inner_h: f64) -> (f64, f64, f64, f64) {
+    let x = SIDEBAR_W + 24.0;
+    let y = TOPBAR_H + LINKBAR_H + 16.0;
+    (
+        x,
+        y,
+        (inner_w - x - 24.0).max(200.0),
+        (inner_h - y - 24.0).max(200.0),
+    )
+}
+
+/// Only the active and companion pane cover a link popup; parked
+/// services stay shown so their pages keep running unthrottled.
+pub fn popup_hidden_labels(active: Option<&str>, companion: Option<&str>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for &label in [active, companion].iter().flatten() {
+        if !out.iter().any(|seen| seen == label) {
+            out.push(label.to_string());
+        }
+    }
+    out
+}
+
+pub fn drawer_width(inner_w: f64) -> f64 {
+    DRAWER_W.min(inner_w - SIDEBAR_W - 32.0).max(0.0)
+}
+
+pub fn clamp_split_ratio(ratio: f64, content_w: f64) -> f64 {
+    let avail = (content_w - DIVIDER_W).max(0.0);
+    if avail <= 0.0 {
+        return 0.5;
+    }
+    let min_main = MIN_PANE_W.min(avail / 2.0);
+    let main = (avail * ratio).clamp(min_main, avail - min_main);
+    main / avail
+}
+
+pub fn compute_split_gate(inner_w: f64, monitor_logical_w: f64) -> bool {
+    inner_w >= MIN_WINDOW_LOGICAL_W && monitor_logical_w >= MIN_MONITOR_LOGICAL_W
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Placement {
+    pub label: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    pub visible: bool,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct LayoutInput {
+    pub labels: Vec<String>,
+    pub active: Option<String>,
+    pub companion: Option<String>,
+    pub split_mode: bool,
+    pub gate_ok: bool,
+    pub picking: bool,
+    pub drawer: bool,
+    pub services_hidden: bool,
+    pub ratio: f64,
+    pub inner_w: f64,
+    pub inner_h: f64,
+}
+
+pub fn compute_layout(input: &LayoutInput) -> Vec<Placement> {
+    let (px, py, cw, ch) = service_bounds(input.inner_w, input.inner_h);
+    let split = input.split_mode && input.gate_ok;
+    let blocked = input.services_hidden;
+    let avail = cw - DIVIDER_W;
+    let main_w = avail * clamp_split_ratio(input.ratio, cw);
+    let drawer_w = drawer_width(input.inner_w);
+
+    input
+        .labels
+        .iter()
+        .map(|label| {
+            let is_active = input.active.as_deref() == Some(label.as_str());
+            let is_companion = split
+                && !input.picking
+                && !input.drawer
+                && input.companion.as_deref() == Some(label.as_str());
+            let (x, y, w, h) = if is_active {
+                if split {
+                    (px, py, main_w, ch)
+                } else if input.drawer {
+                    (px, py, (cw - drawer_w).max(0.0), ch)
+                } else {
+                    (px, py, cw, ch)
+                }
+            } else if is_companion {
+                (
+                    px + main_w + DIVIDER_W,
+                    py + COMPANION_STRIP_H,
+                    (avail - main_w).max(0.0),
+                    (ch - COMPANION_STRIP_H).max(100.0),
+                )
+            } else {
+                (PARK_POS, PARK_POS, cw, ch)
+            };
+            Placement {
+                label: label.clone(),
+                x,
+                y,
+                w,
+                h,
+                visible: !blocked,
+            }
+        })
+        .collect()
+}
+
+/// First victim chosen by LRU eviction, if any.
+/// Single entry point used by the platform shell so the decision stays testable.
+pub fn eviction_victim(
+    mru: &[String],
+    pinned: &HashSet<String>,
+    protected: &HashSet<String>,
+    downloading: &HashSet<String>,
+    max: usize,
+) -> Option<String> {
+    plan_eviction(mru, pinned, protected, downloading, max)
+        .into_iter()
+        .next()
+}
+
+pub fn plan_eviction(
+    mru: &[String],
+    pinned: &HashSet<String>,
+    protected: &HashSet<String>,
+    downloading: &HashSet<String>,
+    max: usize,
+) -> Vec<String> {
+    if max == 0 {
+        return Vec::new();
+    }
+    let eligible: Vec<&String> = mru
+        .iter()
+        .filter(|label| {
+            !pinned.contains(id_from_label(label))
+                && !protected.contains(*label)
+                && !downloading.contains(*label)
+        })
+        .collect();
+    let excess = eligible.len().saturating_sub(max);
+    eligible.into_iter().rev().take(excess).cloned().collect()
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Notice {
+    pub service_id: String,
+    pub title: String,
+    pub body: String,
+    pub tag: String,
+    pub at_ms: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum NoticeOutcome {
+    Added,
+    Replaced,
+    Dropped,
+}
+
+pub fn record_notice(list: &mut Vec<Notice>, note: Notice) -> NoticeOutcome {
+    if !note.tag.is_empty() {
+        if let Some(pos) = list
+            .iter()
+            .rposition(|n| n.service_id == note.service_id && n.tag == note.tag)
+        {
+            list.remove(pos);
+            list.push(note);
+            return NoticeOutcome::Replaced;
+        }
+    }
+    let duplicate = list.iter().any(|n| {
+        n.service_id == note.service_id
+            && n.title == note.title
+            && n.body == note.body
+            && note.at_ms >= n.at_ms
+            && note.at_ms - n.at_ms <= DEDUPE_WINDOW_MS
+    });
+    if duplicate {
+        return NoticeOutcome::Dropped;
+    }
+    list.push(note);
+    NoticeOutcome::Added
+}
+
+pub fn cap_notices(list: &mut Vec<Notice>, max: usize) {
+    if list.len() > max {
+        let excess = list.len() - max;
+        list.drain(..excess);
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Snapshot {
+    pub rev: u64,
+    pub data: Vec<(String, String)>,
+}
+
+pub fn newer_snapshot(
+    local_rev: u64,
+    incoming: &Snapshot,
+    managed_keys: &[&str],
+) -> Option<Snapshot> {
+    if incoming.rev <= local_rev {
+        return None;
+    }
+    let data = managed_keys
+        .iter()
+        .filter_map(|key| {
+            incoming
+                .data
+                .iter()
+                .find(|(k, _)| k == *key)
+                .cloned()
+                .map(|(_, v)| ((*key).to_string(), v))
+        })
+        .collect();
+    Some(Snapshot {
+        rev: incoming.rev,
+        data,
+    })
+}
+
+pub fn with_preserved_lock(
+    data: Vec<(String, String)>,
+    existing_lock: Option<String>,
+) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = data
+        .into_iter()
+        .filter(|(k, _)| k != "sodium.lock")
+        .collect();
+    if let Some(lock) = existing_lock {
+        out.push(("sodium.lock".to_string(), lock));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validates_identifiers_and_urls() {
+        assert!(valid_id("whatsapp-2"));
+        assert!(!valid_id("../evil"));
+        assert!(!valid_id("Upper"));
+        assert!(!valid_id(""));
+        assert!(valid_url("HTTPS://example.com"));
+        assert!(valid_url("http://localhost:8080"));
+        assert!(!valid_url("file:///etc/passwd"));
+        assert!(!valid_url("javascript:alert(1)"));
+        assert!(is_youtube_host("www.youtube.com"));
+        assert!(!is_youtube_host("notyoutube.com"));
+        assert_eq!(label_for("x"), "service-x");
+        assert_eq!(id_from_label("service-x"), "x");
+    }
+
+    #[test]
+    fn parses_unread_like_original() {
+        assert_eq!(parse_unread("(3) WhatsApp"), 3);
+        assert_eq!(parse_unread("Inbox (12) - Gmail"), 12);
+        assert_eq!(parse_unread("Kotak Masuk (3) - a@b.com"), 3);
+        assert_eq!(parse_unread("(2024) Rekap"), 0);
+        assert_eq!(parse_unread("(1000) TooMany"), 0);
+        assert_eq!(parse_unread("No badge"), 0);
+    }
+
+    #[test]
+    fn clamps_split_ratio_and_gate() {
+        assert!((clamp_split_ratio(0.5, 1600.0) - 0.5).abs() < 1e-9);
+        assert!(clamp_split_ratio(0.01, 1600.0) >= 400.0 / 1594.0 - 1e-9);
+        assert_eq!(clamp_split_ratio(0.5, 0.0), 0.5);
+        assert!(compute_split_gate(1600.0, 1920.0));
+        assert!(!compute_split_gate(1599.0, 1920.0));
+        assert!(!compute_split_gate(1600.0, 1919.0));
+        assert!(!compute_split_gate(1600.0, 0.0));
+        assert!(drawer_width(1280.0) > 0.0);
+    }
+
+    fn labels(names: &[&str]) -> Vec<String> {
+        names.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn layout_parks_inactive_and_respects_drawer() {
+        let input = LayoutInput {
+            labels: labels(&["service-a", "service-b"]),
+            active: Some("service-a".into()),
+            inner_w: 1280.0,
+            inner_h: 800.0,
+            ratio: 0.5,
+            ..Default::default()
+        };
+        let p = compute_layout(&input);
+        assert_eq!(p[0].x, 76.0);
+        assert_eq!(p[0].y, 44.0);
+        assert!(p[0].visible);
+        assert_eq!(p[1].x, PARK_POS);
+        assert!(p[1].visible);
+        let drawered = LayoutInput {
+            drawer: true,
+            ..input.clone()
+        };
+        assert!(compute_layout(&drawered)[0].w < 1280.0 - 76.0);
+        let blocked = LayoutInput {
+            services_hidden: true,
+            ..input
+        };
+        assert!(compute_layout(&blocked).iter().all(|p| !p.visible));
+    }
+
+    #[test]
+    fn layout_places_split_companion_and_parks_it_for_drawer() {
+        let input = LayoutInput {
+            labels: labels(&["service-a", "service-b"]),
+            active: Some("service-a".into()),
+            companion: Some("service-b".into()),
+            split_mode: true,
+            gate_ok: true,
+            inner_w: 1920.0,
+            inner_h: 1000.0,
+            ratio: 0.5,
+            ..Default::default()
+        };
+        let p = compute_layout(&input);
+        assert_eq!(p[0].w, p[1].w);
+        assert_eq!(p[1].y, 44.0 + COMPANION_STRIP_H);
+        let with_drawer = LayoutInput {
+            drawer: true,
+            ..input
+        };
+        assert_eq!(compute_layout(&with_drawer)[1].x, PARK_POS);
+    }
+
+    #[test]
+    fn eviction_exempts_pinned_downloading_and_panes() {
+        let mru = labels(&[
+            "service-a",
+            "service-b",
+            "service-c",
+            "service-d",
+            "service-e",
+        ]);
+        let pinned: HashSet<String> = ["a"].iter().map(|s| s.to_string()).collect();
+        let protected: HashSet<String> = ["service-d"].iter().map(|s| s.to_string()).collect();
+        let downloading: HashSet<String> = ["service-c"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(
+            plan_eviction(&mru, &pinned, &protected, &downloading, 1),
+            labels(&["service-e"])
+        );
+        assert!(
+            plan_eviction(&mru, &HashSet::new(), &HashSet::new(), &HashSet::new(), 0).is_empty()
+        );
+    }
+
+    #[test]
+    fn business_flow_evict_notice_and_snapshot() {
+        let mru = labels(&[
+            "service-wa",
+            "service-tg",
+            "service-gm",
+            "service-yt",
+            "service-x",
+            "service-last",
+        ]);
+        let pinned: HashSet<String> = ["wa"].iter().map(|s| s.to_string()).collect();
+        let protected: HashSet<String> = ["service-tg"].iter().map(|s| s.to_string()).collect();
+        let downloading: HashSet<String> = ["service-gm"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(
+            plan_eviction(&mru, &pinned, &protected, &downloading, 2),
+            labels(&["service-last"])
+        );
+
+        let mut notices = Vec::new();
+        let first = Notice {
+            service_id: "wa".into(),
+            title: "m".into(),
+            body: "b".into(),
+            tag: "t".into(),
+            at_ms: 100,
+        };
+        assert_eq!(
+            record_notice(&mut notices, first.clone()),
+            NoticeOutcome::Added
+        );
+        let mut update = first.clone();
+        update.body = "b2".into();
+        update.at_ms = 200;
+        assert_eq!(record_notice(&mut notices, update), NoticeOutcome::Replaced);
+        assert_eq!(notices.len(), 1);
+        cap_notices(&mut notices, 1);
+        assert_eq!(notices.len(), 1);
+
+        let incoming = Snapshot {
+            rev: 5,
+            data: vec![("a".into(), "1".into()), ("evil".into(), "2".into())],
+        };
+        let applied = newer_snapshot(4, &incoming, &["a"]).unwrap();
+        assert_eq!(applied.data.len(), 1);
+        let saved = with_preserved_lock(applied.data, Some("blob".into()));
+        assert!(saved.iter().any(|(k, v)| k == "sodium.lock" && v == "blob"));
+    }
+
+    #[test]
+    fn pin_brake_counts_failures_and_opens_cooldown() {
+        assert!(!pin_brake_active(1000, 1000));
+        assert!(pin_brake_active(1000, 31_000));
+        assert_eq!(pin_failure_state(0, 1000), (1, 0));
+        assert_eq!(pin_failure_state(3, 1000), (4, 0));
+        assert_eq!(pin_failure_state(4, 1000), (0, 31_000));
+        assert_eq!(pin_failure_state(u32::MAX, 1000).0, 0);
+    }
+
+    #[test]
+    fn popup_hides_only_active_and_companion() {
+        assert_eq!(
+            popup_hidden_labels(Some("service-a"), Some("service-b")),
+            labels(&["service-a", "service-b"])
+        );
+        assert_eq!(
+            popup_hidden_labels(Some("service-a"), Some("service-a")),
+            labels(&["service-a"])
+        );
+        assert!(popup_hidden_labels(None, None).is_empty());
+    }
+
+    #[test]
+    fn eviction_victim_picks_one_least_recently_used() {
+        let mru = labels(&["service-a", "service-b", "service-c"]);
+        let none = HashSet::new();
+        assert_eq!(
+            eviction_victim(&mru, &none, &none, &none, 2),
+            Some("service-c".into())
+        );
+        assert_eq!(eviction_victim(&mru, &none, &none, &none, 3), None);
+        assert_eq!(eviction_victim(&mru, &none, &none, &none, 0), None);
+    }
+
+    #[test]
+    fn notices_dedupe_by_tag_and_identity() {
+        let mut list = Vec::new();
+        let a = Notice {
+            service_id: "wa".into(),
+            title: "t".into(),
+            body: "b".into(),
+            tag: "x".into(),
+            at_ms: 1000,
+        };
+        assert_eq!(record_notice(&mut list, a.clone()), NoticeOutcome::Added);
+        let mut update = a.clone();
+        update.body = "b2".into();
+        update.at_ms = 2000;
+        assert_eq!(record_notice(&mut list, update), NoticeOutcome::Replaced);
+        assert_eq!(list.len(), 1);
+        let plain = Notice {
+            service_id: "wa".into(),
+            title: "p".into(),
+            body: "q".into(),
+            tag: String::new(),
+            at_ms: 1000,
+        };
+        assert_eq!(
+            record_notice(&mut list, plain.clone()),
+            NoticeOutcome::Added
+        );
+        let mut identical = plain.clone();
+        identical.at_ms = 3000;
+        assert_eq!(record_notice(&mut list, identical), NoticeOutcome::Dropped);
+        let mut later = plain.clone();
+        later.at_ms = 9000;
+        assert_eq!(record_notice(&mut list, later), NoticeOutcome::Added);
+        cap_notices(&mut list, 1);
+        assert_eq!(list.len(), 1);
+    }
+
+    #[test]
+    fn config_snapshots_are_revisioned_and_preserve_lock() {
+        let managed = ["a", "b"];
+        let incoming = Snapshot {
+            rev: 2,
+            data: vec![
+                ("a".into(), "1".into()),
+                ("b".into(), "2".into()),
+                ("evil".into(), "x".into()),
+            ],
+        };
+        assert!(newer_snapshot(2, &incoming, &managed).is_none());
+        let applied = newer_snapshot(1, &incoming, &managed).unwrap();
+        assert_eq!(applied.data.len(), 2);
+        assert!(applied
+            .data
+            .iter()
+            .all(|(k, _)| managed.contains(&k.as_str())));
+        let saved = with_preserved_lock(applied.data, Some("lockblob".into()));
+        assert!(saved
+            .iter()
+            .any(|(k, v)| k == "sodium.lock" && v == "lockblob"));
+        let without = with_preserved_lock(saved, None);
+        assert!(without.iter().all(|(k, _)| k != "sodium.lock"));
+    }
+}

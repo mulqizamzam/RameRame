@@ -1,0 +1,213 @@
+import { CFG_KEYS, adblockTrusted, closeCommand, validateImport } from "./core.js";
+import { el, invoke, read, S, hydrate, saveMute, saveSplitPrefs, scheduleSave, saveServices, write } from "./store.js";
+import { askConfirm, closePanels, openPanel } from "./panels.js";
+import { renderServices, openEditor, togglePin, toggleDisabled, startGroup, switchTo } from "./services.js";
+import { paintLockSettings } from "./lock.js";
+import { applyMute } from "./mute.js";
+import { hash, pushAdblockToRust } from "./updater.js";
+import { toast, uniqueGroups } from "./ui.js";
+
+let section = "layanan";
+
+export function openSettings(name = section) {
+  section = name;
+  paintSettings();
+  openPanel("settingsPanel");
+}
+
+export function paintSettings() {
+  for (const button of el("settingsPanel").querySelectorAll(".setNavItem")) {
+    const active = button.dataset.section === section;
+    button.classList.toggle("sel", active);
+  }
+  for (const pane of el("settingsPanel").querySelectorAll(".setSection")) {
+    pane.hidden = pane.dataset.section !== section;
+  }
+  el("showNames").checked = S.showNames;
+  el("iconSize").value = String(S.iconSize);
+  el("adblockOn").checked = S.adblockEnabled;
+  el("adblockInfo").textContent = "Versi: " + (S.adblockInfo.version || "bawaan") +
+    (S.adblockInfo.source ? " · " + S.adblockInfo.source : "");
+  el("lockAuto").value = String(read("sodium.lockAuto", "15"));
+  el("muteSchedOn").checked = !!S.muteCfg.schedOn;
+  el("muteSchedStart").value = S.muteCfg.schedStart || "22:00";
+  el("muteSchedEnd").value = S.muteCfg.schedEnd || "07:00";
+  el("muteSchedDays").value = S.muteCfg.schedDays || "everyday";
+  el("muteSchedCustom").hidden = el("muteSchedDays").value !== "custom";
+  for (const box of el("muteSchedCustom").querySelectorAll("input[data-mute-day]")) {
+    box.checked = (S.muteCfg.schedCustom || []).includes(Number(box.dataset.muteDay));
+  }
+  paintManage();
+  paintLockSettings();
+}
+
+export function paintManage() {
+  const list = el("manageList");
+  list.innerHTML = "";
+  let last = "";
+  for (const service of S.services) {
+    const group = String(service.group || "").trim();
+    if (group && group !== last) {
+      const head = document.createElement("div");
+      head.className = "meta";
+      head.textContent = group;
+      list.appendChild(head);
+    }
+    last = group;
+    const row = document.createElement("div");
+    row.className = "manageRow";
+    const name = document.createElement("span");
+    name.className = "grow";
+    name.textContent = service.name + (S.pinned.has(service.id) ? " · pin" : "") + (S.disabled.has(service.id) ? " · nonaktif" : "");
+    row.appendChild(name);
+    const edit = document.createElement("button");
+    edit.textContent = "Edit";
+    edit.addEventListener("click", () => openEditor(service));
+    const pin = document.createElement("button");
+    pin.textContent = S.pinned.has(service.id) ? "Lepas pin" : "Pin";
+    pin.addEventListener("click", () => { togglePin(service); paintManage(); });
+    const off = document.createElement("button");
+    off.textContent = S.disabled.has(service.id) ? "Aktifkan" : "Nonaktifkan";
+    off.addEventListener("click", () => { toggleDisabled(service); paintManage(); });
+    const del = document.createElement("button");
+    del.textContent = "Hapus";
+    del.className = "danger";
+    del.addEventListener("click", () => askConfirm("Hapus layanan", "Layanan " + service.name + " dihapus. Sesi login disimpan.", () => {
+      invoke(closeCommand(true), { id: service.id }).catch(() => {});
+      S.services = S.services.filter((s) => s.id !== service.id);
+      saveServices();
+      renderServices();
+      paintManage();
+    }));
+    row.append(edit, pin, off, del);
+    list.appendChild(row);
+  }
+  el("groupList").innerHTML = "";
+  for (const name of uniqueGroups(S.services)) {
+    const option = document.createElement("option");
+    option.value = name;
+    el("groupList").appendChild(option);
+  }
+}
+
+export async function exportConfig() {
+  const data = {};
+  for (const key of CFG_KEYS) {
+    const value = localStorage.getItem(key);
+    if (value !== null) data[key] = value;
+  }
+  const done = await invoke("export_config", { data: JSON.stringify({ rev: S.cfgRev, data }) }).catch(() => false);
+  if (done) toast("Konfigurasi diekspor.");
+}
+
+export async function importConfig() {
+  let text;
+  try { text = await invoke("import_config"); } catch { toast("File tidak bisa dibaca."); return; }
+  if (!text) return;
+  if (text.length > 16 * 1024 * 1024) { toast("File terlalu besar."); return; }
+  let snap;
+  try {
+    snap = JSON.parse(text);
+    validateImport(snap);
+  } catch { toast("File konfigurasi tidak valid."); return; }
+  askConfirm("Impor konfigurasi", "Seluruh pengaturan lokal akan diganti. Profil sesi tetap disimpan.", async () => {
+    const script = snap.data["sodium.ytAdblockScript"];
+    if (script && !adblockTrusted(await hash(script))) {
+      delete snap.data["sodium.ytAdblockScript"];
+      write("sodium.ytAdblockScript", "");
+    }
+    // Recovery snapshot stays outside CFG_KEYS so exports cannot carry it.
+    const backup = {};
+    for (const key of CFG_KEYS) {
+      const value = localStorage.getItem(key);
+      if (value !== null) backup[key] = value;
+    }
+    write("sodium.preImportBackup", JSON.stringify({ rev: S.cfgRev, data: backup, at: Date.now() }));
+    const oldPinned = new Set(S.pinned);
+    const oldIds = new Map(S.services.map((s) => [s.id, s.url]));
+    S.applying = true;
+    for (const key of CFG_KEYS) {
+      if (key in snap.data) write(key, snap.data[key]);
+      else localStorage.removeItem(key);
+    }
+    S.cfgRev = typeof snap.rev === "number" ? snap.rev : S.cfgRev + 1;
+    write("sodium.cfgRev", String(S.cfgRev));
+    S.applying = false;
+    hydrate();
+    await invoke("set_max_alive", { max: S.maxAlive }).catch(() => {});
+    for (const id of S.pinned) invoke("set_pinned", { id, pinned: true }).catch(() => {});
+    for (const id of oldPinned) {
+      if (!S.pinned.has(id)) invoke("set_pinned", { id, pinned: false }).catch(() => {});
+    }
+    for (const service of S.services) {
+      invoke("set_service_notif", { id: service.id, mode: service.notif || "allow" }).catch(() => {});
+      invoke("set_service_media", { id: service.id, mode: service.media || "allow" }).catch(() => {});
+    }
+    for (const [id, url] of oldIds) {
+      const current = S.services.find((s) => s.id === id);
+      if (!current || current.url !== url) await invoke("close_webview", { id }).catch(() => {});
+    }
+    if (S.activeId && !S.services.some((s) => s.id === S.activeId)) S.activeId = null;
+    if (S.companionId && (!S.services.some((s) => s.id === S.companionId) || S.companionId === S.activeId)) {
+      S.companionId = "";
+      saveSplitPrefs();
+      invoke("split_set_companion", { id: null, url: null }).catch(() => {});
+    }
+    await pushAdblockToRust();
+    renderServices();
+    paintSettings();
+    toast("Konfigurasi diimpor.");
+  });
+}
+
+export function wireSettings() {
+  for (const button of el("settingsPanel").querySelectorAll(".setNavItem")) {
+    button.addEventListener("click", () => { section = button.dataset.section; paintSettings(); });
+  }
+  el("showNames").addEventListener("change", () => {
+    S.showNames = el("showNames").checked;
+    write("sodium.showNames", S.showNames ? "1" : "0");
+    scheduleSave();
+    renderServices();
+  });
+  el("iconSize").addEventListener("change", () => {
+    S.iconSize = Number(el("iconSize").value) || 48;
+    document.documentElement.style.setProperty("--svc", S.iconSize + "px");
+    document.documentElement.style.setProperty("--svc-sm", Math.round(S.iconSize * 28 / 48) + "px");
+    write("sodium.iconSize", String(S.iconSize));
+    scheduleSave();
+  });
+  const commitMute = () => { saveMute(); applyMute(); };
+  el("muteSchedOn").addEventListener("change", () => {
+    S.muteCfg.schedOn = el("muteSchedOn").checked;
+    commitMute();
+  });
+  for (const id of ["muteSchedStart", "muteSchedEnd"]) {
+    el(id).addEventListener("change", () => {
+      if (!/^\d{2}:\d{2}$/.test(el(id).value)) { paintSettings(); return; }
+      S.muteCfg[id === "muteSchedStart" ? "schedStart" : "schedEnd"] = el(id).value;
+      commitMute();
+    });
+  }
+  el("muteSchedDays").addEventListener("change", () => {
+    S.muteCfg.schedDays = el("muteSchedDays").value;
+    el("muteSchedCustom").hidden = S.muteCfg.schedDays !== "custom";
+    commitMute();
+  });
+  for (const box of el("muteSchedCustom").querySelectorAll("input[data-mute-day]")) {
+    box.addEventListener("change", () => {
+      const day = Number(box.dataset.muteDay);
+      const set = new Set(S.muteCfg.schedCustom || []);
+      if (box.checked) set.add(day); else set.delete(day);
+      S.muteCfg.schedCustom = [...set].sort((a, b) => a - b);
+      commitMute();
+    });
+  }
+  el("groupStart").addEventListener("click", () => {
+    const name = el("groupNameInput").value.trim();
+    if (name) startGroup(name);
+    closePanels();
+  });
+  el("exportConfig").addEventListener("click", exportConfig);
+  el("importConfig").addEventListener("click", importConfig);
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "description": "Only the local UI webview may use IPC",
+  "identifier": "default",
+  "permissions": [
+    "core:default"
+  ],
+  "webviews": [
+    "ui"
+  ]
+}

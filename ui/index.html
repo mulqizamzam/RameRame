@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sodium</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="sidebar">
+  <div class="brand" title="Sodium">Na</div>
+  <nav id="services" aria-label="Layanan"></nav>
+  <div class="sideFoot">
+    <button id="addBtn" class="iconBtn" title="Tambah layanan" aria-label="Tambah layanan">+</button>
+    <button id="inboxBtn" class="iconBtn" title="Notifikasi" aria-label="Notifikasi">&#9788;</button>
+    <button id="dlBtn" class="iconBtn" title="Unduhan" aria-label="Unduhan">&#8681;</button>
+    <button id="muteBtn" class="iconBtn" title="Mode Senyap" aria-label="Mode Senyap">&#9789;</button>
+    <button id="splitBtn" class="iconBtn" title="Split view" aria-label="Split view">&#9636;</button>
+    <button id="settingsBtn" class="iconBtn" title="Pengaturan" aria-label="Pengaturan">&#9881;</button>
+  </div>
+</aside>
+<header id="topbar">
+  <span id="activeName">Sodium</span>
+  <div class="topSpacer"></div>
+  <label class="aliveSel">Hidup bareng
+    <select id="maxAlive">
+      <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+      <option value="5">5</option><option value="0">&#8734;</option>
+    </select>
+  </label>
+  <button id="zoomOut" class="iconBtn" title="Perkecil">&#8722;</button>
+  <button id="zoomLabel" class="zoomLabel" title="Atur ke 100%">100%</button>
+  <button id="zoomIn" class="iconBtn" title="Perbesar">+</button>
+  <button id="reloadBtn" class="iconBtn" title="Muat ulang">&#8635;</button>
+  <button id="notifBtn" class="iconBtn" title="Izin notifikasi">&#128276;</button>
+  <button id="updateBtn" class="iconBtn" title="Pembaruan">&#8673;<i id="updateDot" hidden></i></button>
+  <span id="appVersion" class="appVersion"></span>
+</header>
+<main id="welcome"><h1>Sodium</h1><p id="welcomeText">Pilih layanan untuk memulai.</p></main>
+<div id="splitDivider" role="separator" aria-orientation="vertical" tabindex="0" hidden></div>
+<div id="companionBar" hidden><span id="companionIcon"></span><strong id="companionName"></strong>
+  <button id="companionSwap">Ganti</button><button id="companionClose">Tutup</button></div>
+<div id="splitPicker" class="picker" hidden><div class="pickerHead"><h2>Pilih panel kanan</h2>
+  <button id="splitPickCancel">Batal</button></div><div id="splitGrid"></div></div>
+<div id="scrim" hidden></div>
+<div id="toast" hidden></div>
+<div id="dlPill" hidden></div>
+
+<section id="pickerPanel" class="picker" hidden role="dialog" aria-modal="true">
+  <div class="pickerHead"><h2>Tambah layanan</h2><button class="closeBtn">Tutup</button></div>
+  <input id="pickerSearch" placeholder="Cari layanan" aria-label="Cari layanan">
+  <div id="pickerGrid"></div>
+  <div class="pickerCustom"><h3>URL sendiri</h3>
+    <input id="customName" placeholder="Nama"><input id="customUrl" placeholder="https://...">
+    <button id="addCustom">Tambah</button></div>
+</section>
+
+<section id="notifMenu" class="menu" hidden>
+  <button data-mode="allow">Diizinkan</button><button data-mode="default">Ikuti bawaan</button>
+  <button data-mode="deny">Ditolak</button>
+</section>
+
+<section id="ctxPanel" class="picker small" hidden role="dialog">
+  <div class="pickerHead"><h2 id="ctxTitle">Layanan</h2><button class="closeBtn">Tutup</button></div>
+  <button id="ctxPin">Pin / lepas pin</button><button id="ctxEdit">Edit</button>
+  <button id="ctxDisable">Nonaktifkan / aktifkan</button><button id="ctxDuplicate">Duplikat</button>
+  <button id="ctxDelete" class="danger">Hapus</button>
+</section>
+
+<section id="editPanel" class="picker" hidden role="dialog">
+  <div class="pickerHead"><h2>Edit layanan</h2><button class="closeBtn">Batal</button></div>
+  <label>Nama<input id="editName"></label><label>URL<input id="editUrl"></label>
+  <label>Kelompok<input id="editGroup" list="groupList"></label>
+  <datalist id="groupList"></datalist>
+  <label>Warna<input id="editColor" type="color" value="#262a33"></label>
+  <label>Notifikasi<select id="editNotif"><option value="allow">Diizinkan</option><option value="default">Ikuti bawaan</option><option value="deny">Ditolak</option></select></label>
+  <label>Mikrofon &amp; kamera<select id="editMedia"><option value="allow">Diizinkan</option><option value="default">Ikuti bawaan</option><option value="deny">Ditolak</option></select></label>
+  <div id="editPreview"></div><button id="editSave">Simpan</button>
+</section>
+
+<section id="confirmPanel" class="picker small" hidden role="dialog">
+  <h2 id="confirmTitle">Konfirmasi</h2><p id="confirmBody"></p>
+  <div class="row"><button id="confirmOk" class="danger">Ya</button><button id="confirmCancel">Batal</button></div>
+</section>
+
+<section id="settingsPanel" class="picker wide" hidden role="dialog">
+  <div class="settingsShell">
+    <div class="settingsNav" role="tablist">
+      <button class="setNavItem" data-section="layanan">Layanan</button>
+      <button class="setNavItem" data-section="umum">Umum</button>
+      <button class="setNavItem" data-section="keamanan">Keamanan</button>
+      <button class="setNavItem" data-section="tampilan">Tampilan</button>
+      <button class="setNavItem" data-section="adblock">Adblock</button>
+      <button class="setNavItem" data-section="data">Data</button>
+    </div>
+    <div class="settingsBody">
+      <section class="setSection" data-section="layanan"><h2>Kelola layanan</h2><div id="manageList"></div></section>
+      <section class="setSection" data-section="umum" hidden>
+        <h2>Umum</h2><label>Nama layanan <input id="showNames" type="checkbox"></label>
+        <label>Mulai otomatis saat komputer menyala <span class="muted">(tidak tersedia)</span></label>
+        <h3>Jadwal Tenang</h3>
+        <label><input id="muteSchedOn" type="checkbox"> Aktif</label>
+        <label>Mulai <input id="muteSchedStart" type="time"></label>
+        <label>Selesai <input id="muteSchedEnd" type="time"></label>
+        <label>Hari <select id="muteSchedDays"><option value="everyday">Setiap hari</option><option value="weekdays">Hari kerja</option><option value="weekend">Akhir pekan</option><option value="custom">Pilih hari</option></select></label>
+        <div id="muteSchedCustom" hidden>
+          <label><input type="checkbox" data-mute-day="0">Min</label>
+          <label><input type="checkbox" data-mute-day="1">Sen</label>
+          <label><input type="checkbox" data-mute-day="2">Sel</label>
+          <label><input type="checkbox" data-mute-day="3">Rab</label>
+          <label><input type="checkbox" data-mute-day="4">Kam</label>
+          <label><input type="checkbox" data-mute-day="5">Jum</label>
+          <label><input type="checkbox" data-mute-day="6">Sab</label>
+        </div>
+        <h3>Grup</h3><input id="groupNameInput" placeholder="Nama grup"><button id="groupStart">Mulai kelompok</button>
+      </section>
+      <section class="setSection" data-section="keamanan" hidden>
+        <h2>Kunci aplikasi</h2><p id="lockStatusText"></p>
+        <div id="lockForms"><label>PIN baru<input id="lockNewPin" inputmode="numeric" maxlength="6"></label>
+        <button id="lockSetup">Pasang PIN</button>
+        <label>PIN lama<input id="lockOldPin" inputmode="numeric" maxlength="6"></label>
+        <button id="lockChange">Ubah PIN</button><button id="lockDisable">Matikan kunci</button>
+        <button id="helloSetup">Aktifkan Windows Hello</button><button id="helloDisable">Matikan Hello</button></div>
+        <label>Auto-kunci<select id="lockAuto"><option value="0">Matikan</option><option value="1">1 menit</option><option value="5">5 menit</option><option value="15">15 menit</option><option value="30">30 menit</option><option value="60">60 menit</option></select></label>
+        <p class="muted">Ini pengaman layar, bukan enkripsi data. Profil layanan tetap terbaca oleh proses pengguna yang sama.</p>
+      </section>
+      <section class="setSection" data-section="tampilan" hidden>
+        <h2>Tampilan</h2><label>Ukuran ikon<select id="iconSize"><option value="40">40</option><option value="48">48</option><option value="56">56</option></select></label>
+      </section>
+      <section class="setSection" data-section="adblock" hidden>
+        <h2>Adblock YouTube</h2><label><input id="adblockOn" type="checkbox"> Aktif</label>
+        <p id="adblockInfo"></p><button id="adblockCheck">Cek sekarang</button>
+      </section>
+      <section class="setSection" data-section="data" hidden>
+        <h2>Impor / ekspor</h2><button id="exportConfig">Ekspor konfigurasi</button>
+        <button id="importConfig">Impor konfigurasi</button>
+      </section>
+    </div>
+    <button class="closeBtn settingsClose">Tutup</button>
+  </div>
+</section>
+
+<section id="dlPanel" class="drawer" hidden><div class="drawerHead"><h2>Unduhan</h2>
+  <button id="dlMenuBtn">&#8943;</button><button class="closeBtn">Tutup</button></div>
+  <div id="dlList" class="drawerList"></div></section>
+<div id="dlMenu" class="menu" hidden><button id="dlClear">Hapus riwayat</button></div>
+
+<section id="inboxPanel" class="drawer" hidden><div class="drawerHead"><h2>Notifikasi</h2>
+  <button id="inboxMenuBtn">&#8943;</button><button class="closeBtn">Tutup</button></div>
+  <div id="inboxList" class="drawerList"></div></section>
+<div id="inboxMenu" class="menu" hidden><button id="inboxMarkRead">Tandai semua dibaca</button><button id="inboxClear">Hapus semua</button></div>
+
+<section id="updatePanel" class="picker small" hidden>
+  <h2 id="updateTitle">Pembaruan</h2><p id="updateBody"></p>
+  <div class="row"><button id="updateDownload">Unduh</button><button id="updateInstall" hidden>Pasang</button>
+  <button id="updateBrowser">Browser</button><button id="linkCopy" hidden>Salin link</button><button id="updateLater">Nanti</button></div>
+</section>
+
+<section id="quickPanel" class="picker quick" hidden>
+  <input id="quickInput" placeholder="Cari layanan atau ketik > untuk perintah" aria-label="Cari">
+  <div id="quickList"></div><div id="quickFoot"></div>
+</section>
+
+<section id="permPanel" class="picker small" hidden>
+  <h2>Izin layanan</h2>
+  <label>Notifikasi<select id="permNotif"><option value="allow">Diizinkan</option><option value="default">Ikuti bawaan</option><option value="deny">Ditolak</option></select></label>
+  <label>Mikrofon &amp; kamera<select id="permMedia"><option value="allow">Diizinkan</option><option value="default">Ikuti bawaan</option><option value="deny">Ditolak</option></select></label>
+  <button id="permSave">Simpan</button>
+</section>
+
+<section id="lockScreen" hidden>
+  <div class="lockCard"><div class="brand big">Na</div><h2>Sodium terkunci</h2>
+    <p id="lockMsg" hidden></p><input id="lockPin" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="off">
+    <button id="lockUnlockBtn">Buka</button><button id="lockHelloBtn" hidden>Windows Hello</button>
+    <button id="lockForgot">Lupa PIN</button><p id="lockForgotText" hidden>Hapus kunci sodium.lock dari config.json sebagai jalan terakhir.</p>
+  </div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

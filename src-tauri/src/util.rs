@@ -1,0 +1,198 @@
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+static WRITE_SEQ: AtomicU64 = AtomicU64::new(0);
+static LOG_PATH: OnceLock<Mutex<PathBuf>> = OnceLock::new();
+
+pub const MAX_LOG_BYTES: u64 = 512 * 1024;
+
+pub fn log_path(dir: &Path) -> PathBuf {
+    dir.join("sodium.log")
+}
+pub fn backup_path(path: &Path) -> PathBuf {
+    path.with_extension("bak.json")
+}
+pub fn should_rotate(bytes: u64) -> bool {
+    bytes > MAX_LOG_BYTES
+}
+
+/// Bounded, append-only operational log. Events carry no user content.
+pub fn init_log(dir: &Path) {
+    let path = log_path(dir);
+    if let Ok(meta) = std::fs::metadata(&path) {
+        if should_rotate(meta.len()) {
+            let _ = std::fs::rename(&path, dir.join("sodium.log.1"));
+        }
+    }
+    let _ = LOG_PATH.set(Mutex::new(path));
+}
+
+pub fn log(level: &str, event: &str) {
+    let Some(cell) = LOG_PATH.get() else { return };
+    let path = cell.lock().unwrap();
+    let line = format!("{} {} {}\n", now_ms(), level, event);
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&*path)
+    {
+        let _ = file.write_all(line.as_bytes());
+    }
+}
+
+pub fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// Atomic replace: a crash can never leave a half-written config or
+/// notification store. Both original stores used this pattern.
+pub fn atomic_write(path: &Path, text: &str) -> Result<(), String> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    // A fixed tmp name races when config and lock writers overlap:
+    // one writer can rename another writer's staged bytes.
+    let seq = WRITE_SEQ.fetch_add(1, Ordering::SeqCst);
+    let tmp = path.with_extension(format!("tmp-{}-{}", std::process::id(), seq));
+    std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
+    let result = std::fs::rename(&tmp, path).map_err(|e| e.to_string());
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    result
+}
+
+struct Timer {
+    deadline: Instant,
+    job: Option<Box<dyn FnOnce() + Send>>,
+}
+type TimerPair = Arc<(Mutex<Timer>, Condvar)>;
+static TIMER: OnceLock<TimerPair> = OnceLock::new();
+
+fn timer() -> TimerPair {
+    TIMER
+        .get_or_init(|| {
+            let pair: TimerPair = Arc::new((
+                Mutex::new(Timer {
+                    deadline: Instant::now(),
+                    job: None,
+                }),
+                Condvar::new(),
+            ));
+            let worker = pair.clone();
+            std::thread::spawn(move || loop {
+                let (lock, cv) = &*worker;
+                let mut state = lock.lock().unwrap();
+                while state.job.is_none() {
+                    state = cv.wait(state).unwrap();
+                }
+                loop {
+                    let now = Instant::now();
+                    if now >= state.deadline {
+                        let job = state.job.take().unwrap();
+                        drop(state);
+                        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
+                        break;
+                    }
+                    let wait = state.deadline - now;
+                    let (guard, _) = cv.wait_timeout(state, wait).unwrap();
+                    state = guard;
+                }
+            });
+            pair
+        })
+        .clone()
+}
+
+/// Coalescing debounce: only the last call inside the delay runs. One
+/// timer thread serves every caller instead of one sleeping thread per
+/// event (window resize and notification bursts were spawning hundreds).
+pub fn debounced<F>(generation: Arc<AtomicU64>, delay_ms: u64, f: F)
+where
+    F: FnOnce() + Send + 'static,
+{
+    generation.fetch_add(1, Ordering::SeqCst);
+    let (lock, cv) = &*timer();
+    let mut state = lock.lock().unwrap();
+    state.deadline = Instant::now() + Duration::from_millis(delay_ms);
+    state.job = Some(Box::new(f));
+    cv.notify_one();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn concurrent_writes_leave_one_whole_value_and_no_temp_files() {
+        let dir =
+            std::env::temp_dir().join(format!("sodium-atomic-{}-{}", std::process::id(), now_ms()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("value.json");
+        let mut handles = Vec::new();
+        for n in 0..16 {
+            let target = path.clone();
+            handles.push(std::thread::spawn(move || {
+                atomic_write(&target, &format!("{{\"n\":{}}}", n)).unwrap();
+            }));
+        }
+        for handle in handles {
+            handle.join().unwrap();
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(
+            text.starts_with("{\"n\":") && text.ends_with('}'),
+            "partial write: {}",
+            text
+        );
+        let leftovers: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|entry| entry.ok())
+            .filter(|entry| entry.file_name() != "value.json")
+            .collect();
+        assert!(leftovers.is_empty(), "staged temp file left behind");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn operational_paths_and_rotation_threshold() {
+        let dir = std::env::temp_dir().join(format!("sodium-paths-{}", std::process::id()));
+        assert_eq!(log_path(&dir), dir.join("sodium.log"));
+        assert_eq!(
+            backup_path(&dir.join("config.json")),
+            dir.join("config.bak.json")
+        );
+        assert!(!should_rotate(MAX_LOG_BYTES));
+        assert!(should_rotate(MAX_LOG_BYTES + 1));
+    }
+
+    #[test]
+    fn debounce_runs_only_last_job_and_survives_it() {
+        let gen = Arc::new(AtomicU64::new(0));
+        let hits = Arc::new(AtomicU64::new(0));
+        for _ in 0..50 {
+            let hits = hits.clone();
+            debounced(gen.clone(), 20, move || {
+                hits.fetch_add(1, Ordering::SeqCst);
+            });
+        }
+        std::thread::sleep(Duration::from_millis(120));
+        assert_eq!(hits.load(Ordering::SeqCst), 1);
+        let hits2 = hits.clone();
+        debounced(gen, 20, move || {
+            hits2.fetch_add(1, Ordering::SeqCst);
+        });
+        std::thread::sleep(Duration::from_millis(120));
+        assert_eq!(
+            hits.load(Ordering::SeqCst),
+            2,
+            "timer thread must stay alive"
+        );
+    }
+}

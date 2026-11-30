@@ -1,0 +1,79 @@
+// Contract parity checks: original repo is read-only behavioral reference.
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+
+const oldRoot = "/home/administrator/workspace/Sodium/";
+const newRoot = "/home/administrator/workspace/SodiumNext/";
+const readOld = (p) => readFileSync(oldRoot + p, "utf8");
+const readNew = (p) => readFileSync(newRoot + p, "utf8");
+
+function commands(text) {
+  const out = new Set();
+  for (const match of text.matchAll(/#\[tauri::command\]\s*(?:#\[[^\]]+\]\s*)*(?:pub\s+)?(?:async\s+)?fn\s+(\w+)/g)) out.add(match[1]);
+  return [...out].sort();
+}
+function events(text) {
+  const out = new Set();
+  for (const match of text.matchAll(/emit_to\([^,]+,\s*"([a-z-]+)"/g)) out.add(match[1]);
+  return [...out].sort();
+}
+function keys(text) {
+  const start = text.search(/(?:export\s+)?const CFG_KEYS\s*=\s*\[/);
+  assert.ok(start >= 0, "CFG_KEYS missing");
+  const block = text.slice(start, text.indexOf("];", start));
+  return [...block.matchAll(/"(sodium\.[A-Za-z]+)"/g)].map((m) => m[1]);
+}
+
+const oldCommands = commands(readOld("src-tauri/src/lib.rs"));
+const newCommands = commands(
+  ["commands.rs", "downloads.rs", "notifications.rs", "lock.rs"]
+    .map((f) => readNew("src-tauri/src/" + f)).join("\n")
+);
+assert.deepEqual(newCommands, oldCommands, "public command names differ");
+assert.equal(newCommands.length, 53, "expected 53 commands");
+
+import { readdirSync } from "node:fs";
+const rustSources = readdirSync(newRoot + "src-tauri/src")
+  .filter((name) => name.endsWith(".rs"))
+  .map((name) => readNew("src-tauri/src/" + name))
+  .join("\n");
+assert.deepEqual(events(rustSources), events(readOld("src-tauri/src/lib.rs")), "event names differ");
+assert.ok(!rustSources.includes("split_protected"),
+  "eviction must not call into layout while holding the services lock (deadlock)");
+assert.match(readNew("src-tauri/src/notifications.rs"), /record_notice\(&mut guard\.items/,
+  "notification reports must update the store in place");
+assert.match(readNew("src-tauri/src/util.rs"), /cv\.wait_timeout/,
+  "debounced writers must share one coalescing timer");
+const lockSource = readNew("src-tauri/src/lock.rs");
+for (const name of ["lock_change", "lock_disable", "lock_hello_setup"]) {
+  const start = lockSource.indexOf("pub fn " + name + "(");
+  assert.ok(start >= 0, "missing " + name);
+  const body = lockSource.slice(start, lockSource.indexOf("\n}", start));
+  assert.match(body, /rate_limit\(&state\)/, name + " must honour the PIN brake");
+  assert.match(body, /note_failure\(&state\)/, name + " must count failed PIN attempts");
+}
+assert.match(lockSource.slice(lockSource.indexOf("pub fn lock_hello_verify(")),
+  /rate_limit\(&state\)/, "Hello unlock must honour the PIN brake");
+assert.match(lockSource.slice(lockSource.indexOf("pub fn lock_setup(")),
+  /read_store\(&app\)\.is_some\(\)/, "setup must not overwrite an existing PIN");
+assert.ok(existsSync(newRoot + "src-tauri/Cargo.lock"), "Rust dependencies must be pinned");
+assert.ok(existsSync(newRoot + "LICENSE"), "distribution needs a license");
+assert.ok(existsSync(newRoot + ".github/workflows/qa.yml"));
+assert.ok(existsSync(newRoot + ".github/workflows/release.yml"));
+assert.ok(existsSync(newRoot + "docs/OPERATIONS.md"));
+assert.match(readNew("src-tauri/src/util.rs"), /pub fn init_log/, "runtime logging must exist");
+assert.match(readNew("src-tauri/src/config.rs"), /backup_existing\(&target\)/, "config saves must stage a backup");
+assert.match(readNew("src-tauri/src/config.rs"), /config-recovered-from-backup/, "backup recovery must be observable");
+assert.match(readNew("src-tauri/src/lifecycle.rs"), /notifications::flush\(app, &state\)/, "shutdown must flush pending writes");
+const bundle = JSON.parse(readNew("src-tauri/tauri.conf.json")).bundle;
+assert.ok(bundle.icon && bundle.icon.length > 0, "bundle must declare app icons");
+assert.equal(bundle.windows?.nsis?.installerIcon, "icons/icon.ico");
+
+assert.deepEqual(keys(readNew("ui/js/core.js")), keys(readOld("ui/main.js")), "config keys differ");
+for (const type of ["hello", "notif", "pagepointer"]) {
+  assert.match(readNew("bridge/bridge.js"), new RegExp('"' + type + '"'));
+  assert.match(readOld("bridge/bridge.js"), new RegExp('"' + type + '"'));
+}
+assert.equal(JSON.parse(readNew("src-tauri/tauri.conf.json")).version,
+  JSON.parse(readOld("package.json")).version);
+console.log("ok - 53 commands, 16 events, 23 config keys and bridge reports match the original");

@@ -1,0 +1,23 @@
+{
+  "name": "sodium-next",
+  "version": "0.16.1",
+  "private": true,
+  "type": "module",
+  "description": "Clean-room Sodium reimplementation: modular Tauri 2 shell with the same public contracts",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "test": "node tests/contracts.mjs && node tests/parity.mjs && node tests/config-flow.mjs && npm run test:core && npm run test:util",
+    "test:core": "rustc --test src-tauri/core/mod.rs -o /tmp/sodium-core-tests && /tmp/sodium-core-tests",
+    "test:util": "rustc --test src-tauri/src/util.rs -o /tmp/sodium-util-tests && /tmp/sodium-util-tests",
+    "bench": "rustc -O benches/perf.rs -o /tmp/sodium-bench && /tmp/sodium-bench",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "node tests/lint.mjs && for f in ui/js/*.js ui/icons.js tests/*.mjs; do node --check \"$f\" || exit 1; done",
+    "check:build": "cargo metadata --offline --locked --no-deps --format-version 1 --manifest-path src-tauri/Cargo.toml >/dev/null && rustfmt --edition 2021 --check src-tauri/core/mod.rs src-tauri/src/*.rs benches/perf.rs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "typescript": "^5"
+  }
+}

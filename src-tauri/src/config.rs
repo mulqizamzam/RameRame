@@ -1,0 +1,146 @@
+use crate::core::{newer_snapshot, Snapshot};
+use crate::util::{atomic_write, backup_path};
+use tauri::{AppHandle, Manager};
+
+/// Exact on-disk contract: config.json is { rev, data: { key: string } }.
+/// The lock credential lives under the reserved top-level key and is
+/// never part of the UI's key mirror.
+pub const CFG_KEYS: &[&str] = &[
+    "sodium.services",
+    "sodium.pinned",
+    "sodium.disabled",
+    "sodium.groups",
+    "sodium.showNames",
+    "sodium.lastActive",
+    "sodium.onboarded",
+    "sodium.zoom",
+    "sodium.zoomByService",
+    "sodium.maxAlive",
+    "sodium.downloads",
+    "sodium.dlSeenAt",
+    "sodium.lastUpdateCheck",
+    "sodium.iconSize",
+    "sodium.ytAdblock",
+    "sodium.ytAdblockInfo",
+    "sodium.ytAdblockScript",
+    "sodium.splitRatio",
+    "sodium.splitCompanion",
+    "sodium.splitOn",
+    "sodium.notifSeenAt",
+    "sodium.mute",
+    "sodium.lockAuto",
+];
+
+pub const LOCK_KEY: &str = "sodium.lock";
+
+pub fn path(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path()
+        .app_data_dir()
+        .ok()
+        .map(|d| d.join("config.json"))
+}
+
+pub fn load_text(app: &AppHandle) -> Option<String> {
+    let primary = path(app)?;
+    // Prefer the primary, but recover from the last known-good backup
+    // when it is missing or corrupted.
+    let backup = backup_path(&primary);
+    let primary_ok = std::fs::read_to_string(&primary)
+        .ok()
+        .filter(|text| serde_json::from_str::<serde_json::Value>(text).is_ok());
+    if let Some(text) = primary_ok {
+        return Some(text);
+    }
+    let recovered = std::fs::read_to_string(&backup)
+        .ok()
+        .filter(|text| serde_json::from_str::<serde_json::Value>(text).is_ok());
+    if recovered.is_some() {
+        crate::util::log("WARN", "config-recovered-from-backup");
+    }
+    recovered
+}
+
+fn backup_existing(path: &std::path::Path) {
+    if let Ok(text) = std::fs::read_to_string(path) {
+        if serde_json::from_str::<serde_json::Value>(&text).is_ok()
+            && atomic_write(&backup_path(path), &text).is_err()
+        {
+            crate::util::log("WARN", "config-backup-failed");
+        }
+    }
+}
+
+pub fn load_value(app: &AppHandle) -> serde_json::Value {
+    load_text(app)
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or(serde_json::Value::Null)
+}
+
+pub fn revision(text: &str) -> u64 {
+    serde_json::from_str::<serde_json::Value>(text)
+        .ok()
+        .and_then(|v| v.get("rev").and_then(|r| r.as_u64()))
+        .unwrap_or(0)
+}
+
+fn pairs(value: &serde_json::Value) -> Vec<(String, String)> {
+    value
+        .as_object()
+        .map(|obj| {
+            obj.iter()
+                .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Apply a remote snapshot only when it is genuinely newer; strip keys
+/// that are not part of the managed contract.
+pub fn apply_snapshot(local_rev: u64, incoming: &str) -> Option<Snapshot> {
+    let value: serde_json::Value = serde_json::from_str(incoming).ok()?;
+    let snap = Snapshot {
+        rev: value.get("rev").and_then(|v| v.as_u64()).unwrap_or(0),
+        data: pairs(value.get("data").unwrap_or(&serde_json::Value::Null)),
+    };
+    newer_snapshot(local_rev, &snap, CFG_KEYS)
+}
+
+/// UI snapshots never carry sodium.lock; carry the existing one over.
+pub fn save_snapshot(app: &AppHandle, data: &str) -> Result<(), String> {
+    let value: serde_json::Value = serde_json::from_str(data).map_err(|e| e.to_string())?;
+    let existing = load_value(app);
+    let lock = existing.get(LOCK_KEY).cloned();
+    let mut out = value;
+    let obj = out.as_object_mut().ok_or("config must be an object")?;
+    if let Some(lock) = lock {
+        obj.insert(LOCK_KEY.to_string(), lock);
+    }
+    let text = serde_json::to_string(&out).map_err(|e| e.to_string())?;
+    let target = path(app).ok_or("app data dir unavailable")?;
+    backup_existing(&target);
+    atomic_write(&target, &text)
+}
+
+pub fn lock_value(app: &AppHandle) -> Option<serde_json::Value> {
+    load_value(app).get(LOCK_KEY).cloned()
+}
+
+pub fn write_lock_value(app: &AppHandle, value: Option<serde_json::Value>) -> Result<(), String> {
+    let mut cfg = load_value(app);
+    if !cfg.is_object() {
+        cfg = serde_json::json!({});
+    }
+    let obj = cfg.as_object_mut().expect("config object");
+    match value {
+        Some(v) => {
+            obj.insert(LOCK_KEY.to_string(), v);
+        }
+        None => {
+            obj.remove(LOCK_KEY);
+        }
+    }
+    let text = serde_json::to_string(&cfg).map_err(|e| e.to_string())?;
+    let target = path(app).ok_or("app data dir unavailable")?;
+    backup_existing(&target);
+    atomic_write(&target, &text)
+}

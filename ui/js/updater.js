@@ -1,0 +1,124 @@
+import { ADBLOCK_VERSION, adblockReportTrusted, adblockTrusted, compareVersions } from "./core.js";
+import { el, invoke, read, S, write } from "./store.js";
+import { openPanel, closePanels } from "./panels.js";
+import { toast } from "./ui.js";
+
+const RELEASES = "https://api.github.com/repos/aindranto/Sodium/releases/latest";
+const MANIFEST = "https://raw.githubusercontent.com/aindranto/Sodium/main/adblock/manifest.json";
+const SCRIPT = "https://raw.githubusercontent.com/aindranto/Sodium/main/adblock/youtube.js";
+
+export let appVersion = "";
+export function setAppVersion(value) { appVersion = value; }
+
+export async function hash(text) {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export async function checkUpdate(manual = false) {
+  try {
+    const response = await fetch(RELEASES, { headers: { Accept: "application/vnd.github+json" } });
+    if (!response.ok) throw new Error("http " + response.status);
+    const release = await response.json();
+    write("sodium.lastUpdateCheck", new Date().toDateString());
+    const latest = String(release.tag_name || "").replace(/^v/, "");
+    if (!latest || !appVersion) throw new Error("no version");
+    if (compareVersions(latest, appVersion) <= 0) {
+      S.latest = "";
+      el("updateDot").hidden = true;
+      if (manual) toast("Sodium sudah versi terbaru (v" + appVersion + ").");
+      return;
+    }
+    const asset = (release.assets || []).find((a) => /setup\.exe$/i.test(a.name)) || (release.assets || [])[0];
+    S.updateUrl = asset ? asset.browser_download_url : release.html_url;
+    S.latest = latest;
+    el("updateTitle").textContent = "Sodium v" + latest + " tersedia";
+    el("updateBody").textContent = String(release.body || "").trim() || "Catatan rilis tidak tersedia.";
+    el("updateDot").hidden = false;
+    el("updateDownload").hidden = false;
+    el("linkCopy").hidden = true;
+    el("updateInstall").hidden = !S.installerPath;
+    if (manual) openPanel("updatePanel");
+  } catch {
+    if (manual) toast("Gagal memeriksa update — periksa koneksi internet.");
+  }
+}
+
+export function scheduleUpdateChecks() {
+  setTimeout(() => checkUpdate(false), 5000);
+  setInterval(() => checkUpdate(false), 6 * 60 * 60 * 1000);
+}
+
+/** Only a script whose digest matches the pinned value reaches Rust. */
+export async function pushAdblockToRust() {
+  await invoke("set_adblock_enabled", { enabled: S.adblockEnabled }).catch(() => {});
+  const script = read("sodium.ytAdblockScript", "");
+  if (script && adblockTrusted(await hash(script))) {
+    await invoke("set_adblock_script", { script }).catch(() => {});
+  }
+}
+
+export async function checkAdblock(manual = false) {
+  try {
+    const response = await fetch(MANIFEST);
+    if (!response.ok) throw new Error("http " + response.status);
+    const manifest = await response.json();
+    const version = String(manifest.version || "").trim();
+    if (!version) throw new Error("no version");
+    S.adblockInfo.lastCheck = Date.now();
+    if (compareVersions(version, S.adblockInfo.version || ADBLOCK_VERSION) > 0) {
+      const scriptResponse = await fetch(SCRIPT);
+      if (!scriptResponse.ok) throw new Error("http " + scriptResponse.status);
+      const script = await scriptResponse.text();
+      const digest = await hash(script);
+      // OLD manifests omit sha256; the pinned digest is still mandatory.
+      if (!script.includes("youtube.com") || !adblockReportTrusted(digest, manifest.sha256)) {
+        throw new Error("hash mismatch");
+      }
+      write("sodium.ytAdblockScript", script);
+      S.adblockInfo.version = version;
+      S.adblockInfo.source = "Unduhan";
+      S.adblockInfo.sha256 = digest;
+      write("sodium.ytAdblockInfo", JSON.stringify(S.adblockInfo));
+      await invoke("set_adblock_script", { script });
+      if (manual) toast("Adblock YouTube diperbarui ke v" + version + ".");
+    }
+    write("sodium.ytAdblockInfo", JSON.stringify(S.adblockInfo));
+  } catch {
+    if (manual) toast("Gagal memperbarui adblock.");
+  }
+}
+
+export function scheduleAdblockCheck() {
+  const last = Number(S.adblockInfo.lastCheck) || 0;
+  if (Date.now() - last < 86400000) return;
+  setTimeout(() => checkAdblock(false), 7000);
+}
+
+export function wireUpdater() {
+  el("updateBtn").addEventListener("click", () => S.latest ? openPanel("updatePanel") : checkUpdate(true));
+  el("updateLater").addEventListener("click", closePanels);
+  el("updateBrowser").addEventListener("click", () => {
+    if (S.updateUrl) invoke("open_external", { url: S.updateUrl }).catch(() => {});
+    closePanels();
+  });
+  el("updateDownload").addEventListener("click", () => {
+    if (!S.updateUrl) return;
+    const anchor = document.createElement("a");
+    anchor.href = S.updateUrl;
+    anchor.download = "";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  });
+  el("updateInstall").addEventListener("click", () => {
+    if (S.installerPath) invoke("run_installer", { path: S.installerPath }).catch((e) => toast(String(e)));
+  });
+  el("adblockCheck").addEventListener("click", () => checkAdblock(true));
+  el("adblockOn").addEventListener("change", () => {
+    S.adblockEnabled = el("adblockOn").checked;
+    write("sodium.ytAdblock", S.adblockEnabled ? "1" : "0");
+    invoke("set_adblock_enabled", { enabled: S.adblockEnabled }).catch(() => {});
+  });
+}

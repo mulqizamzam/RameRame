@@ -1,0 +1,134 @@
+import { el, invoke, listen, read, S } from "./store.js";
+import { closePanels } from "./panels.js";
+import { switchTo, startGroup } from "./services.js";
+import { openInbox } from "./notifications.js";
+import { openDownloads } from "./downloads.js";
+import { applyMute, setManual } from "./mute.js";
+import { enterSplit, exitSplit } from "./split.js";
+import { lockApp } from "./lock.js";
+import { checkUpdate } from "./updater.js";
+import { exportConfig, importConfig } from "./settings.js";
+import { iconVisual } from "./ui.js";
+import { uniqueGroups } from "./ui.js";
+
+let selected = 0;
+let rows = [];
+let commandMode = false;
+
+function score(query, text) {
+  const q = query.toLowerCase();
+  const t = text.toLowerCase();
+  let i = 0;
+  for (const char of t) if (char === q[i]) i += 1;
+  return i === q.length ? q.length : 0;
+}
+
+export function commands() {
+  const out = [];
+  const push = (id, label, keywords, action) => out.push({ id, label, caption: "Perintah", keywords, action });
+  push("settings", "Pengaturan", "settings pengaturan setelan", async () => {
+    closePanels();
+    const { openSettings } = await import("./settings.js");
+    openSettings();
+  });
+  if (S.lockConfigured) push("lock", "Kunci Sodium", "lock kunci", async () => { closePanels(); lockApp(); });
+  push("mute", S.muteOn ? "Matikan Mode Senyap" : "Nyalakan Mode Senyap", "mute senyap quiet", async () => {
+    closePanels();
+    if (S.muteOn) setManual(0); else setManual(60);
+    applyMute();
+  });
+  push("inbox", "Buka Notifikasi", "notifikasi inbox", async () => { closePanels(); openInbox(); });
+  push("downloads", "Buka Unduhan", "unduhan download", async () => { closePanels(); openDownloads(); });
+  push("update", "Cek update sekarang", "update pembaruan", async () => { closePanels(); checkUpdate(true); });
+  if (S.activeId) push("reload", "Muat ulang layanan aktif", "reload muat ulang", () => invoke("reload_service"));
+  push("add", "Tambah layanan…", "tambah layanan baru", async () => {
+    closePanels();
+    const { renderPicker } = await import("./services.js");
+    renderPicker();
+    const { openPanel } = await import("./panels.js");
+    openPanel("pickerPanel");
+  });
+  push("export", "Ekspor konfigurasi…", "ekspor cadangan", async () => { closePanels(); exportConfig(); });
+  push("import", "Impor konfigurasi…", "impor pulihkan", async () => { closePanels(); importConfig(); });
+  for (const name of uniqueGroups(S.services)) {
+    push("group:" + name, "Mulai kelompok " + name, "kelompok grup " + name.toLowerCase(), async () => {
+      closePanels(); startGroup(name);
+    });
+  }
+  if (S.splitGate && S.activeId && !S.splitOn) push("split-enter", "Buka split view", "split", async () => { closePanels(); enterSplit(); });
+  if (S.splitOn) push("split-exit", "Keluar dari split view", "split", async () => { closePanels(); exitSplit(); });
+  push("tray", "Sembunyikan ke tray", "tray sembunyikan", async () => { closePanels(); window.close(); });
+  return out;
+}
+
+export function renderQuick() {
+  const raw = el("quickInput").value.trim();
+  commandMode = raw.startsWith(">");
+  const query = commandMode ? raw.slice(1).trim() : raw;
+  const list = el("quickList");
+  list.innerHTML = "";
+  rows = [];
+  const candidate = commandMode ? commands() : S.services.map((s) => ({
+    id: s.id, label: s.name, caption: "Layanan", keywords: s.url, service: s,
+    action: async () => { closePanels(); switchTo(s); }
+  }));
+  for (const entry of candidate) {
+    const strength = score(query, entry.label + " " + (entry.keywords || ""));
+    if (query && !strength) continue;
+    rows.push(entry);
+    const div = document.createElement("div");
+    div.className = "quickRow";
+    div.appendChild(iconVisual(entry.service || { name: entry.label }, 22));
+    const text = document.createElement("span");
+    text.textContent = entry.label;
+    div.appendChild(text);
+    const caption = document.createElement("span");
+    caption.className = "muted";
+    caption.textContent = entry.caption;
+    div.appendChild(caption);
+    div.addEventListener("click", () => activate(entry));
+    list.appendChild(div);
+  }
+  selected = Math.min(selected, Math.max(0, rows.length - 1));
+  paintSelection();
+  el("quickFoot").textContent = rows.length + " hasil · Enter untuk menjalankan · Esc untuk menutup";
+}
+
+function paintSelection() {
+  [...el("quickList").children].forEach((node, i) => node.classList.toggle("sel", i === selected));
+}
+
+export async function activate(entry) {
+  if (!entry) return;
+  closePanels();
+  await entry.action();
+}
+
+export async function openQuick() {
+  if (S.appLocked) return;
+  el("quickInput").value = "";
+  selected = 0;
+  renderQuick();
+  const { openPanel } = await import("./panels.js");
+  openPanel("quickPanel");
+  el("quickInput").focus();
+}
+
+export function wireQuick() {
+  listen("quick-switch", openQuick);
+  listen("shortcut-switch", (event) => {
+    const service = S.services[Number(event.payload) || 0];
+    if (service && !S.appLocked) switchTo(service);
+  });
+  el("quickInput").addEventListener("input", () => { selected = 0; renderQuick(); });
+  el("quickInput").addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      selected = Math.min(rows.length - 1, Math.max(0, selected + (event.key === "ArrowDown" ? 1 : -1)));
+      paintSelection();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      activate(rows[selected]);
+    }
+  });
+}

@@ -1,0 +1,111 @@
+import { el, invoke, listen, S, scheduleSave, write } from "./store.js";
+import { closePanels } from "./panels.js";
+import { toast } from "./ui.js";
+import { renderServices } from "./services.js";
+
+function unreadCount() {
+  if (S.muteOn) return 0;
+  return S.inboxItems.filter((note) => note.at_ms > S.inboxSeenAt).length;
+}
+
+export function renderInboxBadge(pop = false) {
+  const button = el("inboxBtn");
+  const count = unreadCount();
+  button.title = count ? "Notifikasi (" + count + " belum dibaca)" : "Notifikasi";
+  button.classList.toggle("hasUnread", count > 0 && pop);
+}
+
+function dayKey(ms) { return new Date(ms).toDateString(); }
+function relative(ms) {
+  const seconds = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (seconds < 60) return "baru saja";
+  if (seconds < 3600) return Math.floor(seconds / 60) + " menit lalu";
+  if (seconds < 86400) return Math.floor(seconds / 3600) + " jam lalu";
+  return new Date(ms).toLocaleDateString("id-ID");
+}
+
+export function renderInbox() {
+  const list = el("inboxList");
+  list.innerHTML = "";
+  let lastDay = "";
+  for (const note of S.inboxItems) {
+    const day = dayKey(note.at_ms);
+    if (day !== lastDay) {
+      const head = document.createElement("div");
+      head.className = "meta";
+      head.textContent = new Date(note.at_ms).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" });
+      list.appendChild(head);
+      lastDay = day;
+    }
+    const card = document.createElement("div");
+    card.className = "card";
+    const title = document.createElement("strong");
+    title.textContent = note.title || "(tanpa judul)";
+    const body = document.createElement("div");
+    body.textContent = note.body || "";
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const service = S.services.find((s) => s.id === note.service_id);
+    meta.textContent = (service ? service.name : note.service_id) + " · " + relative(note.at_ms);
+    card.append(title, body, meta);
+    card.addEventListener("click", async () => {
+      const target = S.services.find((s) => s.id === note.service_id);
+      await closePanels();
+      if (target) {
+        const { switchTo } = await import("./services.js");
+        switchTo(target);
+      }
+    });
+    list.appendChild(card);
+  }
+}
+
+export async function openInbox() {
+  S.inboxSeenAt = Date.now();
+  write("sodium.notifSeenAt", String(S.inboxSeenAt));
+  renderInbox();
+  renderInboxBadge(false);
+  const { openPanel } = await import("./panels.js");
+  openPanel("inboxPanel");
+}
+
+export async function clearInbox() {
+  await invoke("notifications_clear");
+  S.inboxItems = [];
+  S.inboxSeenAt = Date.now();
+  write("sodium.notifSeenAt", String(S.inboxSeenAt));
+  renderInbox();
+  renderInboxBadge(false);
+  toast("Riwayat notifikasi dihapus.");
+}
+
+export function wireNotifications() {
+  el("inboxMarkRead").addEventListener("click", () => {
+    S.inboxSeenAt = Date.now();
+    write("sodium.notifSeenAt", String(S.inboxSeenAt));
+    scheduleSave();
+    renderInbox();
+    renderInboxBadge(false);
+  });
+  listen("notif-added", (event) => {
+    const note = event.payload;
+    if (!note || typeof note.at_ms !== "number") return;
+    S.inboxItems.unshift(note);
+    if (S.inboxItems.length > 200) S.inboxItems.length = 200;
+    if (!el("inboxPanel").hidden) {
+      S.inboxSeenAt = Math.max(S.inboxSeenAt, note.at_ms);
+      write("sodium.notifSeenAt", String(S.inboxSeenAt));
+      renderInbox();
+    }
+    renderInboxBadge(true);
+  });
+  listen("page-pointer", () => {
+    if (S.drawerOpen) closePanels();
+  });
+  invoke("notifications_list").then((list) => {
+    S.inboxItems = Array.isArray(list) ? list : [];
+    renderInboxBadge(false);
+  }).catch(() => {});
+  invoke("set_drawer_open", { open: false }).catch(() => {});
+  renderServices();
+}

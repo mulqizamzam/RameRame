@@ -1,0 +1,269 @@
+import { lockIdleMinutes, notifModeOf } from "./core.js";
+import { CATALOG, applyDiskConfig, el, hydrate, invoke, listen, markOnboarded, pushMaxAlive, pushPinned, pushPolicies, read, S, saveDownloads, saveServices, saveSplit, scheduleSave, write } from "./store.js";
+import { openPanel, closePanels, wirePanelDismiss } from "./panels.js";
+import { renderPicker, renderServices, switchTo, addCustom, togglePin, openEditor, toggleDisabled, openPermDialog, savePermDialog, contextAction, updateBadge } from "./services.js";
+import { wireNotifications, openInbox } from "./notifications.js";
+import { wireDownloads, openDownloads, renderDlBadge } from "./downloads.js";
+import { applyMute, startMuteTicker, setManual } from "./mute.js";
+import { wireSplit, layoutChrome, enterSplit, renderSplitButton } from "./split.js";
+import { initGate, wireLock } from "./lock.js";
+import { wireUpdater, scheduleUpdateChecks, scheduleAdblockCheck, pushAdblockToRust, setAppVersion } from "./updater.js";
+import { wireQuick } from "./quick.js";
+import { openSettings, wireSettings, paintSettings } from "./settings.js";
+import { toast } from "./ui.js";
+
+window.__SODIUM_CATALOG__ = CATALOG;
+hydrate();
+document.documentElement.style.setProperty("--svc", S.iconSize + "px");
+document.documentElement.style.setProperty("--svc-sm", Math.round(S.iconSize * 28 / 48) + "px");
+
+function renderAll() {
+  renderServices();
+  renderSplitButton();
+  layoutChrome();
+}
+
+function buildMuteMenu() {
+  const menu = document.createElement("div");
+  menu.className = "menu";
+  menu.id = "muteMenu";
+  menu.hidden = true;
+  for (const [label, minutes] of [["30 menit", 30], ["1 jam", 60], ["2 jam", 120], ["Sampai besok pagi", -1], ["Matikan", 0]]) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.addEventListener("click", () => {
+      if (minutes === -1) {
+        const now = new Date();
+        const morning = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 7, 0, 0, 0);
+        if (morning <= now) morning.setDate(morning.getDate() + 1);
+        S.muteCfg.manualUntil = morning.getTime();
+        S.muteCfg.manualOn = true;
+        write("sodium.mute", JSON.stringify(S.muteCfg));
+        scheduleSave();
+        applyMute();
+      } else {
+        setManual(minutes);
+      }
+      menu.hidden = true;
+    });
+    menu.appendChild(button);
+  }
+  document.body.appendChild(menu);
+  return menu;
+}
+
+function wireChrome() {
+  el("addBtn").addEventListener("click", () => { renderPicker(""); openPanel("pickerPanel"); });
+  el("pickerPanel").querySelector(".closeBtn").addEventListener("click", () => { markOnboarded(); scheduleSave(); });
+  el("pickerSearch").addEventListener("input", () => renderPicker(el("pickerSearch").value.trim()));
+  el("addCustom").addEventListener("click", async () => {
+    const service = addCustom(el("customName").value.trim(), el("customUrl").value.trim());
+    if (!service) return;
+    el("customName").value = "";
+    el("customUrl").value = "";
+    await closePanels();
+    switchTo(service);
+  });
+  el("settingsBtn").addEventListener("click", () => openSettings());
+  el("inboxBtn").addEventListener("click", openInbox);
+  el("linkCopy").addEventListener("click", copyLink);
+  el("updateLater").addEventListener("click", () => {
+    if (!S.linkOpen) return;
+    S.linkOpen = false;
+    el("linkCopy").hidden = true;
+    invoke("close_link_popup").catch(() => {});
+  });
+  el("dlBtn").addEventListener("click", openDownloads);
+  el("reloadBtn").addEventListener("click", () => invoke("reload_service").catch(() => {}));
+  const muteMenu = buildMuteMenu();
+  el("muteBtn").addEventListener("click", (event) => {
+    event.stopPropagation();
+    muteMenu.hidden = !muteMenu.hidden;
+  });
+  document.addEventListener("click", (event) => {
+    if (!muteMenu.hidden && !event.composedPath().includes(muteMenu) && event.target !== el("muteBtn")) {
+      muteMenu.hidden = true;
+    }
+  });
+  const notifMenu = el("notifMenu");
+  el("notifBtn").addEventListener("click", (event) => {
+    event.stopPropagation();
+    const service = S.services.find((s) => s.id === S.activeId);
+    if (!service) return;
+    const mode = notifModeOf(service.notif);
+    notifMenu.querySelectorAll("button[data-mode]").forEach((b) => b.classList.toggle("sel", b.dataset.mode === mode));
+    el("notifBtn").title = "Izin notifikasi: " + mode;
+    notifMenu.hidden = !notifMenu.hidden;
+  });
+  for (const button of notifMenu.querySelectorAll("button[data-mode]")) {
+    button.addEventListener("click", async () => {
+      const service = S.services.find((s) => s.id === S.activeId);
+      if (service) {
+        const mode = notifModeOf(button.dataset.mode);
+        if (mode === "allow") delete service.notif; else service.notif = mode;
+        saveServices();
+        await invoke("set_service_notif", { id: service.id, mode }).catch(() => {});
+        el("notifBtn").title = "Izin notifikasi: " + mode;
+      }
+      notifMenu.hidden = true;
+    });
+  }
+  document.addEventListener("click", (event) => {
+    if (!notifMenu.hidden && !event.composedPath().includes(notifMenu) && event.target !== el("notifBtn")) {
+      notifMenu.hidden = true;
+    }
+  });
+  el("maxAlive").addEventListener("change", () => {
+    S.maxAlive = Number(el("maxAlive").value) || 1;
+    write("sodium.maxAlive", String(S.maxAlive));
+    scheduleSave();
+    pushMaxAlive();
+  });
+  const steps = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+  function zoomIndex(id) {
+    const value = S.zoomByService[id] || 1;
+    const index = steps.indexOf(value);
+    return index < 0 ? steps.indexOf(1) : index;
+  }
+  function zoom(delta) {
+    const index = Math.min(steps.length - 1, Math.max(0, zoomIndex(S.activeId) + delta));
+    const scale = steps[index];
+    el("zoomLabel").textContent = Math.round(scale * 100) + "%";
+    if (S.activeId) {
+      S.zoomByService[S.activeId] = scale;
+      write("sodium.zoomByService", JSON.stringify(S.zoomByService));
+      scheduleSave();
+      invoke("set_service_zoom", { id: S.activeId, scale }).catch(() => {});
+    } else {
+      write("sodium.zoom", String(scale));
+      scheduleSave();
+    }
+  }
+  el("zoomIn").addEventListener("click", () => zoom(1));
+  el("zoomOut").addEventListener("click", () => zoom(-1));
+  el("zoomLabel").addEventListener("click", () => {
+    const index = steps.indexOf(1);
+    zoom(index - zoomIndex(S.activeId));
+  });
+  el("zoomLabel").textContent = Math.round((S.activeId ? S.zoomByService[S.activeId] || 1 : 1) * 100) + "%";
+
+  el("ctxPin").addEventListener("click", () => contextAction("pin"));
+  el("ctxEdit").addEventListener("click", () => contextAction("edit"));
+  el("ctxDisable").addEventListener("click", () => contextAction("disable"));
+  el("ctxDuplicate").addEventListener("click", () => contextAction("duplicate"));
+  el("ctxDelete").addEventListener("click", () => contextAction("delete"));
+  el("editSave").addEventListener("click", () => import("./services.js").then((m) => m.saveEditor()));
+  el("permSave").addEventListener("click", savePermDialog);
+  el("inboxClear").addEventListener("click", () => import("./notifications.js").then((m) => m.clearInbox()));
+  el("dlClear").addEventListener("click", () => {
+    S.downloads = [];
+    saveDownloads();
+    el("dlList").innerHTML = "";
+    renderDlBadge();
+  });
+  el("inboxMenuBtn").addEventListener("click", (event) => { event.stopPropagation(); el("inboxMenu").hidden = !el("inboxMenu").hidden; });
+  el("dlMenuBtn").addEventListener("click", (event) => { event.stopPropagation(); el("dlMenu").hidden = !el("dlMenu").hidden; });
+  el("confirmOk").addEventListener("click", () => import("./panels.js").then((m) => m.confirmOk()));
+  el("confirmCancel").addEventListener("click", closePanels);
+  el("appVersion").textContent = "Sodium v";
+}
+
+function wireEvents() {
+  listen("unread-changed", (event) => {
+    const [id, count] = event.payload || [];
+    if (!id) return;
+    S.unread.set(id, Number(count) || 0);
+    updateBadge(id);
+  });
+  listen("link-clicked", (event) => {
+    const url = String(event.payload || "");
+    if (!url) return;
+    askLink(url);
+  });
+  listen("mute-toggle", () => {
+    if (S.muteCfg.manualOn) setManual(0); else setManual(60);
+  });
+  listen("shortcut-settings", () => { if (!S.appLocked) openSettings(); });
+}
+
+function askLink(url) {
+  el("updateTitle").textContent = "Buka tautan";
+  el("updateBody").textContent = url;
+  S.updateUrl = url;
+  S.linkOpen = true;
+  el("updateDownload").hidden = true;
+  el("updateInstall").hidden = true;
+  el("linkCopy").hidden = false;
+  el("updateLater").hidden = false;
+  invoke("open_link_popup", { url }).catch(() => {});
+  openPanel("updatePanel");
+}
+
+async function copyLink() {
+  const url = S.updateUrl;
+  if (!url) return;
+  try { await navigator.clipboard.writeText(url); }
+  catch {
+    const field = document.createElement("textarea");
+    field.value = url;
+    document.body.appendChild(field);
+    field.select();
+    try { document.execCommand("copy"); } catch {}
+    field.remove();
+  }
+  el("linkCopy").textContent = "Tersalin ✓";
+  setTimeout(() => { el("linkCopy").textContent = "Salin link"; }, 1500);
+}
+
+async function boot() {
+  await applyDiskConfig();
+  hydrate();
+  renderAll();
+  wirePanelDismiss();
+  wireChrome();
+  wireEvents();
+  wireSplit();
+  wireLock();
+  wireSettings();
+  wireDownloads();
+  wireNotifications();
+  wireQuick();
+  wireUpdater();
+  startMuteTicker();
+
+  S.splitGate = await invoke("split_gate").catch(() => false);
+  renderSplitButton();
+  el("maxAlive").value = String(S.maxAlive);
+  await pushAdblockToRust();
+  pushMaxAlive();
+  pushPinned();
+  pushPolicies();
+  invoke("set_lock_idle", { minutes: lockIdleMinutes(read("sodium.lockAuto", "15")) }).catch(() => {});
+  applyMute();
+  await initGate();
+
+  for (const id of S.pinned) {
+    const service = S.services.find((s) => s.id === id);
+    if (service && !S.disabled.has(id)) await invoke("start_service_hidden", { id, url: service.url }).catch(() => {});
+  }
+  const restore = async () => {
+    if (!read("sodium.onboarded")) { renderPicker(""); openPanel("pickerPanel"); return; }
+    const last = S.services.find((s) => s.id === read("sodium.lastActive"));
+    if (last && !S.disabled.has(last.id)) await switchTo(last);
+    if (S.splitOn) await enterSplit();
+  };
+  window.__sodiumRestore = restore;
+  if (!S.appLocked) await restore();
+  else write("sodium.onboarded", read("sodium.onboarded", "") || "1");
+
+  scheduleUpdateChecks();
+  scheduleAdblockCheck();
+  window.__TAURI__.app.getVersion().then((version) => {
+    setAppVersion(version);
+    el("appVersion").textContent = "Sodium v" + version;
+  }).catch(() => {});
+  saveSplit();
+  paintSettings();
+}
+
+boot();
