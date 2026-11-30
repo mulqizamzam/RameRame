@@ -1,9 +1,14 @@
 // Contract parity checks: original repo is read-only behavioral reference.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
-const oldRoot = "/home/administrator/workspace/Sodium/";
-const newRoot = "/home/administrator/workspace/SodiumNext/";
+const newRoot = process.env.SODIUM_NEW_ROOT || fileURLToPath(new URL("..", import.meta.url));
+const oldRoot = process.env.SODIUM_OLD_ROOT || (existsSync("/home/administrator/workspace/Sodium/") ? "/home/administrator/workspace/Sodium/" : "");
+if (!oldRoot) {
+  console.error("SODIUM_OLD_ROOT: original repo path required (set SODIUM_OLD_ROOT=/path/to/Sodium/ with trailing slash)");
+  process.exit(2);
+}
 const readOld = (p) => readFileSync(oldRoot + p, "utf8");
 const readNew = (p) => readFileSync(newRoot + p, "utf8");
 

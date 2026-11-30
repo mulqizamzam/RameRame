@@ -1,103 +1,134 @@
-# Sodium Next
+# Sodium Next — Dokumentasi Pemula
 
-Clean-room, modular reimplementation of Sodium's desktop shell. The original
-repository is untouched; this directory is a sibling implementation built from
-its observed behavior.
+Sodium Next adalah **implementasi ulang modular (clean-room)** dari shell desktop Sodium. Repositori asli tidak disentuh; direktori ini adalah implementasi "saudara" yang dibangun dari perilaku yang diamati. Tujuannya: tetap 100% kompatibel dari sisi kontrak (nama perintah, nama event, bentuk konfigurasi, protokol jembatan), dengan struktur kode yang lebih mudah diuji dan dipelihara.
 
-## Contract parity
+Versi saat ini: **0.16.1**. Lisensi: **MIT**.
 
-Verified by `npm test`:
+## Untuk siapa dokumentasi ini?
 
-- 53 Tauri command names, identical to the original.
-- 16 event names with the same payload shapes.
-- 23 config keys, same `config.json` shape `{ rev, data }`.
-- Bridge reports: `{v:1,t:"hello"|"notif"|"pagepointer"}`.
-- Version `0.16.1`.
+Pemula yang ingin:
 
-## Layout
+- memahami apa aplikasi ini tanpa membaca kode Rust/JavaScript dulu;
+- menginstal, menjalankan, dan memakainya sehari-hari;
+- mengubah atau memperpanjangnya dengan aman;
+- mencari arti istilah seperti *WebView*, *IPC*, *config rev*, atau *LRU*.
 
-```
-src-tauri/core/mod.rs   std-only domain logic + 8 unit tests
-  validation, layout planning, eviction, notification dedupe,
-  config revision merge
-src-tauri/src/          platform shell
-  state.rs          grouped AppState
-  commands.rs       the 53-command public surface (thin wrappers)
-  lifecycle.rs      WebView creation, LRU eviction, tray, shutdown
-  layout.rs         pure plan -> native WebView placement
-  bridge.rs         WebView2 WebMessage receiver
-  downloads.rs      Save As + observe-only WebView2 progress
-  notifications.rs  bridge reports -> durable notification store
-  config.rs         revisioned atomic config + lock key preservation
-  lock.rs           PIN/DPAPI, Windows Hello, idle watcher, rate limit
-  shortcuts.rs      focus-scoped global shortcuts
-ui/js/                ES modules, no framework/bundler
-  core.js           pure UI logic (also imported by Node tests)
-  store.js          localStorage working copy + config.json mirror
-  services.js       catalog, CRUD, sidebar, switching
-  panels.js         one panel/drawer machinery
-  notifications.js  inbox drawer
-  downloads.js      download drawer
-  mute.js           quiet mode model
-  split.js          split-view chrome and divider
-  lock.js           lock screen
-  updater.js        GitHub updater + hash-pinned adblock updates
-  quick.js          command palette
-  settings.js       settings sections, import/export
-```
+Mulai dari [panduan memulai](docs/getting-started.id.md), lalu [panduan pengguna](docs/user-guide.id.md). Jika Anda ingin tahu "kenapa kodenya begini", baca [arsitektur](docs/architecture.id.md).
 
-## Behavioral essentials kept
+## Singkatnya: apa yang dilakukan aplikasi ini?
 
-- One native service WebView alive by default; others are parked off-screen at
-  `-32000` (not hidden) so pages keep running and sessions survive.
-- Pinned services, split panes and sources with live downloads are exempt from
-  LRU eviction.
-- Per-service notification and microphone/camera policies; global mute wins
-  over notification policy without erasing it.
-- Page notifications recorded through the bridge, deduped by tag or identical
-  report within 5 s, capped at 200, persisted debounced to `notifications.json`.
-- Native Save As for every download; observe-only progress observer;
-  cancel/pause/resume/forget; orphan rows retired instead of hanging.
-- Split view double gate (window >= 1600, monitor >= 1920 logical px),
-  companion picker, swap, divider drag.
-- Tray hide-on-close, graceful 1.2 s profile flush on exit, focus-scoped
-  shortcuts `Ctrl+1..9`, `Alt+Space`, `Ctrl+,`, `Alt+Shift+L`.
-- Config import/export, 16 MB cap, service id/url validation, backup on import.
+Sodium Next membuka banyak layanan web (WhatsApp, Telegram, YouTube, Gmail, dan 27 lainnya) di dalam **satu jendela desktop**, masing-masing berupa WebView tersendiri dengan profil login sendiri.
 
-## Deliberate improvements
+- Satu layanan aktif di tengah; layanan lain "diparkir" di koordinat `-32000` (masih hidup, bukan ditutup) sehingga sesi login dan halaman tetap berjalan.
+- Jumlah WebView yang hidup diatur oleh **"Hidup bareng"** (default `1`; `∞` = tanpa batas).
+- Notifikasi halaman dikumpulkan ke inbox lokal, bukan dikirim ke server mana pun.
+- Tidak ada server, database, akun, atau telemetri. Semua data ada di komputer pengguna.
 
-1. **Domain core separated from Tauri.** Layout, eviction, notification dedupe,
-   config revisioning and validation are pure and tested without Windows.
-2. **Least-privilege capability.** `webviews:["ui"]` instead of `windows:["main"]`:
-   the original window rule also matches child webviews. Remote service pages
-   get no IPC even if the remote guard regresses.
-3. **CSP added.** Scripts from `self` only; GitHub endpoints explicitly allowed
-   in `connect-src`; no inline script and no frames.
-4. **Adblock integrity pin.** Remote script is accepted only when its SHA-256
-   matches both the fetched manifest and the pinned bundled-script hash.
-   Imported configs cannot inject adblock JavaScript unless the hash matches.
-5. **Rust-side lock brake.** `lock_verify` throttles after five failures in
-   Rust, not only in the UI. Lock remains a screen gate, not data encryption.
-6. **Thinner commands.** All 53 commands are thin wrappers over testable
-   modules; the previous 156 KB single file is gone.
-7. **Lower drag polling** (30 ms instead of 16 ms) with the same global
-   mouse-button release detection.
+## Fitur utama
 
-## Verification
+| Fitur | Penjelasan singkat |
+|---|---|
+| 31 layanan bawaan | Katalog siap pakai + layanan URL sendiri (http/https) |
+| Manajemen layanan | Tambah, edit, pin, nonaktifkan, duplikat, hapus, grup |
+| Multi-WebView | Satu WebView aktif, sisanya diparkir; LRU membuang yang paling lama tak dipakai |
+| Split view | Dua panel bersebelahan (hanya jika jendela ≥ 1600 dan monitor ≥ 1920 px logis) |
+| Mode Senyap | Manual (30 mnt/1 jam/2 jam/sampai pagi) atau jadwal harian |
+| Inbox notifikasi | Riwayat hingga 200 entri, deduplikasi menurut tag/isi |
+| Unduhan | Save As native, progres, jeda/lanjutkan/batalkan, riwayat |
+| Kunci aplikasi | PIN 4–6 digit (DPAPI) + opsional Windows Hello; bukan enkripsi data |
+| Adblock YouTube | Skrip bawaan + pembaruan yang Divalidasi dengan SHA-256 |
+| Pembaruan aplikasi | Cek rilis GitHub, unduh installer, pasang via tombol |
+| Impor/ekspor | Snapshot JSON maks. 16 MB dengan backup sebelum impor |
+| Shortcut | `Ctrl+1..9`, `Alt+Space`, `Ctrl+,`, `Alt+Shift+L` |
+| Tray | Buka, Mode Senyap, Kunci, Keluar; tombol close menyembunyikan ke tray |
 
-```
-npm test                       # contracts, browser logic, Rust core + util tests
-rustfmt --emit stdout src-tauri/src/*.rs src-tauri/core/mod.rs
-node --check ui/js/*.js
+## Kontrak yang diverifikasi
+
+`npm test` (lulus di host ini) memastikan:
+
+- **53** nama perintah Tauri, sama dengan aplikasi asli;
+- **16** nama event dengan bentuk payload yang sama;
+- **23** kunci konfigurasi dengan bentuk `config.json` `{ rev, data }`;
+- laporan jembatan: `{v:1,t:"hello"|"notif"|"pagepointer"}`;
+- versi `0.16.1`;
+- 15 tes inti Rust + 3 tes utilitas Rust + tes logika browser + alur konfigurasi.
+
+## Persyaratan
+
+| Keperluan | Detail |
+|---|---|
+| Menjalankan aplikasi (release) | Windows 10/11 dengan WebView2 Runtime. Installer belum ditandatangani. |
+| Membangun dari sumber | Node.js 22 (versi CI), Rust stable, Tauri CLI (`@tauri-apps/cli`), Windows untuk build GUI. |
+| Menguji tanpa Windows | Node + `rustc` cukup untuk `npm test`, `lint`, `typecheck`, `check:build`, `bench`. |
+
+Host Linux tanpa `gdk-3.0` **tidak** dapat menjalankan `cargo build` penuh; ini bukan bug proyek, melainkan batasan lingkungan.
+
+## Mulai cepat
+
+```bash
+npm install
+npm run tauri -- icon icon-source.png  # sekali: hasilkan src-tauri/icons/ (belum ada di snapshot)
+npm test              # kontrak, logika browser, alur config, tes Rust
+npm run lint           # invariant + node --check
+npm run typecheck      # checkJs ketat pada ui/js/core.js
+npm run check:build   # metadata Cargo terkunci + rustfmt --check
+npm run bench          # mikrobenchmark std-only
+npm run tauri -- dev   # jalankan aplikasi (butuh toolchain Tauri)
 ```
 
-All of the above pass on this host. A full `cargo build` was **not** run here:
-this Linux host lacks `gdk-3.0`, which Tauri's Linux backend needs. The target
-platform is Windows; use the same Windows CI path as the original for a release
-build and GUI verification.
+Build installer Windows: `npm run tauri -- build -- --bundles nsis,msi`.
 
-## Not verified
+## Peta dokumentasi
 
-- Windows runtime behavior (WebView2 COM callbacks, Hello prompt, tray).
-- Visual equivalence: the UI is functionally equivalent but uses a simpler
-  DOM/CSS and ES modules rather than the original 4,935-line script.
+| Dokumen | Isi |
+|---|---|
+| [Memulai](docs/getting-started.id.md) | Instal, pertama kali jalan, layanan pertama |
+| [Panduan pengguna](docs/user-guide.id.md) | Semua fitur yang terlihat pengguna |
+| [Arsitektur & pengembangan](docs/architecture.id.md) | Modul, alur data, keamanan, build, CI |
+| [Referensi teknis](docs/reference.id.md) | 53 perintah, 16 event, 23 kunci config, protokol bridge |
+| [Troubleshooting & FAQ](docs/troubleshooting.id.md) | Masalah umum, pemulihan, batasan |
+| [Glosarium](docs/glossary.id.md) | Istilah untuk pemula |
+| [Operasi (existing)](docs/OPERATIONS.md) | Catatan operasional ringkas dalam bahasa Inggris |
+
+English version: [README.en.md](README.en.md).
+
+## Struktur proyek (ringkas)
+
+```
+README.md                 dokumentasi ini (Indonesia)
+README.en.md              versi Inggris
+package.json              skrip npm, versi, dependensi dev
+tsconfig.json             checkJs ketat untuk ui/js/core.js
+ui/                       frontend ES module, tanpa framework/bundler
+  index.html              seluruh struktur antarmuka (HTML statis)
+  style.css               gaya visual
+  icons.js                path ikon merek + glyph SVG
+  js/                     logika UI (core.js murni, tanpa DOM/IPC)
+bridge/bridge.js          sisi halaman: {v:1,t:...} → host WebView2
+adblock/                  youtube.js + manifest.json (SHA-256 pin)
+src-tauri/
+  tauri.conf.json         identitas aplikasi, CSP, bundling
+  capabilities/default.json  IPC hanya untuk webview "ui"
+  Cargo.toml / Cargo.lock dependensi Rust (terkunci)
+  core/mod.rs             logika domain std-only + 15 unit test
+  src/                    shell platform (Rust)
+tests/                    kontrak, paritas, alur config, lint
+benches/perf.rs           benchmark std-only
+.github/workflows/        QA (Ubuntu+Windows) dan rilis (Windows)
+docs/                     dokumentasi bilingual + OPERATIONS.md
+```
+
+## Verifikasi yang sudah dilakukan
+
+- `npm test` → lulus (`TEST_EXIT:0`), termasuk 15/15 tes `core` dan 3/3 tes `util`.
+- `node --check` untuk semua file JS → lulus lewat `npm run lint` di CI.
+
+## Belum diverifikasi
+
+- Perilaku runtime Windows (callback COM WebView2, prompt Hello, tray).
+- Kesetaraan visual penuh: UI fungsional setara, tetapi memakai DOM/CSS dan ES module yang lebih sederhana daripada skrip 4.935 baris asli.
+- Build installer/rilis belum pernah dijalankan dari snapshot repositori ini.
+
+## Lisensi
+
+MIT — lihat [LICENSE](LICENSE). Copyright (c) 2026 Agung Indra Oktoverianto.

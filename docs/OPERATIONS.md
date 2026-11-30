@@ -1,5 +1,7 @@
 # Sodium Next — Operations
 
+> Beginner documentation: [README.md](../README.md) (Indonesian), [README.en.md](../README.en.md) (English), plus the bilingual `docs/*` guides for getting started, user features, architecture, reference, troubleshooting and glossary.
+
 ## Scope
 
 Desktop Tauri 2 application for Windows 10/11 with WebView2. No server,

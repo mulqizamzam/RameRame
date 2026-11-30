@@ -1,0 +1,249 @@
+# Referensi Teknis Sodium Next
+
+Daftar lengkap kontrak publik: 53 perintah Tauri, 16 event, 23 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
+
+## 1. 53 perintah Tauri
+
+Semua perintah dipanggil dari UI dengan `invoke(nama, args)`. Argumen memakai `snake_case` sesuai tanda tangan Rust.
+
+### Layanan dan siklus hidup (12)
+
+| Perintah | Argumen | Hasil / catatan |
+|---|---|---|
+| `switch_service` | `id`, `url` | Buka WebView layanan, jadikan aktif, jalankan LRU |
+| `start_service_hidden` | `id`, `url` | Buat WebView tanpa menjadikannya aktif (dipakai pinned/grup) |
+| `set_services_visible` | `visible` | Tampilkan/sembunyikan semua WebView layanan |
+| `set_drawer_open` | `open` | Mengubah ruang drawer; layout dihitung ulang |
+| `close_service` | `id` | Tutup WebView **dan hapus profil** (penghapusan eksplisit) |
+| `close_webview` | `id` | Tutup WebView, **profil tetap disimpan** |
+| `set_pinned` | `id`, `pinned` | Pin/lepas pin; lepas pin memicu LRU |
+| `set_max_alive` | `max` | `0` = tanpa batas; nilai lain memicu LRU |
+| `set_service_zoom` | `id`, `scale` | Zoom per layanan (f64) |
+| `set_service_notif` | `id`, `mode` | `allow` / `default` / `deny` |
+| `set_service_media` | `id`, `mode` | `allow` / `default` / `deny` (mikrofon & kamera) |
+| `set_global_mute` | `muted` | Mode Senyap global; menyegarkan tray |
+
+### Split view (8)
+
+| Perintah | Argumen | Hasil / catatan |
+|---|---|---|
+| `split_enter` | `ratio` | Masuk mode split |
+| `split_exit` | — | Keluar mode split |
+| `split_set_companion` | `id`, `url` | `null`/`null` menghapus companion; id/url divalidasi |
+| `split_set_picking` | `picking` | Tandai sedang memilih companion |
+| `split_swap` | — | Tukar panel aktif dan companion |
+| `split_set_ratio` | `ratio` | Dibatasi ke `0.05..0.95` |
+| `split_drag_start` | — | Mulai polling pembagi 30 ms (maks 120 dtk) |
+| `split_gate` | — | Mengembalikan `bool` syarat split terpenuhi |
+
+### Popup, tautan, berkas, sistem (8)
+
+| Perintah | Argumen | Hasil / catatan |
+|---|---|---|
+| `open_link_popup` | `url` | Buka/arahkan WebView `link-popup`; hanya http/https |
+| `close_link_popup` | — | Tutup popup (atau tunda jika unduhan masih jalan) |
+| `open_external` | `url` | Buka di browser via `explorer`; hanya http/https |
+| `run_installer` | `path` | Jalankan `.exe`, simpan window state, lalu `exit(0)` |
+| `alive_services` | — | Daftar label WebView layanan yang hidup (MRU) |
+| `reload_service` | — | Muat ulang WebView aktif |
+| `reveal_file` | `path` | `explorer /select,"path"` |
+| `open_file` | `path` | `ShellExecuteW`, hanya Windows |
+
+### Unduhan (6)
+
+| Perintah | Argumen | Hasil / catatan |
+|---|---|---|
+| `download_cancel` | `id` | Batalkan |
+| `download_pause` | `id` | Jeda |
+| `download_resume` | `id` | Lanjutkan |
+| `download_live_ids` | — | Id unduhan yang masih aktif |
+| `download_forget` | `id` | Hapus dari state |
+| `files_exist` | `paths` | Array `bool` per path (deteksi berkas stale) |
+
+### Adblock dan konfigurasi (6)
+
+| Perintah | Argumen | Hasil / catatan |
+|---|---|---|
+| `set_adblock_script` | `script` | Skrip hanya diterima jika hash cocok dengan pin (UI) |
+| `set_adblock_enabled` | `enabled` | Aktif/nonaktif adblock |
+| `load_config` | — | Teks `config.json` (atau backup) |
+| `save_config` | `data` | JSON `{rev,data}`; lock key dipertahankan |
+| `export_config` | `data` | Dialog Save As; mengembalikan `bool` |
+| `import_config` | — | Dialog open; maks 16 MB; mengembalikan teks |
+
+### Notifikasi (2)
+
+| Perintah | Argumen | Hasil / catatan |
+|---|---|---|
+| `notifications_list` | — | Daftar notifikasi terbaru lebih dulu |
+| `notifications_clear` | — | Kosongkan riwayat dan simpan |
+
+### Kunci aplikasi (11)
+
+| Perintah | Argumen | Hasil / catatan |
+|---|---|---|
+| `lock_status` | — | `{ configured, hello_on }` |
+| `lock_setup` | `pin` | PIN 4–6 digit; menolak jika PIN sudah ada |
+| `lock_verify` | `pin` | `bool`; memakai brake |
+| `lock_change` | `old_pin`, `new_pin` | `bool`; memakai brake |
+| `lock_disable` | `pin` | `bool`; memakai brake |
+| `lock_hello_available` | — | `bool` (Windows Hello tersedia) |
+| `lock_hello_setup` | `pin` | `bool`; memakai brake |
+| `lock_hello_disable` | — | Menonaktifkan Hello |
+| `lock_hello_verify` | — | `bool`; prompt Hello; memakai brake |
+| `set_lock_idle` | `minutes` | `0` = matikan auto-lock |
+| `set_app_locked` | `locked` | Flag layar kunci di Rust |
+
+## 2. 16 event
+
+Event dikirim Rust ke webview `ui`, atau di dalam UI melalui `listen()`.
+
+| Event | Payload | Pengirim / pemicu |
+|---|---|---|
+| `quick-switch` | `()` | `Alt+Space` → buka palette |
+| `shortcut-settings` | `()` | `Ctrl+,` → buka Pengaturan |
+| `lock-app` | `()` | `Alt+Shift+L`, tray, idle watcher |
+| `shortcut-switch` | `usize` (indeks) | `Ctrl+1..9` |
+| `notif-added` | `Note {service_id,title,body,tag,at_ms}` | Laporan bridge yang benar-benar baru |
+| `page-pointer` | `()` | `pagepointer` saat drawer terbuka |
+| `split-drag-end` | `f64` (ratio) | Selesai drag pembagi |
+| `split-ratio` | `f64` (ratio) | Ratio berubah saat drag |
+| `link-clicked` | `String` (url) | `on_new_window` pada service/popup |
+| `unread-changed` | `(String id, usize count)` | Judul dokumen berubah / WebView ditutup |
+| `mute-toggle` | `()` | Tray → Mode Senyap |
+| `split-gate` | `bool` | Gate berubah saat resize/move |
+| `download-started` | `String` (nama) | Unduhan dimulai |
+| `download-progress` | `Progress` (lihat bawah) | Progres unduhan |
+| `download-finished` | `(String path, String source, bool success)` | Unduhan selesai/dibatalkan |
+| `download-orphaned` | `String` (id) | Sumber unduhan hilang |
+
+Bentuk `Progress`: `{ id, source, name, path, received, total, status, can_resume, reason }`. `status` antara lain `downloading`, `paused`, `interrupted`, `completed`, `cancelled`.
+
+## 3. 23 kunci konfigurasi
+
+Bentuk `config.json`: `{ "rev": <number>, "data": { "<key>": "<string>", ... } }`. Semua nilai di dalam `data` adalah **string** (JSON di-stringify untuk objek/array).
+
+| Kunci | Isi | Nilai awal |
+|---|---|---|
+| `sodium.services` | Array JSON layanan (`id,name,url,color,...`) | WhatsApp |
+| `sodium.pinned` | Array JSON id yang di-pin | `[]` |
+| `sodium.disabled` | Array JSON id yang dinonaktifkan | `[]` |
+| `sodium.groups` | Array JSON nama grup | `[]` |
+| `sodium.showNames` | `"1"` tampilkan nama di sidebar | `"0"` |
+| `sodium.lastActive` | Id layanan terakhir aktif | — |
+| `sodium.onboarded` | `"1"` setelah onboarding selesai | — |
+| `sodium.zoom` | Zoom saat tidak ada layanan aktif | `1` |
+| `sodium.zoomByService` | JSON objek `id → scale` | `{}` |
+| `sodium.maxAlive` | Jumlah WebView hidup; `0` = tak terbatas | `1` |
+| `sodium.downloads` | Array JSON riwayat unduhan (UI maks 50) | `[]` |
+| `sodium.dlSeenAt` | Epoch ms terakhir drawer unduhan dibuka | `Date.now()` |
+| `sodium.lastUpdateCheck` | Tanggal cek update terakhir | — |
+| `sodium.iconSize` | `40` / `48` / `56` | `48` |
+| `sodium.ytAdblock` | `"1"` aktif, `"0"` nonaktif | `"1"` |
+| `sodium.ytAdblockInfo` | JSON info `{version,source,sha256,lastCheck}` | `{}` |
+| `sodium.ytAdblockScript` | Teks skrip adblock (divalidasi hash) | `""` |
+| `sodium.splitRatio` | Rasio panel (`0.05..0.95`) | `0.5` |
+| `sodium.splitCompanion` | Id layanan panel kanan | `""` |
+| `sodium.splitOn` | `"1"` split aktif | `"0"` |
+| `sodium.notifSeenAt` | Epoch ms terakhir inbox dibaca | `0` |
+| `sodium.mute` | JSON konfigurasi Mode Senyap | lihat bawah |
+| `sodium.lockAuto` | Menit auto-lock; `0` = mati | `15` |
+
+Nilai awal `sodium.mute` (`MUTE_DEFAULTS`):
+
+```json
+{
+  "manualUntil": 0,
+  "manualOn": false,
+  "schedOn": false,
+  "schedStart": "22:00",
+  "schedEnd": "07:00",
+  "schedDays": "everyday",
+  "schedCustom": [1,2,3,4,5]
+}
+```
+
+`schedDays`: `everyday`, `weekdays`, `weekend`, `custom`. Hari memakai indeks JS: `0` = Minggu … `6` = Sabtu.
+
+Contoh bentuk file (disederhanakan):
+
+```json
+{
+  "rev": 3,
+  "data": {
+    "sodium.services": "[{\"id\":\"whatsapp\",\"name\":\"WhatsApp\",\"url\":\"https://web.whatsapp.com/\"}]",
+    "sodium.maxAlive": "1"
+  },
+  "sodium.lock": { "v": 1, "pin": "<base64 DPAPI blob>", "hello": null, "hello_on": false }
+}
+```
+
+`sodium.lock` ada di tingkat atas (bukan di dalam `data`) dan tidak pernah masuk ekspor maupun snapshot UI. `sodium.cfgRev` hanya ada di localStorage sebagai penanda revisi lokal; bukan salah satu dari 23 kunci.
+
+## 4. Protokol bridge
+
+Skrip `bridge/bridge.js` dikirim ke setiap halaman layanan. Format laporan:
+
+```json
+{ "v": 1, "t": "hello" | "notif" | "pagepointer" }
+```
+
+| Tipe | Kapan | Perlakuan Rust |
+|---|---|---|
+| `hello` | Saat skrip dimuat dan saat `DOMContentLoaded` | Diterima, tidak melakukan apa-apa |
+| `notif` | `new Notification(...)` atau `showNotification(...)` | Disimpan, dedupe, event `notif-added` |
+| `pagepointer` | `pointerdown` pada halaman (maks 1 per 500 ms) | Event `page-pointer` hanya jika drawer terbuka |
+
+Field `notif`: `title` (≤300), `body` (≤1000), `tag` (≤200). Rust menolak pesan >8192 byte, `v ≠ 1`, atau `t` di luar daftar. `hello` dan `pagepointer` tidak membawa field lain.
+
+## 5. Berkas data
+
+Semua di `%APPDATA%\id.sodium.desktop\`:
+
+| Path | Fungsi |
+|---|---|
+| `config.json` | Snapshot `{rev,data}` + kunci `sodium.lock` |
+| `config.bak.json` | Backup valid terakhir sebelum setiap simpan |
+| `notifications.json` | Riwayat notifikasi (maks 200) |
+| `sodium.log`, `sodium.log.1` | Log `<epoch_ms> <LEVEL> <event>`; rotasi 512 KB |
+| `window-state.json` | Lebar, tinggi, x, y (dibatasi 900–10000 / 600–10000) |
+| `profiles/<service-id>/` | Profil WebView2 per layanan |
+| `profiles/link-popup/` | Profil popup tautan |
+
+Event log yang umum: `startup`, `health-config-ok|health-config-empty`, `health-notices-*`, `service-created`, `service-evicted`, `shutdown-requested`, `config-backup-failed`, `config-recovered-from-backup`, `notifications-write-failed`. Log tidak memuat konten pengguna.
+
+## 6. Konstanta penting
+
+| Konstanta | Nilai | Arti |
+|---|---|---|
+| `SIDEBAR_W` | 76 | Lebar sidebar |
+| `TOPBAR_H` | 44 | Tinggi topbar |
+| `LINKBAR_H` | 40 | Tinggi bilah tautan popup |
+| `DIVIDER_W` | 6 | Lebar pembagi split |
+| `MIN_PANE_W` | 400 | Lebar panel minimum |
+| `PARK_POS` | -32000 | Posisi WebView yang diparkir |
+| `DRAWER_W` | 380 | Lebar drawer maksimum |
+| `MAX_NOTICES` | 200 | Batas riwayat notifikasi |
+| `DEDUPE_WINDOW_MS` | 5000 | Jendela dedupe notifikasi identik |
+| `MIN_WINDOW_LOGICAL_W` | 1600 | Syarat lebar jendela split |
+| `MIN_MONITOR_LOGICAL_W` | 1920 | Syarat lebar monitor split |
+| `PIN_FAILURE_LIMIT` | 5 | Kegagalan PIN sebelum brake |
+| `PIN_COOLDOWN_MS` | 30000 | Durasi brake PIN |
+| `MAX_LOG_BYTES` | 524288 | Batas log sebelum rotasi |
+| `ADBLOCK_VERSION` | `1.1.0` | Versi skrip adblock |
+| `ADBLOCK_SHA256` | `c616e7efe6cc3a899fc66214069caad7a7e83b3b65cdf329985d27c7a7b6cd68` | Pin skrip adblock |
+| Versi aplikasi | `0.16.1` | `package.json` = `tauri.conf.json` |
+
+## 7. Aturan validasi
+
+| Aturan | Nilai |
+|---|---|
+| Id layanan | `[a-z0-9-]{1,64}` |
+| URL layanan | `http://` atau `https://` |
+| Warna | `#RGB` / `#RRGGBB` / hex 3–8 digit; selain itu → fallback |
+| PIN | 4–6 digit angka |
+| Impor | maks 16 MB, 200 layanan, nama/grup 80 char, URL 2048 char |
+| Ekspor | hanya 23 kunci; tanpa `sodium.lock` / `sodium.preImportBackup` |
+| CSP | `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-src 'none'`; GitHub di `connect-src` |
+
+English version: [Technical reference](reference.en.md).
