@@ -91,12 +91,15 @@ Jika layanan yang Anda cari tidak ada di katalog:
 | Tombol | Fungsi |
 |---|---|
 | Ikon layanan | Beralih ke layanan itu; klik kanan untuk Pin / Edit / Nonaktifkan / Duplikat / Hapus |
+| **☰** | Daftar layanan (drawer kanan: cari, badge belum dibaca, pin, tombol Kelola/Tambah) |
 | **+** | Tambah layanan |
-| ☼ | Inbox notifikasi |
-| ⇩ | Riwayat unduhan |
-| ☾ | Mode Senyap |
-| ▥ | Split view |
-| ⚙ | Pengaturan |
+| Lonceng | Inbox notifikasi |
+| Panah bawah | Riwayat unduhan |
+| Bulan | Mode Senyap |
+| Panel | Split view (butuh jendela ≥ 1180 px logis) |
+| Gerigi | Pengaturan |
+
+Semua tombol memakai ikon SVG 44×44 px. Tema mengikuti Windows: gelap atau terang otomatis.
 
 ### Bar atas
 

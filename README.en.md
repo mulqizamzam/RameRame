@@ -29,10 +29,11 @@ RameRame opens many web services (WhatsApp, Telegram, YouTube, Gmail, and 27 mor
 | Feature | Short description |
 |---|---|
 | 31 built-in services | Ready catalog + custom URL services (http/https) |
-| Service management | Add, edit, pin, disable, duplicate, delete, groups |
+| Service management | Add, edit, pin, disable, duplicate, delete, groups; service list drawer with search and badges |
 | Multi-WebView | One active WebView, others parked; LRU evicts the least recently used |
 | Split view | Two side-by-side panes (only when window ≥ 1180 and monitor ≥ 1280 logical px) |
 | Quiet mode | Manual (30 m/1 h/2 h/until morning) or schedule |
+| Theme | Dark and light, following the Windows setting |
 | Notification inbox | Up to 200 entries, deduplicated by tag/content |
 | Downloads | Native Save As, progress, pause/resume/cancel, history |
 | App lock | 4–6 digit PIN (DPAPI) + optional Windows Hello; not data encryption |

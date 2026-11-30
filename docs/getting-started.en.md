@@ -91,12 +91,15 @@ If the service you want is not in the catalog:
 | Button | Function |
 |---|---|
 | Service icon | Switch to that service; right-click for Pin / Edit / Disable / Duplicate / Delete |
+| **☰** | Service list (right drawer: search, unread badges, pins, Manage/Add buttons) |
 | **+** | Add a service |
-| ☼ | Notification inbox |
-| ⇩ | Download history |
-| ☾ | Quiet mode |
-| ▥ | Split view |
-| ⚙ | Settings |
+| Bell | Notification inbox |
+| Down arrow | Download history |
+| Moon | Quiet mode |
+| Panels | Split view (needs a window ≥ 1180 logical px) |
+| Gear | Settings |
+
+All buttons use 44×44 px SVG icons. The theme follows Windows: dark or light automatically.
 
 ### Top bar
 

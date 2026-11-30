@@ -55,7 +55,9 @@ pub fn run() {
             let mut builder = tauri::window::WindowBuilder::new(app, "main")
                 .title("RameRame")
                 .inner_size(1280.0, 800.0)
-                .min_inner_size(900.0, 600.0);
+                .min_inner_size(900.0, 600.0)
+                // Matches --bg in ui/style.css so the window never flashes white.
+                .background_color(tauri::window::Color(15, 17, 21, 255));
             if let Some(saved) = lifecycle::load_window_state(app.handle()) {
                 builder = builder.inner_size(saved.width, saved.height);
                 if let (Some(x), Some(y)) = (saved.x, saved.y) {

@@ -10,6 +10,10 @@ Panduan ini menjelaskan semua fitur yang terlihat oleh pengguna. Untuk instalasi
 - Cari nama di kolom pencarian, lalu klik ubin. Katalog berisi **31 layanan** (WhatsApp, Telegram, Discord, Gmail, YouTube, ChatGPT, Tokopedia, Shopee, dan lain-lain).
 - Untuk layanan di luar katalog, isi **Nama** dan **URL** di bagian *URL sendiri*, lalu klik **Tambah**. URL wajib `http://` atau `https://`.
 
+### Daftar layanan (drawer)
+
+Klik **☰** (tombol teratas di sidebar) untuk membuka drawer **Layanan** di kanan: setiap baris menampilkan ikon, nama, grup atau domain, badge belum dibaca, dan tanda pin. Kolom **Cari layanan** menyaring berdasarkan nama, URL, atau grup; **↑/↓** memindahkan fokus antar baris. Tombol **Kelola layanan** membuka Pengaturan → Layanan, **Tambah layanan** membuka katalog.
+
 ### Berpindah layanan
 
 Klik ikon di sidebar. Layanan yang dipilih menjadi aktif dan halamannya ditampilkan di area utama. Layanan lain tetap hidup di latar belakang (lihat bagian *Hidup bareng*).
@@ -183,7 +187,7 @@ Shortcut hanya terdaftar **selagi jendela RameRame mendapat fokus**, sehingga ha
 | **Layanan** | Daftar layanan: Edit, Pin, Nonaktifkan, Hapus |
 | **Umum** | Tampilkan nama, jadwal Tenang, Grup |
 | **Keamanan** | PIN, Windows Hello, auto-kunci |
-| **Tampilan** | Ukuran ikon: 40 / 48 / 56 px |
+| **Tampilan** | Ukuran ikon: 40 / 48 / 56 px. Tema mengikuti Windows (gelap/terang otomatis). |
 | **Adblock** | Aktif/nonaktif, info versi, Cek sekarang |
 | **Data** | Ekspor / impor konfigurasi |
 

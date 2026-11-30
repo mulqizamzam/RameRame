@@ -29,10 +29,11 @@ RameRame membuka banyak layanan web (WhatsApp, Telegram, YouTube, Gmail, dan 27 
 | Fitur | Penjelasan singkat |
 |---|---|
 | 31 layanan bawaan | Katalog siap pakai + layanan URL sendiri (http/https) |
-| Manajemen layanan | Tambah, edit, pin, nonaktifkan, duplikat, hapus, grup |
+| Manajemen layanan | Tambah, edit, pin, nonaktifkan, duplikat, hapus, grup; daftar layanan dalam drawer dengan pencarian dan badge |
 | Multi-WebView | Satu WebView aktif, sisanya diparkir; LRU membuang yang paling lama tak dipakai |
 | Split view | Dua panel bersebelahan (hanya jika jendela ≥ 1180 dan monitor ≥ 1280 px logis) |
 | Mode Senyap | Manual (30 mnt/1 jam/2 jam/sampai pagi) atau jadwal harian |
+| Tema | Gelap dan terang, mengikuti pengaturan Windows |
 | Inbox notifikasi | Riwayat hingga 200 entri, deduplikasi menurut tag/isi |
 | Unduhan | Save As native, progres, jeda/lanjutkan/batalkan, riwayat |
 | Kunci aplikasi | PIN 4–6 digit (DPAPI) + opsional Windows Hello; bukan enkripsi data |

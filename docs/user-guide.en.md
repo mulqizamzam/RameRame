@@ -10,6 +10,10 @@ This guide explains every user-facing feature. For installation and first run, s
 - Search by name and click a tile. The catalog holds **31 services** (WhatsApp, Telegram, Discord, Gmail, YouTube, ChatGPT, Tokopedia, Shopee, and others).
 - For a service outside the catalog, fill **Name** and **URL** under *Custom URL* and click **Add**. URL must start with `http://` or `https://`.
 
+### Service list (drawer)
+
+Click **☰** (top button in the sidebar) to open the **Services** drawer on the right: each row shows icon, name, group or host, unread badge, and a pin dot. The **Search services** box filters by name, URL, or group; **↑/↓** move focus between rows. **Manage services** opens Settings → Services, **Add service** opens the catalog.
+
 ### Switching services
 
 Click an icon in the sidebar. The chosen service becomes active and its page fills the main area. Other services keep running in the background (see "Hidup bareng" below).
@@ -183,7 +187,7 @@ Shortcuts are registered **only while the RameRame window is focused**, so servi
 | **Services** | Service list: Edit, Pin, Disable, Delete |
 | **General** | Show names, Quiet schedule, Groups |
 | **Security** | PIN, Windows Hello, auto-lock |
-| **Appearance** | Icon size: 40 / 48 / 56 px |
+| **Appearance** | Icon size: 40 / 48 / 56 px. The theme follows Windows (dark/light automatically). |
 | **Adblock** | On/off, version info, Check now |
 | **Data** | Export / import configuration |
 
