@@ -171,6 +171,10 @@ Shortcuts are registered **only while the RameRame window is focused**, so servi
 | `Alt+Space` | Open quick palette |
 | `Ctrl+,` | Open Settings |
 | `Alt+Shift+L` | Lock the app |
+| `Esc` | Close the open panel or drawer |
+| `↑` / `↓` | Move between service icons or list rows |
+
+The same list is available in the app: **Settings → Bantuan**, together with the installed version.
 
 ## 14. Tray and window behavior
 

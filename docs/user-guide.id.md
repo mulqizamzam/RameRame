@@ -171,6 +171,10 @@ Shortcut hanya terdaftar **selagi jendela RameRame mendapat fokus**, sehingga ha
 | `Alt+Space` | Buka palette cepat |
 | `Ctrl+,` | Buka Pengaturan |
 | `Alt+Shift+L` | Kunci aplikasi |
+| `Esc` | Tutup panel atau drawer yang terbuka |
+| `↑` / `↓` | Pindah antar ikon layanan atau baris daftar |
+
+Pintasan yang sama ada di dalam aplikasi: **Pengaturan → Bantuan**, lengkap dengan versi terpasang.
 
 ## 14. Tray dan perilaku jendela
 
