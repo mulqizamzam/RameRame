@@ -431,7 +431,7 @@ fn hello_verify(hwnd: windows::Win32::Foundation::HWND) -> bool {
     (|| -> windows::core::Result<bool> {
         let interop: IUserConsentVerifierInterop =
             windows::core::factory::<UserConsentVerifier, IUserConsentVerifierInterop>()?;
-        let message = windows::core::HSTRING::from("Buka kunci Sodium");
+        let message = windows::core::HSTRING::from("Buka kunci RameRame");
         let op: IAsyncOperation<UserConsentVerificationResult> =
             unsafe { interop.RequestVerificationForWindowAsync(hwnd, &message) }?;
         Ok(op.join()? == UserConsentVerificationResult::Verified)

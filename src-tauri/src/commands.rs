@@ -432,7 +432,7 @@ pub fn save_config(app: AppHandle, data: String) -> Result<(), String> {
 #[tauri::command]
 pub fn export_config(data: String) -> Result<bool, String> {
     let Some(path) = rfd::FileDialog::new()
-        .set_file_name("sodium-config.json")
+        .set_file_name("ramerame-config.json")
         .add_filter("JSON", &["json"])
         .save_file()
     else {

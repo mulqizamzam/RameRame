@@ -1,6 +1,6 @@
 use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
 
-/// Shortcuts are registered only while Sodium is focused: service pages
+/// Shortcuts are registered only while RameRame is focused: service pages
 /// receive their own keystrokes, so DOM listeners in the UI cannot see
 /// these combinations.
 pub fn list() -> Vec<Shortcut> {

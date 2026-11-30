@@ -53,7 +53,7 @@ pub fn handler(
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .filter(|n| !n.trim().is_empty())
-                .unwrap_or_else(|| "sodium-download".to_string());
+                .unwrap_or_else(|| "ramerame-download".to_string());
             let mut dialog = rfd::FileDialog::new().set_file_name(&suggested);
             let start = dir.lock().unwrap().clone();
             if !start.as_os_str().is_empty() {

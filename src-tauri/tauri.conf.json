@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Sodium",
+  "productName": "RameRame",
   "version": "0.16.1",
-  "identifier": "id.sodium.desktop",
+  "identifier": "id.ramerame.desktop",
   "build": {
     "frontendDist": "../ui"
   },

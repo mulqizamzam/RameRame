@@ -1,11 +1,11 @@
 [package]
-name = "sodium-next"
+name = "ramerame"
 version = "0.16.1"
-description = "Clean-room modular rebuild of the Sodium desktop shell"
+description = "RameRame: modular desktop shell for many web services in one window"
 edition = "2021"
 
 [lib]
-name = "sodium_next"
+name = "ramerame"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

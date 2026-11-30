@@ -3236,7 +3236,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "sodium-next"
+name = "ramerame"
 version = "0.16.1"
 dependencies = [
  "rfd",

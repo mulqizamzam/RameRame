@@ -10,7 +10,7 @@ static LOG_PATH: OnceLock<Mutex<PathBuf>> = OnceLock::new();
 pub const MAX_LOG_BYTES: u64 = 512 * 1024;
 
 pub fn log_path(dir: &Path) -> PathBuf {
-    dir.join("sodium.log")
+    dir.join("ramerame.log")
 }
 pub fn backup_path(path: &Path) -> PathBuf {
     path.with_extension("bak.json")
@@ -25,7 +25,7 @@ pub fn init_log(dir: &Path) {
     let path = log_path(dir);
     if let Ok(meta) = std::fs::metadata(&path) {
         if should_rotate(meta.len()) {
-            let _ = std::fs::rename(&path, dir.join("sodium.log.1"));
+            let _ = std::fs::rename(&path, dir.join("ramerame.log.1"));
         }
     }
     let _ = LOG_PATH.set(Mutex::new(path));
@@ -133,7 +133,7 @@ mod tests {
     #[test]
     fn concurrent_writes_leave_one_whole_value_and_no_temp_files() {
         let dir =
-            std::env::temp_dir().join(format!("sodium-atomic-{}-{}", std::process::id(), now_ms()));
+            std::env::temp_dir().join(format!("ramerame-atomic-{}-{}", std::process::id(), now_ms()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("value.json");
         let mut handles = Vec::new();
@@ -163,8 +163,8 @@ mod tests {
 
     #[test]
     fn operational_paths_and_rotation_threshold() {
-        let dir = std::env::temp_dir().join(format!("sodium-paths-{}", std::process::id()));
-        assert_eq!(log_path(&dir), dir.join("sodium.log"));
+        let dir = std::env::temp_dir().join(format!("ramerame-paths-{}", std::process::id()));
+        assert_eq!(log_path(&dir), dir.join("ramerame.log"));
         assert_eq!(
             backup_path(&dir.join("config.json")),
             dir.join("config.bak.json")

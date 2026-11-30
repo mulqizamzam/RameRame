@@ -1,4 +1,4 @@
-//! Sodium Next — modular Tauri 2 shell.
+//! RameRame — modular Tauri 2 shell.
 //!
 //! The public surface (command names, event names, config schema and
 //! bridge protocol) matches the original Sodium; domain decisions live
@@ -53,7 +53,7 @@ pub fn run() {
             // A plain Window, not WebviewWindow: only Window supports
             // add_child for native service WebViews.
             let mut builder = tauri::window::WindowBuilder::new(app, "main")
-                .title("Sodium")
+                .title("RameRame")
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(900.0, 600.0);
             if let Some(saved) = lifecycle::load_window_state(app.handle()) {
@@ -88,7 +88,7 @@ pub fn run() {
                 .on_download(downloads::handler(
                     app.handle().clone(),
                     state.downloads.lock().unwrap().dir.clone(),
-                    "sodium-update".to_string(),
+                    "ramerame-update".to_string(),
                 ));
             let (w, h) = layout::logical_size(&window);
             let ui = window.add_child(
@@ -96,7 +96,7 @@ pub fn run() {
                 LogicalPosition::new(0.0, 0.0),
                 tauri::LogicalSize::new(w, h),
             )?;
-            downloads::attach_observer(app.handle(), &ui, "sodium-update");
+            downloads::attach_observer(app.handle(), &ui, "ramerame-update");
             *state.window.lock().unwrap() = Some(window);
             if let Ok(dir) = app.path().download_dir() {
                 *state.downloads.lock().unwrap().dir.lock().unwrap() = dir;
@@ -227,7 +227,7 @@ pub fn run() {
             }
         })
         .build(tauri::generate_context!())
-        .expect("failed to build Sodium Next")
+        .expect("failed to build RameRame")
         .run(|app, event| {
             if let tauri::RunEvent::ExitRequested { api, .. } = event {
                 let state = app.state::<AppState>();

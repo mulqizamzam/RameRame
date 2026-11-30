@@ -6,32 +6,32 @@ use tauri::{AppHandle, Manager};
 /// The lock credential lives under the reserved top-level key and is
 /// never part of the UI's key mirror.
 pub const CFG_KEYS: &[&str] = &[
-    "sodium.services",
-    "sodium.pinned",
-    "sodium.disabled",
-    "sodium.groups",
-    "sodium.showNames",
-    "sodium.lastActive",
-    "sodium.onboarded",
-    "sodium.zoom",
-    "sodium.zoomByService",
-    "sodium.maxAlive",
-    "sodium.downloads",
-    "sodium.dlSeenAt",
-    "sodium.lastUpdateCheck",
-    "sodium.iconSize",
-    "sodium.ytAdblock",
-    "sodium.ytAdblockInfo",
-    "sodium.ytAdblockScript",
-    "sodium.splitRatio",
-    "sodium.splitCompanion",
-    "sodium.splitOn",
-    "sodium.notifSeenAt",
-    "sodium.mute",
-    "sodium.lockAuto",
+    "ramerame.services",
+    "ramerame.pinned",
+    "ramerame.disabled",
+    "ramerame.groups",
+    "ramerame.showNames",
+    "ramerame.lastActive",
+    "ramerame.onboarded",
+    "ramerame.zoom",
+    "ramerame.zoomByService",
+    "ramerame.maxAlive",
+    "ramerame.downloads",
+    "ramerame.dlSeenAt",
+    "ramerame.lastUpdateCheck",
+    "ramerame.iconSize",
+    "ramerame.ytAdblock",
+    "ramerame.ytAdblockInfo",
+    "ramerame.ytAdblockScript",
+    "ramerame.splitRatio",
+    "ramerame.splitCompanion",
+    "ramerame.splitOn",
+    "ramerame.notifSeenAt",
+    "ramerame.mute",
+    "ramerame.lockAuto",
 ];
 
-pub const LOCK_KEY: &str = "sodium.lock";
+pub const LOCK_KEY: &str = "ramerame.lock";
 
 pub fn path(app: &AppHandle) -> Option<std::path::PathBuf> {
     app.path()
@@ -105,7 +105,7 @@ pub fn apply_snapshot(local_rev: u64, incoming: &str) -> Option<Snapshot> {
     newer_snapshot(local_rev, &snap, CFG_KEYS)
 }
 
-/// UI snapshots never carry sodium.lock; carry the existing one over.
+/// UI snapshots never carry ramerame.lock; carry the existing one over.
 pub fn save_snapshot(app: &AppHandle, data: &str) -> Result<(), String> {
     let value: serde_json::Value = serde_json::from_str(data).map_err(|e| e.to_string())?;
     let existing = load_value(app);

@@ -446,9 +446,9 @@ fn tray_menu(
     lock_on: bool,
 ) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{CheckMenuItem, MenuBuilder, MenuItem};
-    let open = MenuItem::with_id(app, "tray-open", "Buka Sodium", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "tray-open", "Buka RameRame", true, None::<&str>)?;
     let mute = CheckMenuItem::with_id(app, "tray-mute", "Mode Senyap", true, muted, None::<&str>)?;
-    let lock = MenuItem::with_id(app, "tray-lock", "Kunci Sodium", lock_on, None::<&str>)?;
+    let lock = MenuItem::with_id(app, "tray-lock", "Kunci RameRame", lock_on, None::<&str>)?;
     let quit = MenuItem::with_id(app, "tray-quit", "Keluar", true, None::<&str>)?;
     MenuBuilder::new(app)
         .item(&open)
@@ -463,7 +463,7 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
     let menu = tray_menu(app, false, false)?;
     let mut builder = TrayIconBuilder::with_id("main-tray")
-        .tooltip("Sodium")
+        .tooltip("RameRame")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
