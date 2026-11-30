@@ -114,6 +114,8 @@ label input,label select{display:block;margin-top:4px;color:var(--text)}
 .menu button:hover{background:var(--raised)}
 .menu button.sel{border:1px solid var(--accent-line);color:var(--accent-line)}
 #toast{display:flex;align-items:center;gap:10px;position:fixed;top:7px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--border-strong);border-radius:var(--radius-pill);padding:8px 16px;z-index:60;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:var(--shadow-2)}
+.helpKeys{margin:6px 0 12px;padding-left:18px;line-height:1.9}
+.helpKeys kbd{font:inherit;font-size:11px;background:var(--field);border:1px solid var(--border-strong);border-radius:6px;padding:1px 6px}
 .toastUndo{background:transparent;border:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}
 #dlPill{position:fixed;top:7px;left:88px;background:var(--panel);border:1px solid var(--border-strong);border-radius:var(--radius-pill);padding:7px 14px;z-index:55;font-size:12px;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .quickRow{display:flex;align-items:center;gap:9px;padding:9px;border-radius:var(--radius-s);cursor:pointer;border:1px solid transparent}

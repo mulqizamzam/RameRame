@@ -102,6 +102,7 @@
       <button class="setNavItem" role="tab" aria-selected="false" data-section="tampilan">Tampilan</button>
       <button class="setNavItem" role="tab" aria-selected="false" data-section="adblock">Adblock</button>
       <button class="setNavItem" role="tab" aria-selected="false" data-section="data">Data</button>
+      <button class="setNavItem" role="tab" aria-selected="false" data-section="bantuan">Bantuan</button>
     </div>
     <div class="settingsBody">
       <section class="setSection" data-section="layanan"><h2>Kelola layanan</h2><div id="manageList"></div></section>
@@ -144,6 +145,22 @@
       <section class="setSection" data-section="data" hidden>
         <h2>Impor / ekspor</h2><button id="exportConfig">Ekspor konfigurasi</button>
         <button id="importConfig">Impor konfigurasi</button>
+      </section>
+      <section class="setSection" data-section="bantuan" hidden>
+        <h2>Bantuan</h2>
+        <h3>Pintasan</h3>
+        <ul class="helpKeys">
+          <li><kbd>Ctrl</kbd> + <kbd>1</kbd> … <kbd>Ctrl</kbd> + <kbd>9</kbd> — pindah ke layanan 1–9</li>
+          <li><kbd>Alt</kbd> + <kbd>Space</kbd> — pencarian layanan (quick switch)</li>
+          <li><kbd>Ctrl</kbd> + <kbd>,</kbd> — buka Pengaturan</li>
+          <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> — kunci aplikasi</li>
+          <li><kbd>Esc</kbd> — tutup panel atau drawer yang terbuka</li>
+          <li><kbd>↑</kbd> / <kbd>↓</kbd> — pindah antar ikon layanan atau baris daftar</li>
+          <li><kbd>Tab</kbd> — fokus terkunci di dalam panel yang terbuka</li>
+        </ul>
+        <h3>Tautan</h3>
+        <p class="muted">Panduan lengkap ada di folder docs: getting-started, user-guide, dan reference.</p>
+        <p id="helpVersion" class="muted"></p>
       </section>
     </div>
     <button class="closeBtn settingsClose">Tutup</button>

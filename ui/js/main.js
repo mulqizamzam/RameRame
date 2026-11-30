@@ -290,6 +290,7 @@ async function boot() {
   window.__TAURI__.app.getVersion().then((version) => {
     setAppVersion(version);
     el("appVersion").textContent = "RameRame v" + version;
+    el("helpVersion").textContent = "Versi terpasang: RameRame v" + version;
   }).catch(() => {});
   saveSplit();
   paintSettings();
