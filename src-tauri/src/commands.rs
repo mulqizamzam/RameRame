@@ -1,6 +1,5 @@
 use crate::config;
 use crate::core::{clamp_split_ratio, label_for, valid_id, valid_url, DIVIDER_W, SIDEBAR_W};
-use crate::downloads;
 use crate::layout;
 use crate::lifecycle;
 use crate::state::AppState;

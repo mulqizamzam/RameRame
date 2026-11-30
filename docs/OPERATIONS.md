@@ -16,7 +16,7 @@ npm run lint          # invariants + node --check
 npm run typecheck     # strict checkJs on ui/js/core.js
 npm run check:build   # locked Cargo metadata + rustfmt --check
 npm run bench         # std-only microbenchmarks
-npm run tauri -- build -- --bundles nsis,msi
+npm run tauri -- build --bundles nsis,msi
 ```
 
 `.github/workflows/qa.yml` runs QA on push/PR (Ubuntu) and `cargo check` on Windows.

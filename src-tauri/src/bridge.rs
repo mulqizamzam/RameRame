@@ -2,7 +2,7 @@ use crate::core::label_for;
 use crate::notifications;
 use crate::state::{AppState, Contact};
 use crate::util::now_ms;
-use tauri::{AppHandle, Webview};
+use tauri::{AppHandle, Manager, Webview};
 
 fn claim(state: &AppState, label: &str) -> bool {
     state
@@ -24,7 +24,7 @@ pub fn attach(app: &AppHandle, webview: &Webview, id: &str) {
     use windows::core::PWSTR;
 
     let label = label_for(id);
-    if !claim(app.state::<AppState>(), &label) {
+    if !claim(&app.state::<AppState>(), &label) {
         return;
     }
     let handler_app = app.clone();
@@ -38,6 +38,7 @@ pub fn attach(app: &AppHandle, webview: &Webview, id: &str) {
                 return;
             }
         };
+        let fail_app = handler_app.clone();
         let handler = WebMessageReceivedEventHandler::create(Box::new(move |_sender, args| {
             // Count raw contact before parsing: the channel, not the
             // payload, is what liveness measures.
@@ -67,7 +68,7 @@ pub fn attach(app: &AppHandle, webview: &Webview, id: &str) {
         }));
         let mut token = Default::default();
         if unsafe { core.add_WebMessageReceived(&handler, &mut token) }.is_err() {
-            unclaim(&handler_app.state::<AppState>(), &label);
+            unclaim(&fail_app.state::<AppState>(), &label);
         }
     });
 }

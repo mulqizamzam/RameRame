@@ -4,7 +4,7 @@ use crate::lifecycle;
 use crate::state::AppState;
 use crate::util::now_ms;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 #[derive(Clone, Serialize, Deserialize)]
 struct LockStore {
@@ -206,7 +206,12 @@ fn unlock(store: &LockStore, pin: &str) -> Option<Vec<u8>> {
 /// command goes through this gate too.
 fn rate_limit(state: &AppState) -> Result<(), String> {
     use std::sync::atomic::Ordering;
-    let until = state.lock.verify_until_ms.load(Ordering::SeqCst);
+    let until = state
+        .lock
+        .lock()
+        .unwrap()
+        .verify_until_ms
+        .load(Ordering::SeqCst);
     if pin_brake_active(now_ms(), until) {
         return Err("Terlalu banyak percobaan. Coba lagi nanti.".to_string());
     }
@@ -215,17 +220,17 @@ fn rate_limit(state: &AppState) -> Result<(), String> {
 
 fn note_failure(state: &AppState) {
     use std::sync::atomic::Ordering;
+    let lock = state.lock.lock().unwrap();
     loop {
-        let fails = state.lock.verify_failures.load(Ordering::SeqCst);
+        let fails = lock.verify_failures.load(Ordering::SeqCst);
         let (next, until) = pin_failure_state(fails, now_ms());
-        if state
-            .lock
+        if lock
             .verify_failures
             .compare_exchange(fails, next, Ordering::SeqCst, Ordering::SeqCst)
             .is_ok()
         {
             if until > 0 {
-                state.lock.verify_until_ms.store(until, Ordering::SeqCst);
+                lock.verify_until_ms.store(until, Ordering::SeqCst);
             }
             return;
         }
@@ -234,8 +239,9 @@ fn note_failure(state: &AppState) {
 
 fn clear_failures(state: &AppState) {
     use std::sync::atomic::Ordering;
-    state.lock.verify_failures.store(0, Ordering::SeqCst);
-    state.lock.verify_until_ms.store(0, Ordering::SeqCst);
+    let lock = state.lock.lock().unwrap();
+    lock.verify_failures.store(0, Ordering::SeqCst);
+    lock.verify_until_ms.store(0, Ordering::SeqCst);
 }
 
 #[tauri::command]
@@ -268,7 +274,7 @@ pub fn lock_setup(app: AppHandle, state: State<'_, AppState>, pin: String) -> Re
         hello_on: false,
     };
     write_store(&app, Some(&store))?;
-    state.lock.configured = true;
+    state.lock.lock().unwrap().configured = true;
     lifecycle::refresh_tray(&app, &state);
     Ok(())
 }
@@ -327,8 +333,11 @@ pub fn lock_disable(
     }
     clear_failures(&state);
     write_store(&app, None)?;
-    state.lock.configured = false;
-    state.lock.app_locked = false;
+    {
+        let mut lock = state.lock.lock().unwrap();
+        lock.configured = false;
+        lock.app_locked = false;
+    }
     lifecycle::refresh_tray(&app, &state);
     Ok(true)
 }
@@ -477,12 +486,12 @@ pub fn lock_hello_verify(app: AppHandle, state: State<'_, AppState>) -> bool {
 
 #[tauri::command]
 pub fn set_lock_idle(state: State<'_, AppState>, minutes: u32) {
-    state.lock.idle_minutes = minutes;
+    state.lock.lock().unwrap().idle_minutes = minutes;
 }
 
 #[tauri::command]
 pub fn set_app_locked(state: State<'_, AppState>, locked: bool) {
-    state.lock.app_locked = locked;
+    state.lock.lock().unwrap().app_locked = locked;
 }
 
 #[cfg(target_os = "windows")]
@@ -497,7 +506,7 @@ fn idle_seconds() -> u64 {
         if !GetLastInputInfo(&mut info).as_bool() {
             return 0;
         }
-        GetTickCount().wrapping_sub(info.dwTime) / 1000
+        GetTickCount().wrapping_sub(info.dwTime) as u64 / 1000
     }
 }
 
@@ -510,8 +519,11 @@ pub fn spawn_idle_watcher(app: AppHandle) {
     std::thread::spawn(move || loop {
         std::thread::sleep(std::time::Duration::from_secs(30));
         let state = app.state::<AppState>();
-        let minutes = state.lock.idle_minutes;
-        if minutes == 0 || !state.lock.configured || state.lock.app_locked {
+        let (minutes, configured, locked) = {
+            let lock = state.lock.lock().unwrap();
+            (lock.idle_minutes, lock.configured, lock.app_locked)
+        };
+        if minutes == 0 || !configured || locked {
             continue;
         }
         if idle_seconds() >= minutes as u64 * 60 {

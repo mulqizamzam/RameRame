@@ -129,7 +129,17 @@ pub fn handle_message(app: &AppHandle, state: &AppState, id: &str, text: &str) {
                 out
             };
             if outcome == NoticeOutcome::Added {
-                let _ = app.emit_to("ui", "notif-added", note);
+                let _ = app.emit_to(
+                    "ui",
+                    "notif-added",
+                    serde_json::json!({
+                        "service_id": &note.service_id,
+                        "title": &note.title,
+                        "body": &note.body,
+                        "at_ms": note.at_ms,
+                        "tag": &note.tag,
+                    }),
+                );
             }
             if outcome != NoticeOutcome::Dropped {
                 schedule_persist(app, state);

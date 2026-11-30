@@ -7,19 +7,17 @@ use crate::layout;
 use crate::state::AppState;
 use std::collections::HashSet;
 use std::path::PathBuf;
-use tauri::webview::{
-    NewWindowResponse, PermissionKind, PermissionResponse, WebviewBuilder, WebviewUrl,
-};
-use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Window};
+use tauri::webview::{NewWindowResponse, PermissionKind, PermissionResponse, WebviewBuilder};
+use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl, Window};
 
 const BRIDGE_SCRIPT: &str = include_str!("../../bridge/bridge.js");
 
 #[derive(serde::Serialize, serde::Deserialize)]
-struct WindowState {
-    width: f64,
-    height: f64,
-    x: Option<f64>,
-    y: Option<f64>,
+pub struct WindowState {
+    pub width: f64,
+    pub height: f64,
+    pub x: Option<f64>,
+    pub y: Option<f64>,
 }
 
 fn window_state_path(app: &AppHandle) -> Option<PathBuf> {

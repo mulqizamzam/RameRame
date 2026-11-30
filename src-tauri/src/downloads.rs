@@ -1,9 +1,8 @@
-use crate::core::{label_for, valid_url};
 use crate::state::AppState;
 use crate::util::now_ms;
 use serde::Serialize;
 use tauri::webview::DownloadEvent;
-use tauri::{AppHandle, Emitter, State, Webview};
+use tauri::{AppHandle, Emitter, Manager, State, Webview};
 
 #[cfg(target_os = "windows")]
 pub struct DlOperation(
@@ -96,8 +95,9 @@ pub fn attach_observer(app: &AppHandle, webview: &Webview, source: &str) {
     use windows::core::Interface;
 
     let label = webview.label().to_string();
+    let state = app.state::<AppState>();
     {
-        let mut guard = app.state::<AppState>().downloads.lock().unwrap();
+        let mut guard = state.downloads.lock().unwrap();
         if !guard.observed.insert(label.clone()) {
             return;
         }
@@ -132,6 +132,7 @@ pub fn attach_observer(app: &AppHandle, webview: &Webview, source: &str) {
                 return;
             }
         };
+        let fail_app = handler_app.clone();
         let handler = DownloadStartingEventHandler::create(Box::new(move |_sender, args| {
             let Some(args) = args else { return Ok(()) };
             let op = unsafe { args.DownloadOperation() }?;
@@ -140,7 +141,7 @@ pub fn attach_observer(app: &AppHandle, webview: &Webview, source: &str) {
         }));
         let mut token = Default::default();
         if unsafe { core4.add_DownloadStarting(&handler, &mut token) }.is_err() {
-            handler_app
+            fail_app
                 .state::<AppState>()
                 .downloads
                 .lock()

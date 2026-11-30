@@ -45,7 +45,7 @@ pub fn digit_index(code: Code) -> Option<usize> {
 pub fn dispatch(
     app: &tauri::AppHandle,
     shortcut: &Shortcut,
-    event: &tauri_plugin_global_shortcut::ShortcutEvent,
+    event: tauri_plugin_global_shortcut::ShortcutEvent,
 ) {
     if event.state() != ShortcutState::Pressed {
         return;

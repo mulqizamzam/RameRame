@@ -1,7 +1,7 @@
 use crate::core::{compute_layout, compute_split_gate, LayoutInput, Placement};
 use crate::state::AppState;
 use crate::util::debounced;
-use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Window};
+use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Window};
 
 pub fn logical_size(window: &Window) -> (f64, f64) {
     let size = window.inner_size().unwrap_or(tauri::PhysicalSize {
@@ -54,11 +54,14 @@ pub fn refresh_gate(app: &AppHandle, state: &AppState) {
         return;
     }
     if !ok {
-        let mut guard = state.layout.lock().unwrap();
-        if guard.split_mode {
+        let was_split = {
+            let mut guard = state.layout.lock().unwrap();
+            let was = guard.split_mode;
             guard.split_mode = false;
-            guard.companion_picking = false;
-            drop(guard);
+            was
+        };
+        if was_split {
+            state.services.lock().unwrap().companion_picking = false;
             apply(app, state);
         }
     }

@@ -75,7 +75,7 @@ npm run bench          # mikrobenchmark std-only
 npm run tauri -- dev   # jalankan aplikasi (butuh toolchain Tauri)
 ```
 
-Build installer Windows: `npm run tauri -- build -- --bundles nsis,msi`.
+Build installer Windows: `npm run tauri -- build --bundles nsis,msi`.
 
 Ikon aplikasi sudah tersedia di `src-tauri/icons/` (dibuat dari `icon-source.png`). Jika ikon sumber diubah, jalankan ulang `npm run tauri -- icon icon-source.png`.
 
@@ -123,12 +123,15 @@ docs/                     dokumentasi bilingual + OPERATIONS.md
 
 - `npm test` → lulus (`TEST_EXIT:0`), termasuk 15/15 tes `core` dan 3/3 tes `util`.
 - `node --check` untuk semua file JS → lulus lewat `npm run lint` di CI.
+- `cargo check --release` untuk target Windows → lulus (Rust 1.100.1, MSVC toolchain).
+- Installer NSIS dibangun di Windows 10/11: `Sodium_0.16.1_x64-setup.exe` (2,2 MiB), dipasang senyap, aplikasi terbuka dengan jendela "Sodium" dan menulis `sodium.log` (`startup`, `health-config-ok/empty`).
 
 ## Belum diverifikasi
 
-- Perilaku runtime Windows (callback COM WebView2, prompt Hello, tray).
+- Alur interaktif di UI (tambah layanan, login, notifikasi, split view, tray) belum diuji otomatis; perlu smoke test manual.
+- Prompt Windows Hello dan callback COM WebView2 hanya terverifikasi saat aplikasi terbuka, bukan per fitur.
 - Kesetaraan visual penuh: UI fungsional setara, tetapi memakai DOM/CSS dan ES module yang lebih sederhana daripada skrip 4.935 baris asli.
-- Build installer/rilis belum pernah dijalankan dari snapshot repositori ini.
+- Bundle MSI (`--bundles msi`) belum dibangun; NSIS sudah.
 
 ## Lisensi
 

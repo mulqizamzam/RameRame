@@ -27,7 +27,7 @@ test result: ok. 3 passed; 0 failed
 
 ### `cargo build` gagal di Linux: `gdk-3.0` tidak ditemukan
 
-Tauri membutuhkan backend GTK untuk build Linux. Sodium Next menargetkan **Windows/WebView2**, jadi ini bukan bug kode. Gunakan Windows untuk `npm run tauri -- build -- --bundles nsis,msi`. Di Linux, perintah `npm test`, `lint`, `typecheck`, `check:build`, dan `bench` tetap bisa dijalankan.
+Tauri membutuhkan backend GTK untuk build Linux. Sodium Next menargetkan **Windows/WebView2**, jadi ini bukan bug kode. Gunakan Windows untuk `npm run tauri -- build --bundles nsis,msi`. Di Linux, perintah `npm test`, `lint`, `typecheck`, `check:build`, dan `bench` tetap bisa dijalankan.
 
 ### `npm install` gagal atau versi berubah-ubah
 

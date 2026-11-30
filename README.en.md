@@ -75,7 +75,7 @@ npm run bench          # std-only microbenchmarks
 npm run tauri -- dev   # run the app (needs Tauri toolchain)
 ```
 
-Windows installer: `npm run tauri -- build -- --bundles nsis,msi`.
+Windows installer: `npm run tauri -- build --bundles nsis,msi`.
 
 App icons ship in `src-tauri/icons/` (generated from `icon-source.png`). If the source icon changes, rerun `npm run tauri -- icon icon-source.png`.
 
@@ -123,12 +123,15 @@ docs/                     bilingual docs + OPERATIONS.md
 
 - `npm test` → passed (`TEST_EXIT:0`), including 15/15 `core` tests and 3/3 `util` tests.
 - `node --check` on all JS files → passed via `npm run lint` in CI.
+- `cargo check --release` for the Windows target → passed (Rust 1.100.1, MSVC toolchain).
+- NSIS installer built on Windows 10/11: `Sodium_0.16.1_x64-setup.exe` (2.2 MiB), installed silently; the app opens a "Sodium" window and writes `sodium.log` (`startup`, `health-config-ok/empty`).
 
 ## Not verified
 
-- Windows runtime behavior (WebView2 COM callbacks, Hello prompt, tray).
+- Interactive UI flows (add service, login, notifications, split view, tray) are not covered by automated tests; manual smoke test needed.
+- Windows Hello prompt and WebView2 COM callbacks were only observed with the app running, not per feature.
 - Full visual equivalence: functionally equivalent UI, but simpler DOM/CSS and ES modules than the original 4,935-line script.
-- No installer/release was built from this repository snapshot.
+- MSI bundle (`--bundles msi`) not built; NSIS is.
 
 ## License
 

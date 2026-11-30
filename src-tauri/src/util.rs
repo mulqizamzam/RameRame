@@ -21,6 +21,7 @@ pub fn should_rotate(bytes: u64) -> bool {
 
 /// Bounded, append-only operational log. Events carry no user content.
 pub fn init_log(dir: &Path) {
+    let _ = std::fs::create_dir_all(dir);
     let path = log_path(dir);
     if let Ok(meta) = std::fs::metadata(&path) {
         if should_rotate(meta.len()) {

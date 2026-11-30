@@ -20,8 +20,8 @@ mod state;
 mod util;
 
 use state::AppState;
-use tauri::webview::{PermissionKind, PermissionResponse, WebviewBuilder, WebviewUrl};
-use tauri::{Emitter, LogicalPosition, Manager, WindowEvent};
+use tauri::webview::{PermissionKind, PermissionResponse, WebviewBuilder};
+use tauri::{LogicalPosition, Manager, WebviewUrl, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -99,7 +99,7 @@ pub fn run() {
             downloads::attach_observer(app.handle(), &ui, "sodium-update");
             *state.window.lock().unwrap() = Some(window);
             if let Ok(dir) = app.path().download_dir() {
-                *state.downloads.lock().unwrap().dir = dir;
+                *state.downloads.lock().unwrap().dir.lock().unwrap() = dir;
             }
             if lifecycle::build_tray(app.handle()).is_ok() {
                 state
