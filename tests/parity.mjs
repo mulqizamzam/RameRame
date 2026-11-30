@@ -47,7 +47,8 @@ assert.equal(normalizePin("1234567"), "123456");
 assert.ok(validPinText("1234") && validPinText("123456"));
 assert.ok(!validPinText("123") && !validPinText("dddd") && !validPinText("12a4"));
 
-const bundled = readFileSync(new URL("../adblock/youtube.js", import.meta.url), "utf8");
+// Hash the script as checked out with LF so a CRLF Windows clone still matches.
+const bundled = readFileSync(new URL("../adblock/youtube.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const manifest = JSON.parse(readFileSync(new URL("../adblock/manifest.json", import.meta.url), "utf8"));
 assert.equal(createHash("sha256").update(bundled).digest("hex"), ADBLOCK_SHA256);
 assert.equal(manifest.sha256, ADBLOCK_SHA256);
