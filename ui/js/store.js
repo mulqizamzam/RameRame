@@ -85,6 +85,22 @@ export function hydrate() {
 
 export function markOnboarded() { write("ramerame.onboarded", "1"); }
 
+export function reportError(scope, error) {
+  const message = String((error && error.message) || error || "tidak diketahui");
+  S.lastError = { scope, message, at: Date.now() };
+  window.dispatchEvent(new CustomEvent("ramerame-error", { detail: S.lastError }));
+  return message;
+}
+
+export async function invokeSafe(scope, name, args = {}) {
+  try {
+    await invoke(name, args);
+    return null;
+  } catch (error) {
+    return reportError(scope, error);
+  }
+}
+
 export function scheduleSave() {
   if (S.applying) return;
   clearTimeout(saveTimer);
@@ -96,7 +112,8 @@ export function scheduleSave() {
       const value = localStorage.getItem(key);
       if (value !== null) data[key] = value;
     }
-    invoke("save_config", { data: JSON.stringify({ rev: S.cfgRev, data }) }).catch(() => {});
+    invoke("save_config", { data: JSON.stringify({ rev: S.cfgRev, data }) })
+      .catch((error) => reportError("menyimpan pengaturan", error));
   }, 250);
 }
 

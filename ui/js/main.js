@@ -13,6 +13,10 @@ import { openSettings, wireSettings, paintSettings } from "./settings.js";
 import { toast } from "./ui.js";
 
 window.__RAMERAME_CATALOG__ = CATALOG;
+window.addEventListener("ramerame-error", (event) => {
+  const detail = event.detail || {};
+  toast(detail.message || "tidak diketahui", "Gagal " + (detail.scope || "menjalankan aksi"));
+});
 hydrate();
 document.documentElement.style.setProperty("--svc", S.iconSize + "px");
 document.documentElement.style.setProperty("--svc-sm", Math.round(S.iconSize * 28 / 48) + "px");
