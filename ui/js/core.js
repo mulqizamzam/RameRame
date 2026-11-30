@@ -1,4 +1,7 @@
 /* Pure helpers shared by UI modules and Node tests. No DOM, no IPC. */
+export const SIDEBAR_W = 76;
+export const DIVIDER_W = 6;
+
 export const CFG_KEYS = [
   "sodium.services", "sodium.pinned", "sodium.disabled", "sodium.groups",
   "sodium.showNames", "sodium.lastActive", "sodium.onboarded", "sodium.zoom",
