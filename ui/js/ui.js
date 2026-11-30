@@ -48,6 +48,21 @@ export function tile(service, onClick) {
   return button;
 }
 
+export function emptyState(glyph, title, text) {
+  const box = document.createElement("div");
+  box.className = "empty";
+  const icon = document.createElement("div");
+  icon.className = "glyph";
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = glyph;
+  const strong = document.createElement("strong");
+  strong.textContent = title;
+  const span = document.createElement("span");
+  span.textContent = text;
+  box.append(icon, strong, span);
+  return box;
+}
+
 export function uniqueGroups(services) {
   const names = [];
   for (const s of services) {

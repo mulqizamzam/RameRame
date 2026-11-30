@@ -1,4 +1,4 @@
-# Troubleshooting & FAQ — Sodium Next
+# Troubleshooting & FAQ — RameRame
 
 Common problems and intentional limits. See also [Operations](OPERATIONS.md) and the [Technical reference](reference.en.md).
 
@@ -24,7 +24,7 @@ test result: ok. 3 passed; 0 failed
 
 ### `cargo build` fails on Linux: `gdk-3.0` not found
 
-Tauri needs GTK for a Linux build. Sodium Next targets **Windows/WebView2**, so this is not a code defect. Use Windows for `npm run tauri -- build --bundles nsis,msi`. On Linux, `npm test`, `lint`, `typecheck`, `check:build`, and `bench` still run.
+Tauri needs GTK for a Linux build. RameRame targets **Windows/WebView2**, so this is not a code defect. Use Windows for `npm run tauri -- build --bundles nsis,msi`. On Linux, `npm test`, `lint`, `typecheck`, `check:build`, and `bench` still run.
 
 ### `npm install` fails or versions drift
 
@@ -46,7 +46,7 @@ Close **hides to tray**, it does not quit. Right-click the tray icon → **Quit*
 
 ### Shortcuts do nothing
 
-Shortcuts are registered **only while the Sodium window is focused**. If another app captures the same combination, disable it there or use the palette (`Alt+Space`). List: `Ctrl+1..9`, `Alt+Space`, `Ctrl+,`, `Alt+Shift+L`.
+Shortcuts are registered **only while the RameRame window is focused**. If another app captures the same combination, disable it there or use the palette (`Alt+Space`). List: `Ctrl+1..9`, `Alt+Space`, `Ctrl+,`, `Alt+Shift+L`.
 
 ## 3. Data and configuration problems
 
@@ -56,11 +56,11 @@ The app automatically uses `config.bak.json` when `config.json` is missing or no
 
 Manual recovery:
 
-1. Quit Sodium from the tray → **Keluar**.
+1. Quit RameRame from the tray → **Keluar**.
 2. Copy `config.bak.json` to `config.json`.
 3. Start the app again.
 
-All paths live under `%APPDATA%\id.sodium.desktop\`.
+All paths live under `%APPDATA%\id.ramerame.desktop\`.
 
 ### Import rejected
 
@@ -69,21 +69,21 @@ Common messages:
 - `Berkas terlalu besar (maks 16 MB).` → file exceeds 16 MB.
 - Toast "File konfigurasi tidak valid." → bad JSON shape or a rule violation.
 
-Import rules: object `{rev,data}`, `sodium.services` is a JSON-stringified array of 1–200 entries, id `[a-z0-9-]{1,64}`, name/group ≤80 characters, http/https URL ≤2048 characters. Invalid colors are replaced with `#262a33` rather than failing the import.
+Import rules: object `{rev,data}`, `ramerame.services` is a JSON-stringified array of 1–200 entries, id `[a-z0-9-]{1,64}`, name/group ≤80 characters, http/https URL ≤2048 characters. Invalid colors are replaced with `#262a33` rather than failing the import.
 
-Before importing, the app saves `sodium.preImportBackup` in localStorage. That key is **not exported** and has no restore button in the UI; recovery requires manual localStorage editing in the `ui` webview.
+Before importing, the app saves `ramerame.preImportBackup` in localStorage. That key is **not exported** and has no restore button in the UI; recovery requires manual localStorage editing in the `ui` webview.
 
 ### Login session lost after deleting a service
 
-Deleting a service intentionally **keeps** the profile, so the session should remain. If the profile truly disappeared, check `%APPDATA%\id.sodium.desktop\profiles\<id>\`. Only `close_service` (not `close_webview`) deletes a profile, and normal UI deletion does not call it.
+Deleting a service intentionally **keeps** the profile, so the session should remain. If the profile truly disappeared, check `%APPDATA%\id.ramerame.desktop\profiles\<id>\`. Only `close_service` (not `close_webview`) deletes a profile, and normal UI deletion does not call it.
 
 ### Forgotten PIN
 
 Last resort:
 
-1. Quit Sodium.
-2. Open `%APPDATA%\id.sodium.desktop\config.json` in a text editor.
-3. Remove **only** the top-level `sodium.lock` key (not the whole file).
+1. Quit RameRame.
+2. Open `%APPDATA%\id.ramerame.desktop\config.json` in a text editor.
+3. Remove **only** the top-level `ramerame.lock` key (not the whole file).
 4. Save and restart.
 
 Services and sessions stay intact because that key is separate from `data`. After 5 wrong PINs, attempts are blocked for 30 seconds in both the UI and Rust — waiting is faster than editing the file.
@@ -109,7 +109,7 @@ If the source WebView closes, the row becomes `download-orphaned` → failed/int
 
 ### Split view button inactive
 
-Double gate: window ≥ **1600 logical px** and monitor ≥ **1920 logical px**. Enlarge the window or use a wider monitor. Shrinking the window exits split view automatically and emits `split-gate` to the UI.
+Double gate: window ≥ **1180 logical px** and monitor ≥ **1280 logical px**. Enlarge the window or use a wider monitor. Shrinking the window exits split view automatically and emits `split-gate` to the UI.
 
 ### Update not found / fails
 
@@ -133,11 +133,11 @@ Double gate: window ≥ **1600 logical px** and monitor ≥ **1920 logical px**.
 | Can it run on Linux or macOS? | GUI not supported. Official target is Windows 10/11 + WebView2. Pure tests run on Linux. |
 | How many services can be added? | No UI limit; import caps at 200 services. |
 | Is the original code modified? | No. This repo is a clean-room sibling implementation. |
-| Does the PIN encrypt data? | No. It is a screen gate; a DPAPI token is stored in `sodium.lock`. |
+| Does the PIN encrypt data? | No. It is a screen gate; a DPAPI token is stored in `ramerame.lock`. |
 | Can it auto-start with the computer? | The option is displayed but **not available**. |
 | Why does the session survive deletion? | The WebView2 profile is intentionally preserved so login survives. |
-| Where are operational logs? | `sodium.log` and `sodium.log.1`, 512 KB max each. They contain events without user content. |
-| What version is running? | `0.16.1`, shown in the top bar as `Sodium v...`. |
+| Where are operational logs? | `ramerame.log` and `ramerame.log.1`, 512 KB max each. They contain events without user content. |
+| What version is running? | `0.16.1`, shown in the top bar as `RameRame v...`. |
 
 ## 6. Unverified limits
 

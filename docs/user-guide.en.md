@@ -1,4 +1,4 @@
-# Sodium Next User Guide
+# RameRame User Guide
 
 This guide explains every user-facing feature. For installation and first run, see [Getting started](getting-started.en.md). For technical detail, see the [Technical reference](reference.en.md).
 
@@ -49,7 +49,7 @@ The **Hidup bareng** control in the top bar sets how many service WebViews may b
 
 Split view shows two services side by side.
 
-**Double gate:** window at least **1600 logical px** **and** monitor at least **1920 logical px**. If unmet, the ▥ button says "Split view needs a wider screen" and the command is inactive. Shrinking the window exits split view automatically.
+**Double gate:** window at least **1180 logical px** **and** monitor at least **1280 logical px**. If unmet, the ▥ button says "Split view needs a wider screen" and the command is inactive. Shrinking the window exits split view automatically.
 
 How to use:
 
@@ -106,17 +106,17 @@ Under Settings → **Security**:
 
 | Action | Detail |
 |---|---|
-| **Set PIN** | 4–6 digits. The PIN is not stored as-is; a random 32-byte token is wrapped with DPAPI using the PIN as entropy and stored in `sodium.lock` |
+| **Set PIN** | 4–6 digits. The PIN is not stored as-is; a random 32-byte token is wrapped with DPAPI using the PIN as entropy and stored in `ramerame.lock` |
 | **Change PIN** | Requires old PIN + new PIN |
-| **Disable lock** | Requires the PIN; removes `sodium.lock` from config |
+| **Disable lock** | Requires the PIN; removes `ramerame.lock` from config |
 | **Enable / Disable Windows Hello** | Wraps the same token with no entropy; unlock requires an OS consent prompt |
 | **Auto-lock** | Off / 1 / 5 / 15 / 30 / 60 minutes of idle time |
 
-Lock can be triggered with `Alt+Shift+L`, tray → **Lock Sodium**, or the `>Lock Sodium` palette command. The lock screen hides all service WebViews; unlocking restores them.
+Lock can be triggered with `Alt+Shift+L`, tray → **Lock RameRame**, or the `>Lock RameRame` palette command. The lock screen hides all service WebViews; unlocking restores them.
 
 **PIN brake:** after 5 failures, attempts are refused for 30 seconds. The brake exists in the UI **and** in Rust, so calling commands directly does not bypass it.
 
-> **Warning:** this is a screen gate, **not data encryption**. Service profiles remain readable by other processes running as the same user. If the PIN is forgotten, the last resort is to remove the `sodium.lock` key from `config.json` (see [Troubleshooting](troubleshooting.en.md)).
+> **Warning:** this is a screen gate, **not data encryption**. Service profiles remain readable by other processes running as the same user. If the PIN is forgotten, the last resort is to remove the `ramerame.lock` key from `config.json` (see [Troubleshooting](troubleshooting.en.md)).
 
 ## 9. YouTube adblock
 
@@ -144,8 +144,8 @@ There is no binary auto-updater; the user downloads and installs explicitly.
 
 Under Settings → **Data**:
 
-- **Export configuration** saves `sodium-config.json` containing `{ rev, data }` with only the 23 managed keys. The `sodium.lock` key and the import backup are not included.
-- **Import configuration** reads a file up to **16 MB**, validates its shape, then replaces all local settings after confirmation. Before import, a `sodium.preImportBackup` copy is kept in localStorage (not exported).
+- **Export configuration** saves `ramerame-config.json` containing `{ rev, data }` with only the 23 managed keys. The `ramerame.lock` key and the import backup are not included.
+- **Import configuration** reads a file up to **16 MB**, validates its shape, then replaces all local settings after confirmation. Before import, a `ramerame.preImportBackup` copy is kept in localStorage (not exported).
 - Import validation rejects: more than **200 services**, names/groups over **80 characters**, URLs over **2048 characters**, service ids not matching `[a-z0-9-]{1,64}`, or non-http/https URLs. Invalid colors are replaced with `#262a33`.
 - Per-service login profiles are **not** deleted by import.
 
@@ -154,12 +154,12 @@ Under Settings → **Data**:
 Press `Alt+Space` to open the palette.
 
 - Type a service name to filter, then press **Enter**.
-- Start with `>` for command mode. Available commands: Settings, Lock Sodium (when a PIN is set), Quiet on/off, Open Notifications, Open Downloads, Check update, Reload active service, Add service, Export/import configuration, Start group, Enter/exit split view, Hide to tray.
+- Start with `>` for command mode. Available commands: Settings, Lock RameRame (when a PIN is set), Quiet on/off, Open Notifications, Open Downloads, Check update, Reload active service, Add service, Export/import configuration, Start group, Enter/exit split view, Hide to tray.
 - `↑`/`↓` select, `Enter` runs, `Esc` closes.
 
 ## 13. Keyboard shortcuts
 
-Shortcuts are registered **only while the Sodium window is focused**, so service pages receive their own keystrokes.
+Shortcuts are registered **only while the RameRame window is focused**, so service pages receive their own keystrokes.
 
 | Shortcut | Action |
 |---|---|
@@ -170,9 +170,9 @@ Shortcuts are registered **only while the Sodium window is focused**, so service
 
 ## 14. Tray and window behavior
 
-- Left-click the tray icon or **Open Sodium** → shows the window.
+- Left-click the tray icon or **Open RameRame** → shows the window.
 - **Quiet mode** → toggles 1 hour on/off.
-- **Lock Sodium** → lock screen (item enabled only when a PIN is configured).
+- **Lock RameRame** → lock screen (item enabled only when a PIN is configured).
 - **Quit** → graceful exit: pending notification writes are flushed synchronously, WebViews close, the process exits after 1.2 seconds.
 - Closing the window with **X** hides it to the tray while the tray is ready.
 
@@ -195,6 +195,6 @@ Note: *"Start automatically when the computer turns on"* is displayed but **not 
 2. Pin services you always use so LRU will not evict them.
 3. If a URL is rejected, make sure it starts with `http://` or `https://`, not `file://` or `javascript:`.
 4. Right-click a service icon to delete it — the login session stays intact.
-5. Do not write your PIN in notes; if forgotten, remove `sodium.lock` from `config.json`.
+5. Do not write your PIN in notes; if forgotten, remove `ramerame.lock` from `config.json`.
 
 Versi bahasa Indonesia: [Panduan pengguna](user-guide.id.md).

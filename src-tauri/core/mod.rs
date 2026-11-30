@@ -1,4 +1,4 @@
-//! Platform-free domain logic for Sodium.
+//! Platform-free domain logic for RameRame.
 //! Everything here is std-only so it can be tested on any host
 //! with rustc --test core/mod.rs, without Tauri or WebView2.
 
@@ -14,8 +14,8 @@ pub const PARK_POS: f64 = -32_000.0;
 pub const DRAWER_W: f64 = 380.0;
 pub const MAX_NOTICES: usize = 200;
 pub const DEDUPE_WINDOW_MS: u64 = 5_000;
-pub const MIN_MONITOR_LOGICAL_W: f64 = 1_920.0;
-pub const MIN_WINDOW_LOGICAL_W: f64 = 1_600.0;
+pub const MIN_MONITOR_LOGICAL_W: f64 = 1_280.0;
+pub const MIN_WINDOW_LOGICAL_W: f64 = 1_180.0;
 pub const PIN_FAILURE_LIMIT: u32 = 5;
 pub const PIN_COOLDOWN_MS: u64 = 30_000;
 
@@ -348,10 +348,10 @@ pub fn with_preserved_lock(
 ) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = data
         .into_iter()
-        .filter(|(k, _)| k != "sodium.lock")
+        .filter(|(k, _)| k != "ramerame.lock")
         .collect();
     if let Some(lock) = existing_lock {
-        out.push(("sodium.lock".to_string(), lock));
+        out.push(("ramerame.lock".to_string(), lock));
     }
     out
 }
@@ -423,10 +423,11 @@ mod tests {
         assert!((clamp_split_ratio(0.5, 1600.0) - 0.5).abs() < 1e-9);
         assert!(clamp_split_ratio(0.01, 1600.0) >= 400.0 / 1594.0 - 1e-9);
         assert_eq!(clamp_split_ratio(0.5, 0.0), 0.5);
-        assert!(compute_split_gate(1600.0, 1920.0));
-        assert!(!compute_split_gate(1599.0, 1920.0));
-        assert!(!compute_split_gate(1600.0, 1919.0));
-        assert!(!compute_split_gate(1600.0, 0.0));
+        assert!(compute_split_gate(1180.0, 1280.0));
+        assert!(compute_split_gate(1366.0, 1366.0));
+        assert!(!compute_split_gate(1179.0, 1280.0));
+        assert!(!compute_split_gate(1180.0, 1279.0));
+        assert!(!compute_split_gate(1180.0, 0.0));
         assert!(drawer_width(1280.0) > 0.0);
     }
 
@@ -551,7 +552,7 @@ mod tests {
         let applied = newer_snapshot(4, &incoming, &["a"]).unwrap();
         assert_eq!(applied.data.len(), 1);
         let saved = with_preserved_lock(applied.data, Some("blob".into()));
-        assert!(saved.iter().any(|(k, v)| k == "sodium.lock" && v == "blob"));
+        assert!(saved.iter().any(|(k, v)| k == "ramerame.lock" && v == "blob"));
     }
 
     #[test]
@@ -647,8 +648,8 @@ mod tests {
         let saved = with_preserved_lock(applied.data, Some("lockblob".into()));
         assert!(saved
             .iter()
-            .any(|(k, v)| k == "sodium.lock" && v == "lockblob"));
+            .any(|(k, v)| k == "ramerame.lock" && v == "lockblob"));
         let without = with_preserved_lock(saved, None);
-        assert!(without.iter().all(|(k, _)| k != "sodium.lock"));
+        assert!(without.iter().all(|(k, _)| k != "ramerame.lock"));
     }
 }

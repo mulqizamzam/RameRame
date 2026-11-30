@@ -1,8 +1,9 @@
 import { el, invoke, S } from "./store.js";
 
 export const PANELS = ["pickerPanel", "ctxPanel", "editPanel", "confirmPanel", "settingsPanel",
-  "dlPanel", "inboxPanel", "updatePanel", "quickPanel", "permPanel", "splitPicker"];
+  "dlPanel", "inboxPanel", "svcPanel", "updatePanel", "quickPanel", "permPanel", "splitPicker"];
 let seq = 0;
+const call = async (name, args) => { try { await invoke(name, args); } catch {} };
 let lastFocus = null;
 let confirmAction = null;
 
@@ -17,15 +18,15 @@ export async function openPanel(id) {
     if (other && other !== panel) { other.hidden = true; }
   }
   el("scrim").hidden = !panel.classList.contains("picker");
-  const drawer = id === "inboxPanel" || id === "dlPanel";
+  const drawer = id === "inboxPanel" || id === "dlPanel" || id === "svcPanel";
   if (drawer && !S.drawerOpen) {
     S.drawerOpen = true;
-    await invoke("set_drawer_open", { open: true }).catch(() => {});
+    await call("set_drawer_open", { open: true });
   } else if (!drawer && S.drawerOpen) {
     S.drawerOpen = false;
-    await invoke("set_drawer_open", { open: false }).catch(() => {});
+    await call("set_drawer_open", { open: false });
   } else if (!drawer) {
-    await invoke("set_services_visible", { visible: false }).catch(() => {});
+    await call("set_services_visible", { visible: false });
   }
   panel.hidden = false;
   const first = panel.querySelector("input:not([type=hidden]), button:not([disabled])");
@@ -48,9 +49,9 @@ export async function closePanels() {
   }
   if (S.drawerOpen) {
     S.drawerOpen = false;
-    await invoke("set_drawer_open", { open: false }).catch(() => {});
+    await call("set_drawer_open", { open: false });
   }
-  if (!S.appLocked) await invoke("set_services_visible", { visible: true }).catch(() => {});
+  if (!S.appLocked) await call("set_services_visible", { visible: true });
   if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
 }
 

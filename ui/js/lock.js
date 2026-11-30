@@ -41,9 +41,9 @@ export async function unlockApp() {
   el("lockScreen").hidden = true;
   el("lockPin").value = "";
   await invoke("set_services_visible", { visible: true }).catch(() => {});
-  if (window.__sodiumRestore) {
-    const restore = window.__sodiumRestore;
-    window.__sodiumRestore = null;
+  if (window.__ramerameRestore) {
+    const restore = window.__ramerameRestore;
+    window.__ramerameRestore = null;
     await restore();
   }
 }
@@ -133,7 +133,7 @@ export function wireLock() {
   });
   el("lockAuto").addEventListener("change", () => {
     const minutes = Number(el("lockAuto").value) || 0;
-    write("sodium.lockAuto", String(minutes));
+    write("ramerame.lockAuto", String(minutes));
     invoke("set_lock_idle", { minutes }).catch(() => {});
   });
 }

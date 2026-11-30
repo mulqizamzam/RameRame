@@ -1,5 +1,5 @@
 #![allow(dead_code)]
-// std-only microbenchmarks for SodiumNext hot paths.
+// std-only microbenchmarks for RameRame hot paths.
 #[path = "../src-tauri/core/mod.rs"]
 mod core;
 #[path = "../src-tauri/src/util.rs"]
@@ -313,11 +313,11 @@ fn eviction_bench() {
 }
 
 fn snapshot_bench() {
-    let keys: Vec<&str> = (0..23).map(|_| "sodium.services").collect();
+    let keys: Vec<&str> = (0..23).map(|_| "ramerame.services").collect();
     let incoming = core::Snapshot {
         rev: 10,
         data: (0..200)
-            .map(|i| (format!("sodium.key-{i}"), format!("value-{i}")))
+            .map(|i| (format!("ramerame.key-{i}"), format!("value-{i}")))
             .collect(),
     };
     let (old, live) = duel(

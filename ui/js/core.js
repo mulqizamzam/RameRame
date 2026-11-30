@@ -3,13 +3,13 @@ export const SIDEBAR_W = 76;
 export const DIVIDER_W = 6;
 
 export const CFG_KEYS = [
-  "sodium.services", "sodium.pinned", "sodium.disabled", "sodium.groups",
-  "sodium.showNames", "sodium.lastActive", "sodium.onboarded", "sodium.zoom",
-  "sodium.zoomByService", "sodium.maxAlive", "sodium.downloads",
-  "sodium.dlSeenAt", "sodium.lastUpdateCheck", "sodium.iconSize",
-  "sodium.ytAdblock", "sodium.ytAdblockInfo", "sodium.ytAdblockScript",
-  "sodium.splitRatio", "sodium.splitCompanion", "sodium.splitOn",
-  "sodium.notifSeenAt", "sodium.mute", "sodium.lockAuto"
+  "ramerame.services", "ramerame.pinned", "ramerame.disabled", "ramerame.groups",
+  "ramerame.showNames", "ramerame.lastActive", "ramerame.onboarded", "ramerame.zoom",
+  "ramerame.zoomByService", "ramerame.maxAlive", "ramerame.downloads",
+  "ramerame.dlSeenAt", "ramerame.lastUpdateCheck", "ramerame.iconSize",
+  "ramerame.ytAdblock", "ramerame.ytAdblockInfo", "ramerame.ytAdblockScript",
+  "ramerame.splitRatio", "ramerame.splitCompanion", "ramerame.splitOn",
+  "ramerame.notifSeenAt", "ramerame.mute", "ramerame.lockAuto"
 ];
 export const MUTE_DEFAULTS = Object.freeze({
   manualUntil: 0, manualOn: false, schedOn: false,
@@ -29,7 +29,7 @@ export function validPinText(value) {
 
 // Adblock integrity: one pin for UI updater, import guard and tests.
 export const ADBLOCK_VERSION = "1.1.0";
-export const ADBLOCK_SHA256 = "c616e7efe6cc3a899fc66214069caad7a7e83b3b65cdf329985d27c7a7b6cd68";
+export const ADBLOCK_SHA256 = "bff65e75538e74de1fcbcbc8c49517ab3e01e6282e8e33c09e18ffd00cad123f";
 /** @param {unknown} digest */
 export function adblockTrusted(digest) {
   return typeof digest === "string" && digest.toLowerCase() === ADBLOCK_SHA256;
@@ -147,7 +147,7 @@ export function validateImport(snap) {
   if (!snap || typeof snap !== "object" || Array.isArray(snap)) throw new Error("shape");
   if (!snap.data || typeof snap.data !== "object" || Array.isArray(snap.data)) throw new Error("data");
   if (snap.rev !== undefined && typeof snap.rev !== "number") throw new Error("rev");
-  const raw = snap.data["sodium.services"];
+  const raw = snap.data["ramerame.services"];
   if (typeof raw !== "string") throw new Error("services");
   const list = JSON.parse(raw);
   if (!Array.isArray(list) || !list.length || list.length > MAX_IMPORT_SERVICES) throw new Error("services list");
@@ -160,6 +160,6 @@ export function validateImport(snap) {
     s.color = validHex(s.color) ? s.color : "#262a33";
     s.iconColor = validHex(s.iconColor) ? s.iconColor : "#ffffff";
   }
-  snap.data["sodium.services"] = JSON.stringify(list);
+  snap.data["ramerame.services"] = JSON.stringify(list);
   return list;
 }

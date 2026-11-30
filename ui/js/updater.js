@@ -3,9 +3,9 @@ import { el, invoke, read, S, write } from "./store.js";
 import { openPanel, closePanels } from "./panels.js";
 import { toast } from "./ui.js";
 
-const RELEASES = "https://api.github.com/repos/aindranto/Sodium/releases/latest";
-const MANIFEST = "https://raw.githubusercontent.com/aindranto/Sodium/main/adblock/manifest.json";
-const SCRIPT = "https://raw.githubusercontent.com/aindranto/Sodium/main/adblock/youtube.js";
+const RELEASES = "https://api.github.com/repos/Mulqizamzam/RameRame/releases/latest";
+const MANIFEST = "https://raw.githubusercontent.com/Mulqizamzam/RameRame/main/adblock/manifest.json";
+const SCRIPT = "https://raw.githubusercontent.com/Mulqizamzam/RameRame/main/adblock/youtube.js";
 
 export let appVersion = "";
 export function setAppVersion(value) { appVersion = value; }
@@ -21,19 +21,19 @@ export async function checkUpdate(manual = false) {
     const response = await fetch(RELEASES, { headers: { Accept: "application/vnd.github+json" } });
     if (!response.ok) throw new Error("http " + response.status);
     const release = await response.json();
-    write("sodium.lastUpdateCheck", new Date().toDateString());
+    write("ramerame.lastUpdateCheck", new Date().toDateString());
     const latest = String(release.tag_name || "").replace(/^v/, "");
     if (!latest || !appVersion) throw new Error("no version");
     if (compareVersions(latest, appVersion) <= 0) {
       S.latest = "";
       el("updateDot").hidden = true;
-      if (manual) toast("Sodium sudah versi terbaru (v" + appVersion + ").");
+      if (manual) toast("RameRame sudah versi terbaru (v" + appVersion + ").");
       return;
     }
     const asset = (release.assets || []).find((a) => /setup\.exe$/i.test(a.name)) || (release.assets || [])[0];
     S.updateUrl = asset ? asset.browser_download_url : release.html_url;
     S.latest = latest;
-    el("updateTitle").textContent = "Sodium v" + latest + " tersedia";
+    el("updateTitle").textContent = "RameRame v" + latest + " tersedia";
     el("updateBody").textContent = String(release.body || "").trim() || "Catatan rilis tidak tersedia.";
     el("updateDot").hidden = false;
     el("updateDownload").hidden = false;
@@ -53,7 +53,7 @@ export function scheduleUpdateChecks() {
 /** Only a script whose digest matches the pinned value reaches Rust. */
 export async function pushAdblockToRust() {
   await invoke("set_adblock_enabled", { enabled: S.adblockEnabled }).catch(() => {});
-  const script = read("sodium.ytAdblockScript", "");
+  const script = read("ramerame.ytAdblockScript", "");
   if (script && adblockTrusted(await hash(script))) {
     await invoke("set_adblock_script", { script }).catch(() => {});
   }
@@ -76,15 +76,15 @@ export async function checkAdblock(manual = false) {
       if (!script.includes("youtube.com") || !adblockReportTrusted(digest, manifest.sha256)) {
         throw new Error("hash mismatch");
       }
-      write("sodium.ytAdblockScript", script);
+      write("ramerame.ytAdblockScript", script);
       S.adblockInfo.version = version;
       S.adblockInfo.source = "Unduhan";
       S.adblockInfo.sha256 = digest;
-      write("sodium.ytAdblockInfo", JSON.stringify(S.adblockInfo));
+      write("ramerame.ytAdblockInfo", JSON.stringify(S.adblockInfo));
       await invoke("set_adblock_script", { script });
       if (manual) toast("Adblock YouTube diperbarui ke v" + version + ".");
     }
-    write("sodium.ytAdblockInfo", JSON.stringify(S.adblockInfo));
+    write("ramerame.ytAdblockInfo", JSON.stringify(S.adblockInfo));
   } catch {
     if (manual) toast("Gagal memperbarui adblock.");
   }
@@ -118,7 +118,7 @@ export function wireUpdater() {
   el("adblockCheck").addEventListener("click", () => checkAdblock(true));
   el("adblockOn").addEventListener("change", () => {
     S.adblockEnabled = el("adblockOn").checked;
-    write("sodium.ytAdblock", S.adblockEnabled ? "1" : "0");
+    write("ramerame.ytAdblock", S.adblockEnabled ? "1" : "0");
     invoke("set_adblock_enabled", { enabled: S.adblockEnabled }).catch(() => {});
   });
 }

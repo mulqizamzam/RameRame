@@ -1,12 +1,12 @@
 import { el, invoke, listen, S, saveDownloads, write } from "./store.js";
 import { closePanels, openPanel } from "./panels.js";
-import { toast } from "./ui.js";
+import { emptyState, toast } from "./ui.js";
 
 let stalePaths = new Set();
 
 function nameOf(source) {
   if (source === "link-popup") return "Popup link";
-  if (source === "sodium-update") return "Update Sodium";
+  if (source === "ramerame-update") return "Update RameRame";
   return S.services.find((s) => s.id === source)?.name || source || "Layanan";
 }
 function bytes(value) {
@@ -113,6 +113,9 @@ export function renderDownloads() {
     }
     list.appendChild(card);
   }
+  if (!list.children.length) {
+    list.appendChild(emptyState("\u21E9", "Belum ada unduhan", "Unduhan dari layanan akan dicatat di sini dengan progres dan tombol lanjutkan."));
+  }
 }
 function button(label, action) {
   const b = document.createElement("button");
@@ -128,7 +131,7 @@ async function control(command, id) {
 
 export async function openDownloads() {
   S.dlSeenAt = Date.now();
-  write("sodium.dlSeenAt", String(S.dlSeenAt));
+  write("ramerame.dlSeenAt", String(S.dlSeenAt));
   const paths = S.downloads.map((d) => d.path).filter(Boolean);
   if (paths.length) {
     const found = await invoke("files_exist", { paths }).catch(() => null);
@@ -157,7 +160,7 @@ export function wireDownloads() {
         time: Date.now(), status: "completed", size: null };
       S.downloads.unshift(final);
       saveDownloads();
-      if (source === "sodium-update") {
+      if (source === "ramerame-update") {
         S.installerPath = String(path);
         const install = el("updateInstall");
         if (install) install.hidden = false;
@@ -173,7 +176,7 @@ export function wireDownloads() {
   });
   listen("download-progress", (event) => {
     const p = event.payload || {};
-    if (!p.id || p.source === "sodium-update") return;
+    if (!p.id || p.source === "ramerame-update") return;
     const prev = S.running.get(p.id);
     const now = Date.now();
     const speed = prev && now > prev.at && p.received >= prev.received

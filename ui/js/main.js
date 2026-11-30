@@ -1,18 +1,18 @@
 import { lockIdleMinutes, notifModeOf } from "./core.js";
 import { CATALOG, applyDiskConfig, el, hydrate, invoke, listen, markOnboarded, pushMaxAlive, pushPinned, pushPolicies, read, S, saveDownloads, saveServices, saveSplit, scheduleSave, write } from "./store.js";
 import { openPanel, closePanels, wirePanelDismiss } from "./panels.js";
-import { renderPicker, renderServices, switchTo, addCustom, togglePin, openEditor, toggleDisabled, openPermDialog, savePermDialog, contextAction, updateBadge } from "./services.js";
+import { renderPicker, renderServices, switchTo, addCustom, togglePin, openEditor, toggleDisabled, openPermDialog, savePermDialog, contextAction, updateBadge, openServiceList, renderServiceList } from "./services.js";
 import { wireNotifications, openInbox } from "./notifications.js";
 import { wireDownloads, openDownloads, renderDlBadge } from "./downloads.js";
 import { applyMute, startMuteTicker, setManual } from "./mute.js";
 import { wireSplit, layoutChrome, enterSplit, renderSplitButton } from "./split.js";
 import { initGate, wireLock } from "./lock.js";
 import { wireUpdater, scheduleUpdateChecks, scheduleAdblockCheck, pushAdblockToRust, setAppVersion } from "./updater.js";
-import { wireQuick } from "./quick.js";
+import { wireQuick, openQuick } from "./quick.js";
 import { openSettings, wireSettings, paintSettings } from "./settings.js";
 import { toast } from "./ui.js";
 
-window.__SODIUM_CATALOG__ = CATALOG;
+window.__RAMERAME_CATALOG__ = CATALOG;
 hydrate();
 document.documentElement.style.setProperty("--svc", S.iconSize + "px");
 document.documentElement.style.setProperty("--svc-sm", Math.round(S.iconSize * 28 / 48) + "px");
@@ -38,7 +38,7 @@ function buildMuteMenu() {
         if (morning <= now) morning.setDate(morning.getDate() + 1);
         S.muteCfg.manualUntil = morning.getTime();
         S.muteCfg.manualOn = true;
-        write("sodium.mute", JSON.stringify(S.muteCfg));
+        write("ramerame.mute", JSON.stringify(S.muteCfg));
         scheduleSave();
         applyMute();
       } else {
@@ -54,6 +54,23 @@ function buildMuteMenu() {
 
 function wireChrome() {
   el("addBtn").addEventListener("click", () => { renderPicker(""); openPanel("pickerPanel"); });
+  el("svcBtn").addEventListener("click", () => { if (el("svcPanel").hidden) openServiceList(); else closePanels(); });
+  el("svcFilter").addEventListener("input", () => renderServiceList(el("svcFilter").value));
+  el("svcAdd").addEventListener("click", () => { renderPicker(""); openPanel("pickerPanel"); });
+  el("svcManage").addEventListener("click", () => { import("./settings.js").then((mod) => mod.openSettings("layanan")); });
+  el("svcList").addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const rows = [...el("svcList").querySelectorAll(".svcRow")];
+    if (!rows.length) return;
+    event.preventDefault();
+    const index = rows.indexOf(document.activeElement);
+    const next = event.key === "ArrowDown"
+      ? (index < 0 ? 0 : Math.min(rows.length - 1, index + 1))
+      : (index <= 0 ? 0 : index - 1);
+    rows[next].focus();
+  });
+  el("welcomeAdd").addEventListener("click", () => { renderPicker(""); openPanel("pickerPanel"); });
+  el("welcomeQuick").addEventListener("click", () => openQuick());
   el("pickerPanel").querySelector(".closeBtn").addEventListener("click", () => { markOnboarded(); scheduleSave(); });
   el("pickerSearch").addEventListener("input", () => renderPicker(el("pickerSearch").value.trim()));
   el("addCustom").addEventListener("click", async () => {
@@ -115,7 +132,7 @@ function wireChrome() {
   });
   el("maxAlive").addEventListener("change", () => {
     S.maxAlive = Number(el("maxAlive").value) || 1;
-    write("sodium.maxAlive", String(S.maxAlive));
+    write("ramerame.maxAlive", String(S.maxAlive));
     scheduleSave();
     pushMaxAlive();
   });
@@ -131,11 +148,11 @@ function wireChrome() {
     el("zoomLabel").textContent = Math.round(scale * 100) + "%";
     if (S.activeId) {
       S.zoomByService[S.activeId] = scale;
-      write("sodium.zoomByService", JSON.stringify(S.zoomByService));
+      write("ramerame.zoomByService", JSON.stringify(S.zoomByService));
       scheduleSave();
       invoke("set_service_zoom", { id: S.activeId, scale }).catch(() => {});
     } else {
-      write("sodium.zoom", String(scale));
+      write("ramerame.zoom", String(scale));
       scheduleSave();
     }
   }
@@ -165,7 +182,7 @@ function wireChrome() {
   el("dlMenuBtn").addEventListener("click", (event) => { event.stopPropagation(); el("dlMenu").hidden = !el("dlMenu").hidden; });
   el("confirmOk").addEventListener("click", () => import("./panels.js").then((m) => m.confirmOk()));
   el("confirmCancel").addEventListener("click", closePanels);
-  el("appVersion").textContent = "Sodium v";
+  el("appVersion").textContent = "RameRame v";
 }
 
 function wireEvents() {
@@ -238,7 +255,7 @@ async function boot() {
   pushMaxAlive();
   pushPinned();
   pushPolicies();
-  invoke("set_lock_idle", { minutes: lockIdleMinutes(read("sodium.lockAuto", "15")) }).catch(() => {});
+  invoke("set_lock_idle", { minutes: lockIdleMinutes(read("ramerame.lockAuto", "15")) }).catch(() => {});
   applyMute();
   await initGate();
 
@@ -247,20 +264,20 @@ async function boot() {
     if (service && !S.disabled.has(id)) await invoke("start_service_hidden", { id, url: service.url }).catch(() => {});
   }
   const restore = async () => {
-    if (!read("sodium.onboarded")) { renderPicker(""); openPanel("pickerPanel"); return; }
-    const last = S.services.find((s) => s.id === read("sodium.lastActive"));
+    if (!read("ramerame.onboarded")) { renderPicker(""); openPanel("pickerPanel"); return; }
+    const last = S.services.find((s) => s.id === read("ramerame.lastActive"));
     if (last && !S.disabled.has(last.id)) await switchTo(last);
     if (S.splitOn) await enterSplit();
   };
-  window.__sodiumRestore = restore;
+  window.__ramerameRestore = restore;
   if (!S.appLocked) await restore();
-  else write("sodium.onboarded", read("sodium.onboarded", "") || "1");
+  else write("ramerame.onboarded", read("ramerame.onboarded", "") || "1");
 
   scheduleUpdateChecks();
   scheduleAdblockCheck();
   window.__TAURI__.app.getVersion().then((version) => {
     setAppVersion(version);
-    el("appVersion").textContent = "Sodium v" + version;
+    el("appVersion").textContent = "RameRame v" + version;
   }).catch(() => {});
   saveSplit();
   paintSettings();

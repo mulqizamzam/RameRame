@@ -1,9 +1,9 @@
-// Sodium bridge — page side of the host-message channel.
+// RameRame bridge — page side of the host-message channel.
 // Reports are data only: {v:1,t:"hello"|"notif"|"pagepointer"}.
 (function () {
   "use strict";
-  if (window.__sodiumBridge) return;
-  window.__sodiumBridge = true;
+  if (window.__ramerameBridge) return;
+  window.__ramerameBridge = true;
 
   function channel() {
     try { return window.chrome && window.chrome.webview ? window.chrome.webview : null; }
@@ -40,14 +40,14 @@
   // observable from the page; that limitation is accepted.
   try {
     var Native = window.Notification;
-    if (Native && !Native.__sodiumWrapped) {
+    if (Native && !Native.__ramerameWrapped) {
       function Wrapped(title, options) {
         try { report(title, options && options.body, options && options.tag); } catch (_) {}
         return new Native(title, options);
       }
       Wrapped.prototype = Native.prototype;
       Object.setPrototypeOf(Wrapped, Native);
-      Wrapped.__sodiumWrapped = true;
+      Wrapped.__ramerameWrapped = true;
       window.Notification = Wrapped;
     }
   } catch (_) {}
@@ -55,12 +55,12 @@
   try {
     if (window.ServiceWorkerRegistration && ServiceWorkerRegistration.prototype.showNotification) {
       var original = ServiceWorkerRegistration.prototype.showNotification;
-      if (!original.__sodiumWrapped) {
+      if (!original.__ramerameWrapped) {
         ServiceWorkerRegistration.prototype.showNotification = function (title, options) {
           try { report(title, options && options.body, options && options.tag); } catch (_) {}
           return original.call(this, title, options);
         };
-        ServiceWorkerRegistration.prototype.showNotification.__sodiumWrapped = true;
+        ServiceWorkerRegistration.prototype.showNotification.__ramerameWrapped = true;
       }
     }
   } catch (_) {}

@@ -1,4 +1,4 @@
-# Sodium Next Glossary
+# RameRame Glossary
 
 Terms that appear in the code and docs, explained for beginners.
 
@@ -18,7 +18,7 @@ Terms that appear in the code and docs, explained for beginners.
 | **CFG_KEYS** | The 23 managed config keys | `ui/js/core.js`, `config.rs` |
 | **localStorage** | Webview storage; the working copy before disk write | `ui/js/store.js` |
 | **hydrate** | Fill UI state from localStorage at startup | `store.js::hydrate()` |
-| **profile** | `profiles/<id>/` folder holding cookies/login/cache per service | `%APPDATA%\id.sodium.desktop\` |
+| **profile** | `profiles/<id>/` folder holding cookies/login/cache per service | `%APPDATA%\id.ramerame.desktop\` |
 | **LRU** | Least Recently Used — rule for evicting the least-used WebView | `core::eviction_victim` |
 | **MRU** | Most Recently Used — WebView list ordered by last use | `state::Services.alive_mru` |
 | **parked** | Inactive WebView placed at `-32000`, still alive | `PARK_POS` |
@@ -26,7 +26,7 @@ Terms that appear in the code and docs, explained for beginners.
 | **pin** | Mark a service as LRU-exempt and start it at boot | `set_pinned` |
 | **split view** | Two service panes side by side | `ui/js/split.js` |
 | **companion** | The service in the right pane during split view | `split_set_companion` |
-| **gate** | Requirement: window ≥1600 and monitor ≥1920 logical px | `core::compute_split_gate` |
+| **gate** | Requirement: window ≥1180 and monitor ≥1280 logical px | `core::compute_split_gate` |
 | **drawer** | Side panel for the notification inbox or download list | `ui/js/panels.js` |
 | **scrim** | Dark layer behind a dialog panel | `ui/index.html` |
 | **CSP** | Content Security Policy — restricts script/connection sources | `tauri.conf.json` |
@@ -44,7 +44,7 @@ Terms that appear in the code and docs, explained for beginners.
 | **brand / glyph** | Icon source: brand icon path or simple SVG | `ui/icons.js` |
 | **zoom** | Page scale for a service, per service | `set_service_zoom` |
 | **Quiet mode** | Global notification suppression, manual or scheduled | `ui/js/mute.js` |
-| **onboarded** | Marker that the user picked a first service | `sodium.onboarded` |
+| **onboarded** | Marker that the user picked a first service | `ramerame.onboarded` |
 | **Clean-room** | Reimplementation from observed behavior, not copied source | `README.md` |
 
 Versi bahasa Indonesia: [Glosarium](glossary.id.md).

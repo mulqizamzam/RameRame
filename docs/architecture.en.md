@@ -1,4 +1,4 @@
-# Sodium Next Architecture & Development
+# RameRame Architecture & Development
 
 This document explains how the code is organized and how data flows. Read [Getting started](getting-started.en.md) and the [User guide](user-guide.en.md) first.
 
@@ -59,7 +59,7 @@ The UI uses native ES modules — **no framework, no bundler**. `ui/js/core.js` 
 | `src-tauri/src/lock.rs` | DPAPI, Hello, 11 commands, Rust brake, idle watcher |
 | `src-tauri/src/shortcuts.rs` | Shortcut list + dispatch events |
 | `src-tauri/src/util.rs` | Log, atomic write, shared debounce + 3 tests |
-| `src-tauri/tauri.conf.json` | Identity `id.sodium.desktop`, version, CSP, NSIS/MSI bundle |
+| `src-tauri/tauri.conf.json` | Identity `id.ramerame.desktop`, version, CSP, NSIS/MSI bundle |
 | `src-tauri/capabilities/default.json` | IPC only for webview `ui` |
 | `src-tauri/Cargo.toml`, `Cargo.lock` | Pinned Rust dependencies |
 | `tests/contracts.mjs` | Compares contracts with the original repo (absolute path) |
@@ -117,8 +117,8 @@ The UI uses native ES modules — **no framework, no bundler**. `ui/js/core.js` 
 | `MIN_PANE_W` | 400 |
 | `PARK_POS` | -32000 |
 | `DRAWER_W` | 380 |
-| `MIN_WINDOW_LOGICAL_W` | 1600 |
-| `MIN_MONITOR_LOGICAL_W` | 1920 |
+| `MIN_WINDOW_LOGICAL_W` | 1180 |
+| `MIN_MONITOR_LOGICAL_W` | 1280 |
 
 `compute_layout(LayoutInput) -> Vec<Placement>` decides position, size, and visibility. `layout::apply` only applies those decisions with `set_position`/`set_size`/`show`/`hide`. The split gate is re-evaluated with a 150 ms debounce on resize/move; the `split-gate` event is emitted only when the value changes.
 
@@ -129,14 +129,14 @@ UI: localStorage (23 CFG_KEYS)
    │ scheduleSave(): 250 ms debounce, rev += 1
    ▼ invoke("save_config", {data: JSON.stringify({rev,data})})
 Rust: config::save_snapshot
-   ├─ preserve sodium.lock from the old file
+   ├─ preserve ramerame.lock from the old file
    ├─ backup_existing() → config.bak.json
    └─ atomic_write() → config.json
 ```
 
-At startup, `config::load_text` uses `config.json` when it is valid JSON; otherwise it uses `config.bak.json` and logs `config-recovered-from-backup`. `apply_snapshot`/`newer_snapshot` accept only snapshots with a greater `rev` and drop keys outside the managed list. `sodium.lock` never enters a UI snapshot or an export.
+At startup, `config::load_text` uses `config.json` when it is valid JSON; otherwise it uses `config.bak.json` and logs `config-recovered-from-backup`. `apply_snapshot`/`newer_snapshot` accept only snapshots with a greater `rev` and drop keys outside the managed list. `ramerame.lock` never enters a UI snapshot or an export.
 
-`store.js` keeps `sodium.cfgRev` in localStorage as a local revision marker; that key is **not** one of the 23 copied into `config.json`.
+`store.js` keeps `ramerame.cfgRev` in localStorage as a local revision marker; that key is **not** one of the 23 copied into `config.json`.
 
 ## 7. Notification flow
 

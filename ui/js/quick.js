@@ -8,7 +8,7 @@ import { enterSplit, exitSplit } from "./split.js";
 import { lockApp } from "./lock.js";
 import { checkUpdate } from "./updater.js";
 import { exportConfig, importConfig } from "./settings.js";
-import { iconVisual } from "./ui.js";
+import { emptyState, iconVisual } from "./ui.js";
 import { uniqueGroups } from "./ui.js";
 
 let selected = 0;
@@ -31,7 +31,7 @@ export function commands() {
     const { openSettings } = await import("./settings.js");
     openSettings();
   });
-  if (S.lockConfigured) push("lock", "Kunci Sodium", "lock kunci", async () => { closePanels(); lockApp(); });
+  if (S.lockConfigured) push("lock", "Kunci RameRame", "lock kunci", async () => { closePanels(); lockApp(); });
   push("mute", S.muteOn ? "Matikan Mode Senyap" : "Nyalakan Mode Senyap", "mute senyap quiet", async () => {
     closePanels();
     if (S.muteOn) setManual(0); else setManual(60);
@@ -88,6 +88,10 @@ export function renderQuick() {
     div.appendChild(caption);
     div.addEventListener("click", () => activate(entry));
     list.appendChild(div);
+  }
+  if (!rows.length) {
+    list.appendChild(emptyState(">", commandMode ? "Perintah tidak ditemukan" : "Layanan tidak ditemukan",
+      commandMode ? "Ketik > lalu kata kunci seperti pengaturan, kunci, atau impor." : "Coba kata kunci lain, atau tambahkan layanan baru."));
   }
   selected = Math.min(selected, Math.max(0, rows.length - 1));
   paintSelection();

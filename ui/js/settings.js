@@ -5,7 +5,7 @@ import { renderServices, openEditor, togglePin, toggleDisabled, startGroup, swit
 import { paintLockSettings } from "./lock.js";
 import { applyMute } from "./mute.js";
 import { hash, pushAdblockToRust } from "./updater.js";
-import { toast, uniqueGroups } from "./ui.js";
+import { emptyState, toast, uniqueGroups } from "./ui.js";
 
 let section = "layanan";
 
@@ -28,7 +28,7 @@ export function paintSettings() {
   el("adblockOn").checked = S.adblockEnabled;
   el("adblockInfo").textContent = "Versi: " + (S.adblockInfo.version || "bawaan") +
     (S.adblockInfo.source ? " · " + S.adblockInfo.source : "");
-  el("lockAuto").value = String(read("sodium.lockAuto", "15"));
+  el("lockAuto").value = String(read("ramerame.lockAuto", "15"));
   el("muteSchedOn").checked = !!S.muteCfg.schedOn;
   el("muteSchedStart").value = S.muteCfg.schedStart || "22:00";
   el("muteSchedEnd").value = S.muteCfg.schedEnd || "07:00";
@@ -82,6 +82,9 @@ export function paintManage() {
     row.append(edit, pin, off, del);
     list.appendChild(row);
   }
+  if (!list.children.length) {
+    list.appendChild(emptyState("+", "Belum ada layanan", "Tambahkan layanan dari katalog lewat tombol + di sidebar."));
+  }
   el("groupList").innerHTML = "";
   for (const name of uniqueGroups(S.services)) {
     const option = document.createElement("option");
@@ -111,10 +114,10 @@ export async function importConfig() {
     validateImport(snap);
   } catch { toast("File konfigurasi tidak valid."); return; }
   askConfirm("Impor konfigurasi", "Seluruh pengaturan lokal akan diganti. Profil sesi tetap disimpan.", async () => {
-    const script = snap.data["sodium.ytAdblockScript"];
+    const script = snap.data["ramerame.ytAdblockScript"];
     if (script && !adblockTrusted(await hash(script))) {
-      delete snap.data["sodium.ytAdblockScript"];
-      write("sodium.ytAdblockScript", "");
+      delete snap.data["ramerame.ytAdblockScript"];
+      write("ramerame.ytAdblockScript", "");
     }
     // Recovery snapshot stays outside CFG_KEYS so exports cannot carry it.
     const backup = {};
@@ -122,7 +125,7 @@ export async function importConfig() {
       const value = localStorage.getItem(key);
       if (value !== null) backup[key] = value;
     }
-    write("sodium.preImportBackup", JSON.stringify({ rev: S.cfgRev, data: backup, at: Date.now() }));
+    write("ramerame.preImportBackup", JSON.stringify({ rev: S.cfgRev, data: backup, at: Date.now() }));
     const oldPinned = new Set(S.pinned);
     const oldIds = new Map(S.services.map((s) => [s.id, s.url]));
     S.applying = true;
@@ -131,7 +134,7 @@ export async function importConfig() {
       else localStorage.removeItem(key);
     }
     S.cfgRev = typeof snap.rev === "number" ? snap.rev : S.cfgRev + 1;
-    write("sodium.cfgRev", String(S.cfgRev));
+    write("ramerame.cfgRev", String(S.cfgRev));
     S.applying = false;
     hydrate();
     await invoke("set_max_alive", { max: S.maxAlive }).catch(() => {});
@@ -166,7 +169,7 @@ export function wireSettings() {
   }
   el("showNames").addEventListener("change", () => {
     S.showNames = el("showNames").checked;
-    write("sodium.showNames", S.showNames ? "1" : "0");
+    write("ramerame.showNames", S.showNames ? "1" : "0");
     scheduleSave();
     renderServices();
   });
@@ -174,7 +177,7 @@ export function wireSettings() {
     S.iconSize = Number(el("iconSize").value) || 48;
     document.documentElement.style.setProperty("--svc", S.iconSize + "px");
     document.documentElement.style.setProperty("--svc-sm", Math.round(S.iconSize * 28 / 48) + "px");
-    write("sodium.iconSize", String(S.iconSize));
+    write("ramerame.iconSize", String(S.iconSize));
     scheduleSave();
   });
   const commitMute = () => { saveMute(); applyMute(); };

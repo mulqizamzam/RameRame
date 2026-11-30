@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const newRoot = process.env.SODIUM_NEW_ROOT || fileURLToPath(new URL("..", import.meta.url));
-const oldRoot = process.env.SODIUM_OLD_ROOT || (existsSync("/home/administrator/workspace/Sodium/") ? "/home/administrator/workspace/Sodium/" : "");
+const newRoot = process.env.RAMERAME_NEW_ROOT || fileURLToPath(new URL("..", import.meta.url));
+const oldRoot = process.env.RAMERAME_OLD_ROOT || (existsSync("/home/administrator/workspace/Sodium/") ? "/home/administrator/workspace/Sodium/" : "");
 if (!oldRoot) {
-  console.error("SODIUM_OLD_ROOT: original repo path required (set SODIUM_OLD_ROOT=/path/to/Sodium/ with trailing slash)");
+  console.error("RAMERAME_OLD_ROOT: original repo path required (set RAMERAME_OLD_ROOT=/path/to/Sodium/ with trailing slash)");
   process.exit(2);
 }
 const readOld = (p) => readFileSync(oldRoot + p, "utf8");
@@ -26,7 +26,8 @@ function keys(text) {
   const start = text.search(/(?:export\s+)?const CFG_KEYS\s*=\s*\[/);
   assert.ok(start >= 0, "CFG_KEYS missing");
   const block = text.slice(start, text.indexOf("];", start));
-  return [...block.matchAll(/"(sodium\.[A-Za-z]+)"/g)].map((m) => m[1]);
+  // Prefix may be legacy "sodium." or "ramerame."; compare the key names.
+  return [...block.matchAll(/"\w+\.([A-Za-z]+)"/g)].map((m) => m[1]);
 }
 
 const oldCommands = commands(readOld("src-tauri/src/lib.rs"));

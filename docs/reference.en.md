@@ -1,4 +1,4 @@
-# Sodium Next Technical Reference
+# RameRame Technical Reference
 
 Complete public contract: 53 Tauri commands, 16 events, 23 config keys, bridge protocol, data files, and constants. All counts are verified by `npm test`.
 
@@ -125,31 +125,31 @@ Events are emitted by Rust to webview `ui`, or inside the UI via `listen()`.
 
 | Key | Contents | Default |
 |---|---|---|
-| `sodium.services` | JSON array of services (`id,name,url,color,...`) | WhatsApp |
-| `sodium.pinned` | JSON array of pinned ids | `[]` |
-| `sodium.disabled` | JSON array of disabled ids | `[]` |
-| `sodium.groups` | JSON array of group names | `[]` |
-| `sodium.showNames` | `"1"` show names in sidebar | `"0"` |
-| `sodium.lastActive` | Last active service id | — |
-| `sodium.onboarded` | `"1"` after onboarding | — |
-| `sodium.zoom` | Zoom when no active service | `1` |
-| `sodium.zoomByService` | JSON object `id → scale` | `{}` |
-| `sodium.maxAlive` | Live WebView count; `0` = unlimited | `1` |
-| `sodium.downloads` | JSON download history (UI cap 50) | `[]` |
-| `sodium.dlSeenAt` | Epoch ms of last downloads drawer open | `Date.now()` |
-| `sodium.lastUpdateCheck` | Date string of last update check | — |
-| `sodium.iconSize` | `40` / `48` / `56` | `48` |
-| `sodium.ytAdblock` | `"1"` on, `"0"` off | `"1"` |
-| `sodium.ytAdblockInfo` | JSON `{version,source,sha256,lastCheck}` | `{}` |
-| `sodium.ytAdblockScript` | Adblock script text (hash-validated) | `""` |
-| `sodium.splitRatio` | Pane ratio (`0.05..0.95`) | `0.5` |
-| `sodium.splitCompanion` | Companion service id | `""` |
-| `sodium.splitOn` | `"1"` split active | `"0"` |
-| `sodium.notifSeenAt` | Epoch ms of last inbox read | `0` |
-| `sodium.mute` | JSON quiet-mode config | see below |
-| `sodium.lockAuto` | Auto-lock minutes; `0` = off | `15` |
+| `ramerame.services` | JSON array of services (`id,name,url,color,...`) | WhatsApp |
+| `ramerame.pinned` | JSON array of pinned ids | `[]` |
+| `ramerame.disabled` | JSON array of disabled ids | `[]` |
+| `ramerame.groups` | JSON array of group names | `[]` |
+| `ramerame.showNames` | `"1"` show names in sidebar | `"0"` |
+| `ramerame.lastActive` | Last active service id | — |
+| `ramerame.onboarded` | `"1"` after onboarding | — |
+| `ramerame.zoom` | Zoom when no active service | `1` |
+| `ramerame.zoomByService` | JSON object `id → scale` | `{}` |
+| `ramerame.maxAlive` | Live WebView count; `0` = unlimited | `1` |
+| `ramerame.downloads` | JSON download history (UI cap 50) | `[]` |
+| `ramerame.dlSeenAt` | Epoch ms of last downloads drawer open | `Date.now()` |
+| `ramerame.lastUpdateCheck` | Date string of last update check | — |
+| `ramerame.iconSize` | `40` / `48` / `56` | `48` |
+| `ramerame.ytAdblock` | `"1"` on, `"0"` off | `"1"` |
+| `ramerame.ytAdblockInfo` | JSON `{version,source,sha256,lastCheck}` | `{}` |
+| `ramerame.ytAdblockScript` | Adblock script text (hash-validated) | `""` |
+| `ramerame.splitRatio` | Pane ratio (`0.05..0.95`) | `0.5` |
+| `ramerame.splitCompanion` | Companion service id | `""` |
+| `ramerame.splitOn` | `"1"` split active | `"0"` |
+| `ramerame.notifSeenAt` | Epoch ms of last inbox read | `0` |
+| `ramerame.mute` | JSON quiet-mode config | see below |
+| `ramerame.lockAuto` | Auto-lock minutes; `0` = off | `15` |
 
-`MUTE_DEFAULTS` for `sodium.mute`:
+`MUTE_DEFAULTS` for `ramerame.mute`:
 
 ```json
 {
@@ -171,14 +171,14 @@ Example file (simplified):
 {
   "rev": 3,
   "data": {
-    "sodium.services": "[{\"id\":\"whatsapp\",\"name\":\"WhatsApp\",\"url\":\"https://web.whatsapp.com/\"}]",
-    "sodium.maxAlive": "1"
+    "ramerame.services": "[{\"id\":\"whatsapp\",\"name\":\"WhatsApp\",\"url\":\"https://web.whatsapp.com/\"}]",
+    "ramerame.maxAlive": "1"
   },
-  "sodium.lock": { "v": 1, "pin": "<base64 DPAPI blob>", "hello": null, "hello_on": false }
+  "ramerame.lock": { "v": 1, "pin": "<base64 DPAPI blob>", "hello": null, "hello_on": false }
 }
 ```
 
-`sodium.lock` is top-level (not inside `data`) and never enters an export or UI snapshot. `sodium.cfgRev` exists only in localStorage as a local revision marker; it is not one of the 23 keys.
+`ramerame.lock` is top-level (not inside `data`) and never enters an export or UI snapshot. `ramerame.cfgRev` exists only in localStorage as a local revision marker; it is not one of the 23 keys.
 
 ## 4. Bridge protocol
 
@@ -198,14 +198,14 @@ Example file (simplified):
 
 ## 5. Data files
 
-All under `%APPDATA%\id.sodium.desktop\`:
+All under `%APPDATA%\id.ramerame.desktop\`:
 
 | Path | Purpose |
 |---|---|
-| `config.json` | `{rev,data}` snapshot + `sodium.lock` key |
+| `config.json` | `{rev,data}` snapshot + `ramerame.lock` key |
 | `config.bak.json` | Last valid backup before each save |
 | `notifications.json` | Notification history (max 200) |
-| `sodium.log`, `sodium.log.1` | Log `<epoch_ms> <LEVEL> <event>`; 512 KB rotation |
+| `ramerame.log`, `ramerame.log.1` | Log `<epoch_ms> <LEVEL> <event>`; 512 KB rotation |
 | `window-state.json` | Width, height, x, y (clamped 900–10000 / 600–10000) |
 | `profiles/<service-id>/` | WebView2 profile per service |
 | `profiles/link-popup/` | Link popup profile |
@@ -225,8 +225,8 @@ Common log events: `startup`, `health-config-ok|health-config-empty`, `health-no
 | `DRAWER_W` | 380 | Maximum drawer width |
 | `MAX_NOTICES` | 200 | Notice history cap |
 | `DEDUPE_WINDOW_MS` | 5000 | Identical-notice dedupe window |
-| `MIN_WINDOW_LOGICAL_W` | 1600 | Split window gate |
-| `MIN_MONITOR_LOGICAL_W` | 1920 | Split monitor gate |
+| `MIN_WINDOW_LOGICAL_W` | 1180 | Split window gate |
+| `MIN_MONITOR_LOGICAL_W` | 1280 | Split monitor gate |
 | `PIN_FAILURE_LIMIT` | 5 | PIN failures before brake |
 | `PIN_COOLDOWN_MS` | 30000 | PIN brake duration |
 | `MAX_LOG_BYTES` | 524288 | Log rotation threshold |
@@ -243,7 +243,7 @@ Common log events: `startup`, `health-config-ok|health-config-empty`, `health-no
 | Color | `#RGB` / `#RRGGBB` / 3–8 hex digits; otherwise fallback |
 | PIN | 4–6 digits |
 | Import | max 16 MB, 200 services, 80-char name/group, 2048-char URL |
-| Export | 23 keys only; no `sodium.lock` / `sodium.preImportBackup` |
+| Export | 23 keys only; no `ramerame.lock` / `ramerame.preImportBackup` |
 | CSP | `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-src 'none'`; GitHub in `connect-src` |
 
 Versi bahasa Indonesia: [Referensi teknis](reference.id.md).

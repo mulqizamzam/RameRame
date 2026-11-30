@@ -63,34 +63,34 @@ const DEFAULT_SERVICES = [{ id: "whatsapp", name: "WhatsApp", url: "https://web.
 let saveTimer = null;
 
 export function hydrate() {
-  S.services = readJson("sodium.services", structuredClone(DEFAULT_SERVICES));
-  S.pinned = new Set(readJson("sodium.pinned", []));
-  S.disabled = new Set(readJson("sodium.disabled", []));
-  S.groups = readJson("sodium.groups", []);
-  S.cfgRev = Number(read("sodium.cfgRev", "0")) || 0;
-  S.muteCfg = loadMute(read("sodium.mute", "{}"));
-  S.maxAlive = Number(read("sodium.maxAlive", "1")) || 1;
-  S.iconSize = Number(read("sodium.iconSize", "48")) || 48;
-  S.showNames = read("sodium.showNames", "0") === "1";
-  S.splitRatio = Number(read("sodium.splitRatio", "0.5")) || 0.5;
-  S.splitOn = read("sodium.splitOn", "0") === "1";
-  S.companionId = read("sodium.splitCompanion", "");
-  S.zoomByService = readJson("sodium.zoomByService", {});
-  S.downloads = readJson("sodium.downloads", []);
-  S.dlSeenAt = Number(read("sodium.dlSeenAt", "")) || Date.now();
-  S.inboxSeenAt = Number(read("sodium.notifSeenAt", "0")) || 0;
-  S.adblockEnabled = read("sodium.ytAdblock", "1") !== "0";
-  S.adblockInfo = readJson("sodium.ytAdblockInfo", {});
+  S.services = readJson("ramerame.services", structuredClone(DEFAULT_SERVICES));
+  S.pinned = new Set(readJson("ramerame.pinned", []));
+  S.disabled = new Set(readJson("ramerame.disabled", []));
+  S.groups = readJson("ramerame.groups", []);
+  S.cfgRev = Number(read("ramerame.cfgRev", "0")) || 0;
+  S.muteCfg = loadMute(read("ramerame.mute", "{}"));
+  S.maxAlive = Number(read("ramerame.maxAlive", "1")) || 1;
+  S.iconSize = Number(read("ramerame.iconSize", "48")) || 48;
+  S.showNames = read("ramerame.showNames", "0") === "1";
+  S.splitRatio = Number(read("ramerame.splitRatio", "0.5")) || 0.5;
+  S.splitOn = read("ramerame.splitOn", "0") === "1";
+  S.companionId = read("ramerame.splitCompanion", "");
+  S.zoomByService = readJson("ramerame.zoomByService", {});
+  S.downloads = readJson("ramerame.downloads", []);
+  S.dlSeenAt = Number(read("ramerame.dlSeenAt", "")) || Date.now();
+  S.inboxSeenAt = Number(read("ramerame.notifSeenAt", "0")) || 0;
+  S.adblockEnabled = read("ramerame.ytAdblock", "1") !== "0";
+  S.adblockInfo = readJson("ramerame.ytAdblockInfo", {});
 }
 
-export function markOnboarded() { write("sodium.onboarded", "1"); }
+export function markOnboarded() { write("ramerame.onboarded", "1"); }
 
 export function scheduleSave() {
   if (S.applying) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     S.cfgRev += 1;
-    write("sodium.cfgRev", String(S.cfgRev));
+    write("ramerame.cfgRev", String(S.cfgRev));
     const data = {};
     for (const key of CFG_KEYS) {
       const value = localStorage.getItem(key);
@@ -115,24 +115,24 @@ export async function applyDiskConfig() {
       else localStorage.removeItem(key);
     }
     S.cfgRev = snap.rev;
-    write("sodium.cfgRev", String(snap.rev));
+    write("ramerame.cfgRev", String(snap.rev));
     S.applying = false;
     hydrate();
   } catch { S.applying = false; }
 }
 
-export function saveServices() { write("sodium.services", JSON.stringify(S.services)); scheduleSave(); }
-export function savePinned() { write("sodium.pinned", JSON.stringify([...S.pinned])); scheduleSave(); }
-export function saveDisabled() { write("sodium.disabled", JSON.stringify([...S.disabled])); scheduleSave(); }
-export function saveGroups() { write("sodium.groups", JSON.stringify(S.groups)); scheduleSave(); }
-export function saveDownloads() { write("sodium.downloads", JSON.stringify(S.downloads.slice(0, 50))); scheduleSave(); }
-export function saveMute() { write("sodium.mute", JSON.stringify(S.muteCfg)); scheduleSave(); }
+export function saveServices() { write("ramerame.services", JSON.stringify(S.services)); scheduleSave(); }
+export function savePinned() { write("ramerame.pinned", JSON.stringify([...S.pinned])); scheduleSave(); }
+export function saveDisabled() { write("ramerame.disabled", JSON.stringify([...S.disabled])); scheduleSave(); }
+export function saveGroups() { write("ramerame.groups", JSON.stringify(S.groups)); scheduleSave(); }
+export function saveDownloads() { write("ramerame.downloads", JSON.stringify(S.downloads.slice(0, 50))); scheduleSave(); }
+export function saveMute() { write("ramerame.mute", JSON.stringify(S.muteCfg)); scheduleSave(); }
 export const saveSplitPrefs = () => saveSplit();
 
 export function saveSplit() {
-  write("sodium.splitRatio", String(S.splitRatio));
-  write("sodium.splitOn", S.splitOn ? "1" : "0");
-  write("sodium.splitCompanion", S.companionId || "");
+  write("ramerame.splitRatio", String(S.splitRatio));
+  write("ramerame.splitOn", S.splitOn ? "1" : "0");
+  write("ramerame.splitCompanion", S.companionId || "");
   scheduleSave();
 }
 

@@ -1,4 +1,4 @@
-# Glosarium Sodium Next
+# Glosarium RameRame
 
 Istilah yang sering muncul di kode dan dokumentasi, dijelaskan untuk pemula.
 
@@ -18,7 +18,7 @@ Istilah yang sering muncul di kode dan dokumentasi, dijelaskan untuk pemula.
 | **CFG_KEYS** | Daftar 23 kunci konfigurasi yang dikelola aplikasi | `ui/js/core.js`, `config.rs` |
 | **localStorage** | Penyimpanan sementara di browser/webview; working copy sebelum ditulis ke disk | `ui/js/store.js` |
 | **hydrate** | Mengisi state UI dari localStorage saat aplikasi mulai | `store.js::hydrate()` |
-| **profil** | Folder `profiles/<id>/` berisi cookie/login/cache per layanan | `%APPDATA%\id.sodium.desktop\` |
+| **profil** | Folder `profiles/<id>/` berisi cookie/login/cache per layanan | `%APPDATA%\id.ramerame.desktop\` |
 | **LRU** | *Least Recently Used* — aturan membuang WebView yang paling lama tak dipakai | `core::eviction_victim` |
 | **MRU** | *Most Recently Used* — daftar WebView diurutkan dari yang terakhir dipakai | `state::Services.alive_mru` |
 | **diparkir** | WebView tidak aktif ditempatkan di koordinat `-32000`, tetap hidup | `PARK_POS` |
@@ -26,7 +26,7 @@ Istilah yang sering muncul di kode dan dokumentasi, dijelaskan untuk pemula.
 | **pin** | Menandai layanan agar dikecualikan dari LRU dan dijalankan saat startup | `set_pinned` |
 | **split view** | Dua panel layanan berdampingan | `ui/js/split.js` |
 | **companion** | Layanan di panel kanan saat split view | `split_set_companion` |
-| **gate** | Syarat yang harus terpenuhi: jendela ≥1600 dan monitor ≥1920 px logis | `core::compute_split_gate` |
+| **gate** | Syarat yang harus terpenuhi: jendela ≥1180 dan monitor ≥1280 px logis | `core::compute_split_gate` |
 | **drawer** | Panel samping untuk inbox notifikasi atau daftar unduhan | `ui/js/panels.js` |
 | **scrim** | Lapisan gelap di belakang panel dialog | `ui/index.html` |
 | **CSP** | *Content Security Policy* — aturan yang membatasi sumber script/koneksi | `tauri.conf.json` |
@@ -44,7 +44,7 @@ Istilah yang sering muncul di kode dan dokumentasi, dijelaskan untuk pemula.
 | **brand / glyph** | Sumber ikon: jalur ikon merek atau SVG sederhana | `ui/icons.js` |
 | **zoom** | Skala tampilan halaman layanan, per layanan | `set_service_zoom` |
 | **Mode Senyap** | Penekanan notifikasi global, manual atau terjadwal | `ui/js/mute.js` |
-| **onboarded** | Penanda bahwa pengguna sudah memilih layanan pertama | `sodium.onboarded` |
+| **onboarded** | Penanda bahwa pengguna sudah memilih layanan pertama | `ramerame.onboarded` |
 | **Clean-room** | Implementasi ulang dari perilaku yang diamati, bukan salinan kode asli | `README.md` |
 
 English version: [Glossary](glossary.en.md).

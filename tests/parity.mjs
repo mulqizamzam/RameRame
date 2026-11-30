@@ -27,20 +27,20 @@ assert.equal(computeMute(loadMute({ schedOn: true, schedStart: "22:00", schedEnd
 assert.equal(computeMute(loadMute({ manualUntil: day.getTime() + 1000 }), day).on, true);
 
 const snapshot = { rev: 2, data: {
-  "sodium.services": JSON.stringify([{ id: "wa-2", name: "WA", url: "https://web.whatsapp.com/", color: "javascript:alert(1)" }]),
-  "sodium.ytAdblockScript": "alert(1)"
+  "ramerame.services": JSON.stringify([{ id: "wa-2", name: "WA", url: "https://web.whatsapp.com/", color: "javascript:alert(1)" }]),
+  "ramerame.ytAdblockScript": "alert(1)"
 } };
 const services = validateImport(snapshot);
 assert.equal(services[0].id, "wa-2");
 assert.equal(services[0].color, "#262a33", "malformed colour must be coerced");
-assert.throws(() => validateImport({ data: { "sodium.services": JSON.stringify([{ id: "../x", name: "x", url: "https://x.test" }]) } }));
-assert.throws(() => validateImport({ data: { "sodium.services": JSON.stringify([{ id: "x", name: "x", url: "file:///etc/passwd" }]) } }));
-const many = { data: { "sodium.services": JSON.stringify(
+assert.throws(() => validateImport({ data: { "ramerame.services": JSON.stringify([{ id: "../x", name: "x", url: "https://x.test" }]) } }));
+assert.throws(() => validateImport({ data: { "ramerame.services": JSON.stringify([{ id: "x", name: "x", url: "file:///etc/passwd" }]) } }));
+const many = { data: { "ramerame.services": JSON.stringify(
   Array.from({ length: 201 }, (_, i) => ({ id: "s" + i, name: "S", url: "https://x.test/" }))) } };
 assert.throws(() => validateImport(many), "oversized imports must be refused");
-assert.throws(() => validateImport({ data: { "sodium.services": JSON.stringify(
+assert.throws(() => validateImport({ data: { "ramerame.services": JSON.stringify(
   [{ id: "x", name: "n".repeat(81), url: "https://x.test/" }]) } }), "oversized names must be refused");
-assert.throws(() => validateImport({ data: { "sodium.services": JSON.stringify(
+assert.throws(() => validateImport({ data: { "ramerame.services": JSON.stringify(
   [{ id: "x", name: "X", url: "https://x.test/" + "a".repeat(2100) }]) } }), "oversized urls must be refused");
 assert.equal(normalizePin("a1b2c3x4"), "1234");
 assert.equal(normalizePin("1234567"), "123456");
@@ -105,7 +105,7 @@ assert.match(dlSrc, /\/dtk/, "download drawer must show speed");
 assert.match(dlSrc, /toLocaleDateString/, "download history must be grouped by day");
 assert.ok(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8").includes("inboxMarkRead"));
 const settingsSrc = readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8");
-assert.match(settingsSrc, /sodium\.preImportBackup/, "import must keep a recovery snapshot");
+assert.match(settingsSrc, /ramerame\.preImportBackup/, "import must keep a recovery snapshot");
 assert.match(settingsSrc, /pinned: false/, "import must unpin removed services in Rust");
 assert.match(settingsSrc, /split_set_companion/, "import must clear a stale companion");
 assert.ok(settingsSrc.indexOf("const oldIds") < settingsSrc.indexOf("hydrate();"), "old service map must be captured before apply");

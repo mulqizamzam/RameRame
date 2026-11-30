@@ -1,7 +1,7 @@
 import { closeCommand, hostOf, sameGroupName, validUrl } from "./core.js";
 import { el, invoke, markOnboarded, nextId, read, S, saveDisabled, saveGroups, savePinned, saveServices, saveSplitPrefs, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
-import { iconVisual, tile, toast, uniqueGroups } from "./ui.js";
+import { emptyState, iconVisual, tile, toast, uniqueGroups } from "./ui.js";
 
 export function groupOf(service) { return String((service && service.group) || "").trim(); }
 
@@ -49,17 +49,22 @@ export function renderServices() {
     nav.appendChild(button);
   }
   document.body.classList.toggle("showNames", S.showNames);
-  el("activeName").textContent = S.services.find((s) => s.id === S.activeId)?.name || "Sodium";
+  el("activeName").textContent = S.activeId ? (S.services.find((s) => s.id === S.activeId)?.name || "") : "";
+}
+
+function paintBadge(button, count, holder) {
+  let badge = button.querySelector(".badge");
+  if (!count) { if (badge) badge.remove(); return; }
+  if (!badge) { badge = document.createElement("span"); badge.className = "badge"; holder.appendChild(badge); }
+  badge.textContent = count > 99 ? "99+" : String(count);
 }
 
 export function updateBadge(id) {
-  const button = el("services").querySelector('.svc[data-svc="' + CSS.escape(id) + '"]');
-  if (!button) return;
-  let badge = button.querySelector(".badge");
   const count = S.muteOn ? 0 : (S.unread.get(id) || 0);
-  if (!count) { if (badge) badge.remove(); return; }
-  if (!badge) { badge = document.createElement("span"); badge.className = "badge"; button.appendChild(badge); }
-  badge.textContent = count > 99 ? "99+" : String(count);
+  const button = el("services").querySelector('.svc[data-svc="' + CSS.escape(id) + '"]');
+  if (button) paintBadge(button, count, button);
+  const row = el("svcList").querySelector('.svcRow[data-svc="' + CSS.escape(id) + '"]');
+  if (row) paintBadge(row, count, row.querySelector(".end"));
 }
 
 export async function switchTo(service) {
@@ -72,16 +77,19 @@ export async function switchTo(service) {
     saveSplitPrefs();
   }
   S.activeId = service.id;
-  write("sodium.lastActive", service.id);
+  write("ramerame.lastActive", service.id);
   S.unread.set(service.id, 0);
   renderServices();
   el("welcome").hidden = true;
+  el("topSpinner").hidden = false;
   try {
     await invoke("set_service_zoom", { id: service.id, scale: S.zoomByService[service.id] || 1 });
     await invoke("switch_service", { id: service.id, url: service.url });
   } catch (error) {
     el("welcome").hidden = false;
     el("welcomeText").textContent = "Gagal membuka " + service.name + ": " + error;
+  } finally {
+    el("topSpinner").hidden = true;
   }
   updateBadge(service.id);
   if (!service.permAsked) openPermDialog(service);
@@ -98,10 +106,13 @@ export function renderPicker(filter = "") {
       if (service) await switchTo(service);
     }));
   }
+  if (!grid.children.length) {
+    grid.appendChild(emptyState("?", "Layanan tidak ditemukan", "Coba kata kunci lain, atau tambahkan URL sendiri di bawah."));
+  }
 }
 
 function CATALOG_ITEMS() {
-  return window.__SODIUM_CATALOG__ || [];
+  return window.__RAMERAME_CATALOG__ || [];
 }
 
 export function addFromCatalog(catalog) {
@@ -179,6 +190,78 @@ export function saveEditor() {
   editing = null;
   renderServices();
   closePanels();
+}
+
+function serviceSubtitle(service) {
+  const parts = [];
+  const group = groupOf(service);
+  if (group) parts.push(group);
+  else if (hostOf(service.url)) parts.push(hostOf(service.url));
+  if (S.disabled.has(service.id)) parts.push("nonaktif");
+  return parts.join(" · ");
+}
+
+export function renderServiceList(filter = "") {
+  const list = el("svcList");
+  if (!list) return;
+  list.innerHTML = "";
+  const query = String(filter || "").trim().toLowerCase();
+  const items = S.services.filter((service) => !query
+    || service.name.toLowerCase().includes(query)
+    || String(service.url).toLowerCase().includes(query)
+    || groupOf(service).toLowerCase().includes(query));
+  let lastGroup = null;
+  for (const service of items) {
+    const group = groupOf(service);
+    if (group && !sameGroupName(group, lastGroup)) {
+      const head = document.createElement("div");
+      head.className = "svcGroup";
+      head.textContent = group;
+      list.appendChild(head);
+    }
+    if (group) lastGroup = group;
+    const row = document.createElement("button");
+    row.className = "svcRow"
+      + (service.id === S.activeId ? " on" : "")
+      + (S.disabled.has(service.id) ? " off" : "");
+    row.dataset.svc = service.id;
+    const av = document.createElement("span");
+    av.className = "av";
+    av.appendChild(iconVisual(service, 22));
+    const text = document.createElement("span");
+    text.className = "txt";
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = service.name;
+    const sub = document.createElement("span");
+    sub.className = "sub";
+    sub.textContent = serviceSubtitle(service);
+    text.append(name, sub);
+    const end = document.createElement("span");
+    end.className = "end";
+    if (S.pinned.has(service.id)) {
+      const pin = document.createElement("i");
+      pin.className = "pinDot";
+      end.appendChild(pin);
+    }
+    row.append(av, text, end);
+    paintBadge(row, S.muteOn ? 0 : (S.unread.get(service.id) || 0), end);
+    row.addEventListener("click", () => { switchTo(service); });
+    row.addEventListener("contextmenu", (event) => { event.preventDefault(); openContext(service); });
+    list.appendChild(row);
+  }
+  if (!list.children.length) {
+    list.appendChild(emptyState("?", S.services.length ? "Layanan tidak ditemukan" : "Belum ada layanan",
+      S.services.length ? "Coba kata kunci lain, atau tambah layanan baru di bawah." : "Tambahkan layanan dari katalog untuk mulai."));
+  }
+}
+
+export function openServiceList() {
+  const filter = el("svcFilter");
+  if (filter) filter.value = "";
+  renderServiceList("");
+  openPanel("svcPanel");
+  if (filter) filter.focus();
 }
 
 let contextService = null;

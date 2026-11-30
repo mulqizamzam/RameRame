@@ -1,10 +1,10 @@
-// Sodium YouTube adblock. Injected only on youtube.com hosts.
+// RameRame YouTube adblock. Injected only on youtube.com hosts.
 (function () {
   "use strict";
   var host = location.hostname || "";
   if (host !== "youtube.com" && !/\.youtube\.com$/.test(host)) return;
-  if (window.__sodiumYtAdblock) return;
-  window.__sodiumYtAdblock = true;
+  if (window.__ramerameYtAdblock) return;
+  window.__ramerameYtAdblock = true;
 
   var HIDDEN = [
     "ytd-display-ad-renderer", "ytd-promoted-sparkles-web-renderer",
@@ -18,9 +18,9 @@
   var saved = null;
   function paint() {
     try {
-      if (document.getElementById("sodium-ad-style")) return;
+      if (document.getElementById("ramerame-ad-style")) return;
       var style = document.createElement("style");
-      style.id = "sodium-ad-style";
+      style.id = "ramerame-ad-style";
       style.textContent = HIDDEN;
       (document.head || document.documentElement).appendChild(style);
     } catch (_) {}

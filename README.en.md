@@ -1,6 +1,6 @@
-# Sodium Next — Beginner Documentation
+# RameRame — Beginner Documentation
 
-Sodium Next is a **clean-room modular reimplementation** of the Sodium desktop shell. The original repository is untouched; this directory is a sibling implementation built from observed behavior. Goal: keep full contract compatibility (command names, event names, config shape, bridge protocol) with code that is easier to test and maintain.
+RameRame is a **clean-room modular reimplementation** of the Sodium desktop shell. The original repository is untouched; this directory is a sibling implementation built from observed behavior. Goal: keep full contract compatibility (command names, event names, config shape, bridge protocol) with code that is easier to test and maintain.
 
 Current version: **0.16.1**. License: **MIT**.
 
@@ -17,7 +17,7 @@ Start with [Getting started](docs/getting-started.en.md), then the [User guide](
 
 ## What does it do, briefly?
 
-Sodium Next opens many web services (WhatsApp, Telegram, YouTube, Gmail, and 27 more) inside **one desktop window**, each in its own WebView with its own login profile.
+RameRame opens many web services (WhatsApp, Telegram, YouTube, Gmail, and 27 more) inside **one desktop window**, each in its own WebView with its own login profile.
 
 - One service is active in the center; others are "parked" at coordinate `-32000` (still alive, not closed) so sessions and pages keep running.
 - The number of live WebViews is controlled by **"Hidup bareng"** (live together), default `1`; `∞` means unlimited.
@@ -31,7 +31,7 @@ Sodium Next opens many web services (WhatsApp, Telegram, YouTube, Gmail, and 27 
 | 31 built-in services | Ready catalog + custom URL services (http/https) |
 | Service management | Add, edit, pin, disable, duplicate, delete, groups |
 | Multi-WebView | One active WebView, others parked; LRU evicts the least recently used |
-| Split view | Two side-by-side panes (only when window ≥ 1600 and monitor ≥ 1920 logical px) |
+| Split view | Two side-by-side panes (only when window ≥ 1180 and monitor ≥ 1280 logical px) |
 | Quiet mode | Manual (30 m/1 h/2 h/until morning) or schedule |
 | Notification inbox | Up to 200 entries, deduplicated by tag/content |
 | Downloads | Native Save As, progress, pause/resume/cancel, history |
@@ -124,7 +124,7 @@ docs/                     bilingual docs + OPERATIONS.md
 - `npm test` → passed (`TEST_EXIT:0`), including 15/15 `core` tests and 3/3 `util` tests.
 - `node --check` on all JS files → passed via `npm run lint` in CI.
 - `cargo check --release` for the Windows target → passed (Rust 1.100.1, MSVC toolchain).
-- NSIS installer built on Windows 10/11: `Sodium_0.16.1_x64-setup.exe` (2.2 MiB), installed silently; the app opens a "Sodium" window and writes `sodium.log` (`startup`, `health-config-ok/empty`).
+- NSIS installer built on Windows 10/11: `RameRame_0.16.1_x64-setup.exe` (2.2 MiB), installed silently; the app opens a "RameRame" window and writes `ramerame.log` (`startup`, `health-config-ok/empty`).
 
 ## Not verified
 
@@ -135,4 +135,4 @@ docs/                     bilingual docs + OPERATIONS.md
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Agung Indra Oktoverianto.
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Mulqizamzam.

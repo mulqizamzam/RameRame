@@ -1,4 +1,4 @@
-# Referensi Teknis Sodium Next
+# Referensi Teknis RameRame
 
 Daftar lengkap kontrak publik: 53 perintah Tauri, 16 event, 23 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
 
@@ -125,31 +125,31 @@ Bentuk `config.json`: `{ "rev": <number>, "data": { "<key>": "<string>", ... } }
 
 | Kunci | Isi | Nilai awal |
 |---|---|---|
-| `sodium.services` | Array JSON layanan (`id,name,url,color,...`) | WhatsApp |
-| `sodium.pinned` | Array JSON id yang di-pin | `[]` |
-| `sodium.disabled` | Array JSON id yang dinonaktifkan | `[]` |
-| `sodium.groups` | Array JSON nama grup | `[]` |
-| `sodium.showNames` | `"1"` tampilkan nama di sidebar | `"0"` |
-| `sodium.lastActive` | Id layanan terakhir aktif | — |
-| `sodium.onboarded` | `"1"` setelah onboarding selesai | — |
-| `sodium.zoom` | Zoom saat tidak ada layanan aktif | `1` |
-| `sodium.zoomByService` | JSON objek `id → scale` | `{}` |
-| `sodium.maxAlive` | Jumlah WebView hidup; `0` = tak terbatas | `1` |
-| `sodium.downloads` | Array JSON riwayat unduhan (UI maks 50) | `[]` |
-| `sodium.dlSeenAt` | Epoch ms terakhir drawer unduhan dibuka | `Date.now()` |
-| `sodium.lastUpdateCheck` | Tanggal cek update terakhir | — |
-| `sodium.iconSize` | `40` / `48` / `56` | `48` |
-| `sodium.ytAdblock` | `"1"` aktif, `"0"` nonaktif | `"1"` |
-| `sodium.ytAdblockInfo` | JSON info `{version,source,sha256,lastCheck}` | `{}` |
-| `sodium.ytAdblockScript` | Teks skrip adblock (divalidasi hash) | `""` |
-| `sodium.splitRatio` | Rasio panel (`0.05..0.95`) | `0.5` |
-| `sodium.splitCompanion` | Id layanan panel kanan | `""` |
-| `sodium.splitOn` | `"1"` split aktif | `"0"` |
-| `sodium.notifSeenAt` | Epoch ms terakhir inbox dibaca | `0` |
-| `sodium.mute` | JSON konfigurasi Mode Senyap | lihat bawah |
-| `sodium.lockAuto` | Menit auto-lock; `0` = mati | `15` |
+| `ramerame.services` | Array JSON layanan (`id,name,url,color,...`) | WhatsApp |
+| `ramerame.pinned` | Array JSON id yang di-pin | `[]` |
+| `ramerame.disabled` | Array JSON id yang dinonaktifkan | `[]` |
+| `ramerame.groups` | Array JSON nama grup | `[]` |
+| `ramerame.showNames` | `"1"` tampilkan nama di sidebar | `"0"` |
+| `ramerame.lastActive` | Id layanan terakhir aktif | — |
+| `ramerame.onboarded` | `"1"` setelah onboarding selesai | — |
+| `ramerame.zoom` | Zoom saat tidak ada layanan aktif | `1` |
+| `ramerame.zoomByService` | JSON objek `id → scale` | `{}` |
+| `ramerame.maxAlive` | Jumlah WebView hidup; `0` = tak terbatas | `1` |
+| `ramerame.downloads` | Array JSON riwayat unduhan (UI maks 50) | `[]` |
+| `ramerame.dlSeenAt` | Epoch ms terakhir drawer unduhan dibuka | `Date.now()` |
+| `ramerame.lastUpdateCheck` | Tanggal cek update terakhir | — |
+| `ramerame.iconSize` | `40` / `48` / `56` | `48` |
+| `ramerame.ytAdblock` | `"1"` aktif, `"0"` nonaktif | `"1"` |
+| `ramerame.ytAdblockInfo` | JSON info `{version,source,sha256,lastCheck}` | `{}` |
+| `ramerame.ytAdblockScript` | Teks skrip adblock (divalidasi hash) | `""` |
+| `ramerame.splitRatio` | Rasio panel (`0.05..0.95`) | `0.5` |
+| `ramerame.splitCompanion` | Id layanan panel kanan | `""` |
+| `ramerame.splitOn` | `"1"` split aktif | `"0"` |
+| `ramerame.notifSeenAt` | Epoch ms terakhir inbox dibaca | `0` |
+| `ramerame.mute` | JSON konfigurasi Mode Senyap | lihat bawah |
+| `ramerame.lockAuto` | Menit auto-lock; `0` = mati | `15` |
 
-Nilai awal `sodium.mute` (`MUTE_DEFAULTS`):
+Nilai awal `ramerame.mute` (`MUTE_DEFAULTS`):
 
 ```json
 {
@@ -171,14 +171,14 @@ Contoh bentuk file (disederhanakan):
 {
   "rev": 3,
   "data": {
-    "sodium.services": "[{\"id\":\"whatsapp\",\"name\":\"WhatsApp\",\"url\":\"https://web.whatsapp.com/\"}]",
-    "sodium.maxAlive": "1"
+    "ramerame.services": "[{\"id\":\"whatsapp\",\"name\":\"WhatsApp\",\"url\":\"https://web.whatsapp.com/\"}]",
+    "ramerame.maxAlive": "1"
   },
-  "sodium.lock": { "v": 1, "pin": "<base64 DPAPI blob>", "hello": null, "hello_on": false }
+  "ramerame.lock": { "v": 1, "pin": "<base64 DPAPI blob>", "hello": null, "hello_on": false }
 }
 ```
 
-`sodium.lock` ada di tingkat atas (bukan di dalam `data`) dan tidak pernah masuk ekspor maupun snapshot UI. `sodium.cfgRev` hanya ada di localStorage sebagai penanda revisi lokal; bukan salah satu dari 23 kunci.
+`ramerame.lock` ada di tingkat atas (bukan di dalam `data`) dan tidak pernah masuk ekspor maupun snapshot UI. `ramerame.cfgRev` hanya ada di localStorage sebagai penanda revisi lokal; bukan salah satu dari 23 kunci.
 
 ## 4. Protokol bridge
 
@@ -198,14 +198,14 @@ Field `notif`: `title` (≤300), `body` (≤1000), `tag` (≤200). Rust menolak 
 
 ## 5. Berkas data
 
-Semua di `%APPDATA%\id.sodium.desktop\`:
+Semua di `%APPDATA%\id.ramerame.desktop\`:
 
 | Path | Fungsi |
 |---|---|
-| `config.json` | Snapshot `{rev,data}` + kunci `sodium.lock` |
+| `config.json` | Snapshot `{rev,data}` + kunci `ramerame.lock` |
 | `config.bak.json` | Backup valid terakhir sebelum setiap simpan |
 | `notifications.json` | Riwayat notifikasi (maks 200) |
-| `sodium.log`, `sodium.log.1` | Log `<epoch_ms> <LEVEL> <event>`; rotasi 512 KB |
+| `ramerame.log`, `ramerame.log.1` | Log `<epoch_ms> <LEVEL> <event>`; rotasi 512 KB |
 | `window-state.json` | Lebar, tinggi, x, y (dibatasi 900–10000 / 600–10000) |
 | `profiles/<service-id>/` | Profil WebView2 per layanan |
 | `profiles/link-popup/` | Profil popup tautan |
@@ -225,8 +225,8 @@ Event log yang umum: `startup`, `health-config-ok|health-config-empty`, `health-
 | `DRAWER_W` | 380 | Lebar drawer maksimum |
 | `MAX_NOTICES` | 200 | Batas riwayat notifikasi |
 | `DEDUPE_WINDOW_MS` | 5000 | Jendela dedupe notifikasi identik |
-| `MIN_WINDOW_LOGICAL_W` | 1600 | Syarat lebar jendela split |
-| `MIN_MONITOR_LOGICAL_W` | 1920 | Syarat lebar monitor split |
+| `MIN_WINDOW_LOGICAL_W` | 1180 | Syarat lebar jendela split |
+| `MIN_MONITOR_LOGICAL_W` | 1280 | Syarat lebar monitor split |
 | `PIN_FAILURE_LIMIT` | 5 | Kegagalan PIN sebelum brake |
 | `PIN_COOLDOWN_MS` | 30000 | Durasi brake PIN |
 | `MAX_LOG_BYTES` | 524288 | Batas log sebelum rotasi |
@@ -243,7 +243,7 @@ Event log yang umum: `startup`, `health-config-ok|health-config-empty`, `health-
 | Warna | `#RGB` / `#RRGGBB` / hex 3–8 digit; selain itu → fallback |
 | PIN | 4–6 digit angka |
 | Impor | maks 16 MB, 200 layanan, nama/grup 80 char, URL 2048 char |
-| Ekspor | hanya 23 kunci; tanpa `sodium.lock` / `sodium.preImportBackup` |
+| Ekspor | hanya 23 kunci; tanpa `ramerame.lock` / `ramerame.preImportBackup` |
 | CSP | `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-src 'none'`; GitHub di `connect-src` |
 
 English version: [Technical reference](reference.en.md).

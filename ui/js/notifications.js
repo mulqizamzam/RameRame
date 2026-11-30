@@ -1,6 +1,6 @@
 import { el, invoke, listen, S, scheduleSave, write } from "./store.js";
 import { closePanels } from "./panels.js";
-import { toast } from "./ui.js";
+import { emptyState, toast } from "./ui.js";
 import { renderServices } from "./services.js";
 
 function unreadCount() {
@@ -58,11 +58,14 @@ export function renderInbox() {
     });
     list.appendChild(card);
   }
+  if (!list.children.length) {
+    list.appendChild(emptyState("\u2600", "Belum ada notifikasi", "Notifikasi dari layanan akan muncul di sini, dan dibersihkan otomatis saat Mode Senyap aktif."));
+  }
 }
 
 export async function openInbox() {
   S.inboxSeenAt = Date.now();
-  write("sodium.notifSeenAt", String(S.inboxSeenAt));
+  write("ramerame.notifSeenAt", String(S.inboxSeenAt));
   renderInbox();
   renderInboxBadge(false);
   const { openPanel } = await import("./panels.js");
@@ -73,7 +76,7 @@ export async function clearInbox() {
   await invoke("notifications_clear");
   S.inboxItems = [];
   S.inboxSeenAt = Date.now();
-  write("sodium.notifSeenAt", String(S.inboxSeenAt));
+  write("ramerame.notifSeenAt", String(S.inboxSeenAt));
   renderInbox();
   renderInboxBadge(false);
   toast("Riwayat notifikasi dihapus.");
@@ -82,7 +85,7 @@ export async function clearInbox() {
 export function wireNotifications() {
   el("inboxMarkRead").addEventListener("click", () => {
     S.inboxSeenAt = Date.now();
-    write("sodium.notifSeenAt", String(S.inboxSeenAt));
+    write("ramerame.notifSeenAt", String(S.inboxSeenAt));
     scheduleSave();
     renderInbox();
     renderInboxBadge(false);
@@ -94,7 +97,7 @@ export function wireNotifications() {
     if (S.inboxItems.length > 200) S.inboxItems.length = 200;
     if (!el("inboxPanel").hidden) {
       S.inboxSeenAt = Math.max(S.inboxSeenAt, note.at_ms);
-      write("sodium.notifSeenAt", String(S.inboxSeenAt));
+      write("ramerame.notifSeenAt", String(S.inboxSeenAt));
       renderInbox();
     }
     renderInboxBadge(true);

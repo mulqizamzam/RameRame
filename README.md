@@ -1,6 +1,6 @@
-# Sodium Next — Dokumentasi Pemula
+# RameRame — Dokumentasi Pemula
 
-Sodium Next adalah **implementasi ulang modular (clean-room)** dari shell desktop Sodium. Repositori asli tidak disentuh; direktori ini adalah implementasi "saudara" yang dibangun dari perilaku yang diamati. Tujuannya: tetap 100% kompatibel dari sisi kontrak (nama perintah, nama event, bentuk konfigurasi, protokol jembatan), dengan struktur kode yang lebih mudah diuji dan dipelihara.
+RameRame adalah **implementasi ulang modular (clean-room)** dari shell desktop Sodium. Repositori asli tidak disentuh; direktori ini adalah implementasi "saudara" yang dibangun dari perilaku yang diamati. Tujuannya: tetap 100% kompatibel dari sisi kontrak (nama perintah, nama event, bentuk konfigurasi, protokol jembatan), dengan struktur kode yang lebih mudah diuji dan dipelihara.
 
 Versi saat ini: **0.16.1**. Lisensi: **MIT**.
 
@@ -17,7 +17,7 @@ Mulai dari [panduan memulai](docs/getting-started.id.md), lalu [panduan pengguna
 
 ## Singkatnya: apa yang dilakukan aplikasi ini?
 
-Sodium Next membuka banyak layanan web (WhatsApp, Telegram, YouTube, Gmail, dan 27 lainnya) di dalam **satu jendela desktop**, masing-masing berupa WebView tersendiri dengan profil login sendiri.
+RameRame membuka banyak layanan web (WhatsApp, Telegram, YouTube, Gmail, dan 27 lainnya) di dalam **satu jendela desktop**, masing-masing berupa WebView tersendiri dengan profil login sendiri.
 
 - Satu layanan aktif di tengah; layanan lain "diparkir" di koordinat `-32000` (masih hidup, bukan ditutup) sehingga sesi login dan halaman tetap berjalan.
 - Jumlah WebView yang hidup diatur oleh **"Hidup bareng"** (default `1`; `∞` = tanpa batas).
@@ -31,7 +31,7 @@ Sodium Next membuka banyak layanan web (WhatsApp, Telegram, YouTube, Gmail, dan 
 | 31 layanan bawaan | Katalog siap pakai + layanan URL sendiri (http/https) |
 | Manajemen layanan | Tambah, edit, pin, nonaktifkan, duplikat, hapus, grup |
 | Multi-WebView | Satu WebView aktif, sisanya diparkir; LRU membuang yang paling lama tak dipakai |
-| Split view | Dua panel bersebelahan (hanya jika jendela ≥ 1600 dan monitor ≥ 1920 px logis) |
+| Split view | Dua panel bersebelahan (hanya jika jendela ≥ 1180 dan monitor ≥ 1280 px logis) |
 | Mode Senyap | Manual (30 mnt/1 jam/2 jam/sampai pagi) atau jadwal harian |
 | Inbox notifikasi | Riwayat hingga 200 entri, deduplikasi menurut tag/isi |
 | Unduhan | Save As native, progres, jeda/lanjutkan/batalkan, riwayat |
@@ -124,7 +124,7 @@ docs/                     dokumentasi bilingual + OPERATIONS.md
 - `npm test` → lulus (`TEST_EXIT:0`), termasuk 15/15 tes `core` dan 3/3 tes `util`.
 - `node --check` untuk semua file JS → lulus lewat `npm run lint` di CI.
 - `cargo check --release` untuk target Windows → lulus (Rust 1.100.1, MSVC toolchain).
-- Installer NSIS dibangun di Windows 10/11: `Sodium_0.16.1_x64-setup.exe` (2,2 MiB), dipasang senyap, aplikasi terbuka dengan jendela "Sodium" dan menulis `sodium.log` (`startup`, `health-config-ok/empty`).
+- Installer NSIS dibangun di Windows 10/11: `RameRame_0.16.1_x64-setup.exe` (2,2 MiB), dipasang senyap, aplikasi terbuka dengan jendela "RameRame" dan menulis `ramerame.log` (`startup`, `health-config-ok/empty`).
 
 ## Belum diverifikasi
 
@@ -135,4 +135,4 @@ docs/                     dokumentasi bilingual + OPERATIONS.md
 
 ## Lisensi
 
-MIT — lihat [LICENSE](LICENSE). Copyright (c) 2026 Agung Indra Oktoverianto.
+MIT — lihat [LICENSE](LICENSE). Copyright (c) 2026 Mulqizamzam.

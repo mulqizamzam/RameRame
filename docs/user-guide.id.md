@@ -1,4 +1,4 @@
-# Panduan Pengguna Sodium Next
+# Panduan Pengguna RameRame
 
 Panduan ini menjelaskan semua fitur yang terlihat oleh pengguna. Untuk instalasi dan pertama kali jalan, baca [Memulai](getting-started.id.md). Untuk detail teknis, baca [Referensi](reference.id.md).
 
@@ -49,7 +49,7 @@ Kontrol **Hidup bareng** di bar atas menentukan berapa banyak WebView layanan ya
 
 Split view menampilkan dua layanan berdampingan.
 
-**Syarat (double gate):** jendela minimal **1600 px logis** **dan** monitor minimal **1920 px logis**. Jika syarat tidak terpenuhi, tombol ▥ bertuliskan *"Split view butuh layar lebih lebar"* dan perintah tidak aktif. Saat jendela mengecil, split view otomatis keluar.
+**Syarat (double gate):** jendela minimal **1180 px logis** **dan** monitor minimal **1280 px logis**. Jika syarat tidak terpenuhi, tombol ▥ bertuliskan *"Split view butuh layar lebih lebar"* dan perintah tidak aktif. Saat jendela mengecil, split view otomatis keluar.
 
 Cara pakai:
 
@@ -106,17 +106,17 @@ Di Pengaturan → **Keamanan**:
 
 | Aksi | Penjelasan |
 |---|---|
-| **Pasang PIN** | PIN 4–6 digit angka. PIN tidak disimpan apa adanya; token acak 32 byte dibungkus DPAPI dengan PIN sebagai entropy, lalu disimpan di `sodium.lock` |
+| **Pasang PIN** | PIN 4–6 digit angka. PIN tidak disimpan apa adanya; token acak 32 byte dibungkus DPAPI dengan PIN sebagai entropy, lalu disimpan di `ramerame.lock` |
 | **Ubah PIN** | Perlu PIN lama + PIN baru |
-| **Matikan kunci** | Perlu PIN; menghapus `sodium.lock` dari konfigurasi |
+| **Matikan kunci** | Perlu PIN; menghapus `ramerame.lock` dari konfigurasi |
 | **Aktifkan / Matikan Windows Hello** | Membungkus token yang sama tanpa entropy; hanya bisa dibuka setelah persetujuan Hello |
 | **Auto-kunci** | Matikan / 1 / 5 / 15 / 30 / 60 menit sesuai idle |
 
-Kunci bisa dipicu manual dengan `Alt+Shift+L`, tray → **Kunci Sodium**, atau perintah `>Kunci Sodium` di palette. Layar kunci menutup semua WebView layanan; membuka kunci mengembalikannya.
+Kunci bisa dipicu manual dengan `Alt+Shift+L`, tray → **Kunci RameRame**, atau perintah `>Kunci RameRame` di palette. Layar kunci menutup semua WebView layanan; membuka kunci mengembalikannya.
 
 **Remuk PIN:** setelah 5 kegagalan, percobaan ditolak selama 30 detik. Rem ini ada di UI **dan** di Rust, jadi memanggil perintah langsung tidak memotongnya.
 
-> **Peringatan:** ini pengaman layar, **bukan enkripsi data**. Profil layanan tetap dapat dibaca oleh proses lain dengan hak pengguna yang sama. Jika PIN terlupa, jalan terakhir adalah menghapus kunci `sodium.lock` dari `config.json` (lihat [Troubleshooting](troubleshooting.id.md)).
+> **Peringatan:** ini pengaman layar, **bukan enkripsi data**. Profil layanan tetap dapat dibaca oleh proses lain dengan hak pengguna yang sama. Jika PIN terlupa, jalan terakhir adalah menghapus kunci `ramerame.lock` dari `config.json` (lihat [Troubleshooting](troubleshooting.id.md)).
 
 ## 9. Adblock YouTube
 
@@ -144,8 +144,8 @@ Tidak ada *auto-updater* biner; pengguna yang menekan unduh lalu pasang.
 
 Di Pengaturan → **Data**:
 
-- **Ekspor konfigurasi** menyimpan `sodium-config.json` berisi `{ rev, data }` dengan hanya 23 kunci yang dikelola. Kunci `sodium.lock` dan backup impor tidak ikut.
-- **Impor konfigurasi** membaca berkas maks. **16 MB**, memvalidasi bentuknya, lalu mengganti seluruh pengaturan lokal setelah konfirmasi. Sebelum impor, salinan `sodium.preImportBackup` disimpan di localStorage (tidak diekspor).
+- **Ekspor konfigurasi** menyimpan `ramerame-config.json` berisi `{ rev, data }` dengan hanya 23 kunci yang dikelola. Kunci `ramerame.lock` dan backup impor tidak ikut.
+- **Impor konfigurasi** membaca berkas maks. **16 MB**, memvalidasi bentuknya, lalu mengganti seluruh pengaturan lokal setelah konfirmasi. Sebelum impor, salinan `ramerame.preImportBackup` disimpan di localStorage (tidak diekspor).
 - Validasi impor menolak: lebih dari **200 layanan**, nama/grup lebih dari **80 karakter**, URL lebih dari **2048 karakter**, id layanan bukan `[a-z0-9-]{1,64}`, atau URL bukan http/https. Warna yang tidak valid diganti `#262a33`.
 - Profil login per layanan **tidak** dihapus saat impor.
 
@@ -154,12 +154,12 @@ Di Pengaturan → **Data**:
 Tekan `Alt+Space` untuk membuka palette.
 
 - Ketik nama layanan untuk mencari, lalu **Enter**.
-- Awali dengan `>` untuk mode perintah. Perintah yang tersedia: Pengaturan, Kunci Sodium (jika PIN terpasang), Mode Senyap nyala/mati, Buka Notifikasi, Buka Unduhan, Cek update, Muat ulang layanan aktif, Tambah layanan, Ekspor/impor konfigurasi, Mulai kelompok, Buka/keluar split view, Sembunyikan ke tray.
+- Awali dengan `>` untuk mode perintah. Perintah yang tersedia: Pengaturan, Kunci RameRame (jika PIN terpasang), Mode Senyap nyala/mati, Buka Notifikasi, Buka Unduhan, Cek update, Muat ulang layanan aktif, Tambah layanan, Ekspor/impor konfigurasi, Mulai kelompok, Buka/keluar split view, Sembunyikan ke tray.
 - `↑`/`↓` memilih, `Enter` menjalankan, `Esc` menutup.
 
 ## 13. Shortcut keyboard
 
-Shortcut hanya terdaftar **selagi jendela Sodium mendapat fokus**, sehingga halaman layanan tetap menerima ketikan sendiri.
+Shortcut hanya terdaftar **selagi jendela RameRame mendapat fokus**, sehingga halaman layanan tetap menerima ketikan sendiri.
 
 | Shortcut | Aksi |
 |---|---|
@@ -170,9 +170,9 @@ Shortcut hanya terdaftar **selagi jendela Sodium mendapat fokus**, sehingga hala
 
 ## 14. Tray dan perilaku jendela
 
-- Klik kiri ikon tray atau menu **Buka Sodium** → menampilkan jendela.
+- Klik kiri ikon tray atau menu **Buka RameRame** → menampilkan jendela.
 - **Mode Senyap** → toggle 1 jam/mati.
-- **Kunci Sodium** → layar kunci (item hanya aktif jika PIN terpasang).
+- **Kunci RameRame** → layar kunci (item hanya aktif jika PIN terpasang).
 - **Keluar** → keluar secara tertib: notifikasi tertunda disimpan sinkron, WebView ditutup, proses berhenti setelah 1,2 detik.
 - Menutup jendela dengan **X** menyembunyikan ke tray selama tray siap.
 
@@ -195,6 +195,6 @@ Catatan: opsi *"Mulai otomatis saat komputer menyala"* ditampilkan tetapi **tida
 2. Pin layanan yang selalu dipakai supaya tidak dibuang LRU.
 3. Jika URL ditolak, pastikan alamat diawali `http://` atau `https://`, bukan `file://` atau `javascript:`.
 4. Klik kanan ikon layanan saat ingin menghapus — sesi login tetap aman.
-5. Jangan simpan PIN di catatan; jika lupa, hapus `sodium.lock` dari `config.json`.
+5. Jangan simpan PIN di catatan; jika lupa, hapus `ramerame.lock` dari `config.json`.
 
 English version: [User guide](user-guide.en.md).

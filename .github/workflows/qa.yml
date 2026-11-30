@@ -1,4 +1,4 @@
-name: Sodium QA
+name: RameRame QA
 on:
   push:
   pull_request:

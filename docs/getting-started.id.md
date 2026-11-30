@@ -1,6 +1,6 @@
-# Memulai Sodium Next
+# Memulai RameRame
 
-Panduan ini untuk pembaca yang belum pernah memakai Sodium Next. Kita akan menyiapkan lingkungan, menjalankan aplikasi, menambahkan layanan pertama, dan mengenal tombol yang paling sering dipakai.
+Panduan ini untuk pembaca yang belum pernah memakai RameRame. Kita akan menyiapkan lingkungan, menjalankan aplikasi, menambahkan layanan pertama, dan mengenal tombol yang paling sering dipakai.
 
 > **Catatan penting:** target aplikasi adalah **Windows 10/11 + WebView2**. Build installer belum pernah dijalankan dari snapshot repositori ini, jadi cara paling pasti untuk mencoba adalah membangun dari sumber di Windows.
 
@@ -61,7 +61,7 @@ Artinya kontrak aplikasi masih sesuai dan logika inti berjalan.
 npm run tauri -- dev
 ```
 
-Tauri menyusun shell Rust dan membuka jendela "Sodium". Pada peluncuran pertama, karena belum ada penanda onboarding, akan muncul panel **Tambah layanan** berisi 31 layanan bawaan.
+Tauri menyusun shell Rust dan membuka jendela "RameRame". Pada peluncuran pertama, karena belum ada penanda onboarding, akan muncul panel **Tambah layanan** berisi 31 layanan bawaan.
 
 ### Masalah umum di Linux
 
@@ -108,7 +108,7 @@ Jika layanan yang Anda cari tidak ada di katalog:
 | ⟳ | Muat ulang layanan aktif |
 | 🔔 | Izin notifikasi layanan aktif: Diizinkan / Ikuti bawaan / Ditolak |
 | ⇧ | Cek pembaruan aplikasi |
-| `Sodium v...` | Versi yang sedang berjalan |
+| `RameRame v...` | Versi yang sedang berjalan |
 
 ### Menutup aplikasi
 
@@ -116,18 +116,18 @@ Tombol **X** pada jendela menyembunyikan aplikasi ke tray (proses tetap jalan). 
 
 ## 8. Di mana data disimpan?
 
-Semua berada di `%APPDATA%\id.sodium.desktop\`:
+Semua berada di `%APPDATA%\id.ramerame.desktop\`:
 
 | Berkas / folder | Isi |
 |---|---|
 | `config.json` | Snapshot pengaturan `{ rev, data }` |
 | `config.bak.json` | Salinan terakhir yang valid, dibuat otomatis sebelum setiap simpan |
 | `notifications.json` | Riwayat notifikasi (maks. 200) |
-| `sodium.log`, `sodium.log.1` | Log operasional (rotasi 512 KB) |
+| `ramerame.log`, `ramerame.log.1` | Log operasional (rotasi 512 KB) |
 | `window-state.json` | Ukuran dan posisi jendela |
 | `profiles/<id-layanan>/` | Profil WebView2 per layanan (cookie, login, cache) |
 
-Kunci `sodium.lock` (kunci PIN) ada di dalam `config.json` sebagai kunci tingkat atas, **bukan** di dalam `data`, dan tidak pernah ikut diekspor.
+Kunci `ramerame.lock` (kunci PIN) ada di dalam `config.json` sebagai kunci tingkat atas, **bukan** di dalam `data`, dan tidak pernah ikut diekspor.
 
 ## 9. Langkah berikutnya
 

@@ -46,14 +46,14 @@ async function saveRoundTrip() {
   store.S.services.push({ id: "telegram", name: "Telegram", url: "https://web.telegram.org/k/" });
   store.markOnboarded();
   store.saveServices();
-  assert.equal(localStorage.getItem("sodium.onboarded"), "1");
+  assert.equal(localStorage.getItem("ramerame.onboarded"), "1");
   await wait(320);
   assert.equal(calls.filter(([name]) => name === "save_config").length, 1, "writes are debounced once");
   const snap = JSON.parse(disk());
   assert.equal(snap.rev, 1);
-  assert.ok(snap.data["sodium.services"].includes("telegram"));
-  assert.ok(!("sodium.lock" in snap.data), "PIN blob must never enter the UI snapshot");
-  assert.ok(!("sodium.preImportBackup" in snap.data), "backup key must never be exported");
+  assert.ok(snap.data["ramerame.services"].includes("telegram"));
+  assert.ok(!("ramerame.lock" in snap.data), "PIN blob must never enter the UI snapshot");
+  assert.ok(!("ramerame.preImportBackup" in snap.data), "backup key must never be exported");
   assert.ok(Object.keys(snap.data).every((k) => CFG_KEYS.includes(k)));
   console.log("ok - fresh state saves one debounced, managed-key-only snapshot");
 }
@@ -61,7 +61,7 @@ async function saveRoundTrip() {
 async function restoreRoundTrip() {
   const { store, calls, setDisk } = await fresh();
   store.hydrate();
-  const data = { "sodium.services": JSON.stringify([{ id: "x", name: "X", url: "https://x.test/" }]), "sodium.maxAlive": "3" };
+  const data = { "ramerame.services": JSON.stringify([{ id: "x", name: "X", url: "https://x.test/" }]), "ramerame.maxAlive": "3" };
   setDisk(JSON.stringify({ rev: 9, data }));
   await store.applyDiskConfig();
   assert.equal(store.S.cfgRev, 9);
@@ -73,9 +73,9 @@ async function restoreRoundTrip() {
 
 async function staleAndMalformed() {
   const { store, setDisk } = await fresh();
-  localStorage.setItem("sodium.services", JSON.stringify([{ id: "keep", name: "Keep", url: "https://keep.test/" }]));
+  localStorage.setItem("ramerame.services", JSON.stringify([{ id: "keep", name: "Keep", url: "https://keep.test/" }]));
   store.hydrate();
-  setDisk(JSON.stringify({ rev: 0, data: { "sodium.services": "[]" } }));
+  setDisk(JSON.stringify({ rev: 0, data: { "ramerame.services": "[]" } }));
   await store.applyDiskConfig();
   assert.equal(store.S.services[0].id, "keep", "older rev must be ignored");
   setDisk("{not-json");

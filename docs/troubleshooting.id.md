@@ -1,4 +1,4 @@
-# Troubleshooting & FAQ — Sodium Next
+# Troubleshooting & FAQ — RameRame
 
 Kumpulan masalah yang paling sering muncul plus batasan yang memang disengaja. Lihat juga [Operasi](OPERATIONS.md) (bahasa Inggris) dan [Referensi](reference.id.md).
 
@@ -27,7 +27,7 @@ test result: ok. 3 passed; 0 failed
 
 ### `cargo build` gagal di Linux: `gdk-3.0` tidak ditemukan
 
-Tauri membutuhkan backend GTK untuk build Linux. Sodium Next menargetkan **Windows/WebView2**, jadi ini bukan bug kode. Gunakan Windows untuk `npm run tauri -- build --bundles nsis,msi`. Di Linux, perintah `npm test`, `lint`, `typecheck`, `check:build`, dan `bench` tetap bisa dijalankan.
+Tauri membutuhkan backend GTK untuk build Linux. RameRame menargetkan **Windows/WebView2**, jadi ini bukan bug kode. Gunakan Windows untuk `npm run tauri -- build --bundles nsis,msi`. Di Linux, perintah `npm test`, `lint`, `typecheck`, `check:build`, dan `bench` tetap bisa dijalankan.
 
 ### `npm install` gagal atau versi berubah-ubah
 
@@ -49,7 +49,7 @@ Tombol close **menyembunyikan ke tray**, bukan keluar. Klik kanan ikon tray → 
 
 ### Shortcut tidak merespons
 
-Shortcut hanya aktif saat jendela Sodium sedang difokus. Jika aplikasi lain menangkap kombinasi yang sama, nonaktifkan shortcut di aplikasi lain atau pakai palette (`Alt+Space`). Daftar: `Ctrl+1..9`, `Alt+Space`, `Ctrl+,`, `Alt+Shift+L`.
+Shortcut hanya aktif saat jendela RameRame sedang difokus. Jika aplikasi lain menangkap kombinasi yang sama, nonaktifkan shortcut di aplikasi lain atau pakai palette (`Alt+Space`). Daftar: `Ctrl+1..9`, `Alt+Space`, `Ctrl+,`, `Alt+Shift+L`.
 
 ## 3. Masalah data dan konfigurasi
 
@@ -59,11 +59,11 @@ Aplikasi otomatis memakai `config.bak.json` jika `config.json` hilang atau bukan
 
 Pemulihan manual:
 
-1. Keluar dari Sodium lewat tray → **Keluar**.
+1. Keluar dari RameRame lewat tray → **Keluar**.
 2. Salin `config.bak.json` menjadi `config.json`.
 3. Jalankan kembali aplikasi.
 
-Semua path ada di `%APPDATA%\id.sodium.desktop\`.
+Semua path ada di `%APPDATA%\id.ramerame.desktop\`.
 
 ### Impor konfigurasi ditolak
 
@@ -72,21 +72,21 @@ Pesan umum:
 - `Berkas terlalu besar (maks 16 MB).` → file melebihi 16 MB.
 - Toast "File konfigurasi tidak valid." → bentuk JSON salah atau ada field yang melanggar aturan.
 
-Aturan impor: objek `{rev,data}`, `sodium.services` berupa string JSON array 1–200 entri, id `[a-z0-9-]{1,64}`, nama/grup ≤80 karakter, URL http/https ≤2048 karakter. Warna yang salah diganti `#262a33`, bukan menyebabkan kegagalan.
+Aturan impor: objek `{rev,data}`, `ramerame.services` berupa string JSON array 1–200 entri, id `[a-z0-9-]{1,64}`, nama/grup ≤80 karakter, URL http/https ≤2048 karakter. Warna yang salah diganti `#262a33`, bukan menyebabkan kegagalan.
 
-Sebelum impor, aplikasi menyimpan `sodium.preImportBackup` di localStorage. Kunci ini **tidak diekspor** dan tidak punya tombol restore di UI; pemulihan harus manual melalui localStorage webview `ui`.
+Sebelum impor, aplikasi menyimpan `ramerame.preImportBackup` di localStorage. Kunci ini **tidak diekspor** dan tidak punya tombol restore di UI; pemulihan harus manual melalui localStorage webview `ui`.
 
 ### Sesi login hilang setelah layanan dihapus
 
-Menghapus layanan memang **tidak** menghapus profil; seharusnya sesi masih ada. Jika profil benar-benar hilang, periksa `%APPDATA%\id.sodium.desktop\profiles\<id>\`. Hanya perintah `close_service` (bukan `close_webview`) yang menghapus profil, dan UI tidak memanggilnya untuk penghapusan biasa.
+Menghapus layanan memang **tidak** menghapus profil; seharusnya sesi masih ada. Jika profil benar-benar hilang, periksa `%APPDATA%\id.ramerame.desktop\profiles\<id>\`. Hanya perintah `close_service` (bukan `close_webview`) yang menghapus profil, dan UI tidak memanggilnya untuk penghapusan biasa.
 
 ### Lupa PIN
 
 Jalan terakhir:
 
-1. Keluar dari Sodium.
-2. Buka `%APPDATA%\id.sodium.desktop\config.json` dengan editor teks.
-3. Hapus **hanya** kunci `sodium.lock` (kunci tingkat atas, bukan seluruh file).
+1. Keluar dari RameRame.
+2. Buka `%APPDATA%\id.ramerame.desktop\config.json` dengan editor teks.
+3. Hapus **hanya** kunci `ramerame.lock` (kunci tingkat atas, bukan seluruh file).
 4. Simpan dan jalankan ulang aplikasi.
 
 Layanan dan sesi tetap utuh karena kunci itu terpisah dari `data`. Setelah 5 PIN salah, percobaan diblokir 30 detik baik di UI maupun di Rust — menunggu lebih cepat daripada mengedit file.
@@ -112,7 +112,7 @@ Jika WebView sumber ditutup, baris diubah menjadi `download-orphaned` → gagal/
 
 ### Tombol Split view tidak aktif
 
-Syarat ganda: jendela ≥ **1600 px logis** dan monitor ≥ **1920 px logis**. Perbesar jendela atau pindah ke monitor lebih lebar. Saat jendela mengecil, split view otomatis keluar dan event `split-gate` dikirim ke UI.
+Syarat ganda: jendela ≥ **1180 px logis** dan monitor ≥ **1280 px logis**. Perbesar jendela atau pindah ke monitor lebih lebar. Saat jendela mengecil, split view otomatis keluar dan event `split-gate` dikirim ke UI.
 
 ### Update tidak ditemukan / gagal
 
@@ -136,11 +136,11 @@ Syarat ganda: jendela ≥ **1600 px logis** dan monitor ≥ **1920 px logis**. P
 | Bisa dipakai di Linux atau macOS? | Tidak didukung untuk GUI. Target resmi Windows 10/11 + WebView2. Tes murni bisa jalan di Linux. |
 | Berapa layanan yang bisa ditambahkan? | Tidak ada batas di UI; impor dibatasi 200 layanan. |
 | Apakah kode asli diubah? | Tidak. Repositori ini adalah implementasi saudara (clean-room). |
-| Apakah PIN mengenkripsi data? | Tidak. PIN hanya gerbang layar; token DPAPI disimpan di `sodium.lock`. |
+| Apakah PIN mengenkripsi data? | Tidak. PIN hanya gerbang layar; token DPAPI disimpan di `ramerame.lock`. |
 | Apakah bisa auto-start saat komputer menyala? | Opsi ditampilkan tetapi **tidak tersedia**. |
 | Mengapa sesi tetap ada saat layanan dihapus? | Profil WebView2 sengaja dipertahankan agar login tidak hilang. |
-| Di mana log operasional? | `sodium.log` dan `sodium.log.1`, maks 512 KB per berkas. Isinya event tanpa konten pengguna. |
-| Versi apa yang sedang berjalan? | `0.16.1`; ditampilkan di bar atas sebagai `Sodium v...`. |
+| Di mana log operasional? | `ramerame.log` dan `ramerame.log.1`, maks 512 KB per berkas. Isinya event tanpa konten pengguna. |
+| Versi apa yang sedang berjalan? | `0.16.1`; ditampilkan di bar atas sebagai `RameRame v...`. |
 
 ## 6. Batasan yang belum diverifikasi
 

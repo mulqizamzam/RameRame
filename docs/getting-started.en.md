@@ -1,6 +1,6 @@
-# Getting started with Sodium Next
+# Getting started with RameRame
 
-This guide is for someone who has never used Sodium Next. We will set up the environment, run the app, add the first service, and learn the most-used buttons.
+This guide is for someone who has never used RameRame. We will set up the environment, run the app, add the first service, and learn the most-used buttons.
 
 > **Important:** the app targets **Windows 10/11 + WebView2**. No installer has been built from this repository snapshot, so the reliable way to try it is to build from source on Windows.
 
@@ -61,7 +61,7 @@ That means the app contracts still match and the core logic runs.
 npm run tauri -- dev
 ```
 
-Tauri compiles the Rust shell and opens a "Sodium" window. On first launch, because no onboarding marker exists yet, the **Add service** panel appears with 31 built-in services.
+Tauri compiles the Rust shell and opens a "RameRame" window. On first launch, because no onboarding marker exists yet, the **Add service** panel appears with 31 built-in services.
 
 ### Common issue on Linux
 
@@ -108,7 +108,7 @@ If the service you want is not in the catalog:
 | ⟳ | Reload the active service |
 | 🔔 | Notification permission for the active service: Allow / Default / Deny |
 | ⇧ | Check for app updates |
-| `Sodium v...` | Running version |
+| `RameRame v...` | Running version |
 
 ### Closing the app
 
@@ -116,18 +116,18 @@ The window **X** hides the app to the tray (the process keeps running). To quit 
 
 ## 8. Where data is stored
 
-Everything is under `%APPDATA%\id.sodium.desktop\`:
+Everything is under `%APPDATA%\id.ramerame.desktop\`:
 
 | File / folder | Contents |
 |---|---|
 | `config.json` | Settings snapshot `{ rev, data }` |
 | `config.bak.json` | Last known-good copy, written atomically before each save |
 | `notifications.json` | Notification history (max 200) |
-| `sodium.log`, `sodium.log.1` | Operational log (512 KB rotation) |
+| `ramerame.log`, `ramerame.log.1` | Operational log (512 KB rotation) |
 | `window-state.json` | Window size and position |
 | `profiles/<service-id>/` | WebView2 profile per service (cookies, login, cache) |
 
-The `sodium.lock` key (PIN credential) lives in `config.json` as a **top-level** key, not inside `data`, and is never exported.
+The `ramerame.lock` key (PIN credential) lives in `config.json` as a **top-level** key, not inside `data`, and is never exported.
 
 ## 9. Next steps
 

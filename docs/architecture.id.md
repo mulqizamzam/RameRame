@@ -1,4 +1,4 @@
-# Arsitektur & Pengembangan Sodium Next
+# Arsitektur & Pengembangan RameRame
 
 Dokumen ini menjelaskan bagaimana kode disusun dan bagaimana data mengalir. Pembaca sebaiknya sudah membaca [Memulai](getting-started.id.md) dan [Panduan pengguna](user-guide.id.md).
 
@@ -59,7 +59,7 @@ Lapis UI memakai ES module native — **tidak ada framework dan tidak ada bundle
 | `src-tauri/src/lock.rs` | DPAPI, Hello, 11 command, brake Rust, idle watcher |
 | `src-tauri/src/shortcuts.rs` | Daftar shortcut + dispatch event |
 | `src-tauri/src/util.rs` | Log, atomic write, debounce bersama + 3 tes |
-| `src-tauri/tauri.conf.json` | Identitas `id.sodium.desktop`, versi, CSP, bundle NSIS/MSI |
+| `src-tauri/tauri.conf.json` | Identitas `id.ramerame.desktop`, versi, CSP, bundle NSIS/MSI |
 | `src-tauri/capabilities/default.json` | IPC hanya untuk webview `ui` |
 | `src-tauri/Cargo.toml`, `Cargo.lock` | Dependensi Rust, pinned |
 | `tests/contracts.mjs` | Bandingkan kontrak dengan repo asli (path absolut) |
@@ -117,8 +117,8 @@ Lapis UI memakai ES module native — **tidak ada framework dan tidak ada bundle
 | `MIN_PANE_W` | 400 |
 | `PARK_POS` | -32000 |
 | `DRAWER_W` | 380 |
-| `MIN_WINDOW_LOGICAL_W` | 1600 |
-| `MIN_MONITOR_LOGICAL_W` | 1920 |
+| `MIN_WINDOW_LOGICAL_W` | 1180 |
+| `MIN_MONITOR_LOGICAL_W` | 1280 |
 
 `compute_layout(LayoutInput) -> Vec<Placement>` memutuskan posisi, ukuran, dan visibilitas. `layout::apply` hanya menjalankan keputusan itu ke `set_position`/`set_size`/`show`/`hide`. Gate split dihitung ulang dengan debounce 150 ms saat jendela di-resize atau dipindah; event `split-gate` dikirim hanya saat nilainya berubah.
 
@@ -129,14 +129,14 @@ UI: localStorage (23 CFG_KEYS)
    │ scheduleSave(): debounce 250 ms, rev += 1
    ▼ invoke("save_config", {data: JSON.stringify({rev,data})})
 Rust: config::save_snapshot
-   ├─ pertahankan sodium.lock dari file lama
+   ├─ pertahankan ramerame.lock dari file lama
    ├─ backup_existing() → config.bak.json
    └─ atomic_write() → config.json
 ```
 
-Saat startup, `config::load_text` memakai `config.json` jika JSON valid; jika tidak, memakai `config.bak.json` dan menulis log `config-recovered-from-backup`. `apply_snapshot`/`newer_snapshot` hanya menerima snapshot dengan `rev` lebih besar dan membuang kunci di luar daftar yang dikelola. `sodium.lock` tidak pernah masuk ke snapshot UI maupun ekspor.
+Saat startup, `config::load_text` memakai `config.json` jika JSON valid; jika tidak, memakai `config.bak.json` dan menulis log `config-recovered-from-backup`. `apply_snapshot`/`newer_snapshot` hanya menerima snapshot dengan `rev` lebih besar dan membuang kunci di luar daftar yang dikelola. `ramerame.lock` tidak pernah masuk ke snapshot UI maupun ekspor.
 
-`store.js` menyimpan `sodium.cfgRev` di localStorage sebagai penanda revisi lokal; kunci itu **bukan** salah satu dari 23 kunci yang disalin ke `config.json`.
+`store.js` menyimpan `ramerame.cfgRev` di localStorage sebagai penanda revisi lokal; kunci itu **bukan** salah satu dari 23 kunci yang disalin ke `config.json`.
 
 ## 7. Alur notifikasi
 

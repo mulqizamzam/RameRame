@@ -1,4 +1,4 @@
-# Sodium Next — Operations
+# RameRame — Operations
 
 > Beginner documentation: [README.md](../README.md) (Indonesian), [README.en.md](../README.en.md) (English), plus the bilingual `docs/*` guides for getting started, user features, architecture, reference, troubleshooting and glossary.
 
@@ -26,15 +26,15 @@ repository snapshot.
 
 ## Data locations
 
-All paths are under `%APPDATA%\id.sodium.desktop\`:
+All paths are under `%APPDATA%\id.ramerame.desktop\`:
 
 - `config.json` — `{ rev, data }` snapshot; `data` values are strings.
 - `config.bak.json` — last known-good snapshot, written atomically before every save.
 - `notifications.json` — capped notification history (200 entries).
-- `sodium.log`, `sodium.log.1` — bounded operational log (512 KB rotation).
+- `ramerame.log`, `ramerame.log.1` — bounded operational log (512 KB rotation).
 - `profiles/<service-id>/` — isolated WebView2 profile per service.
 
-`sodium.lock` is a reserved top-level key inside `config.json`. It is never part of the
+`ramerame.lock` is a reserved top-level key inside `config.json`. It is never part of the
 UI snapshot, export, or import. Deleting it disables the PIN; sessions remain intact.
 
 ## Backup and recovery
@@ -43,9 +43,9 @@ UI snapshot, export, or import. Deleting it disables the PIN; sessions remain in
   atomic rename. If `config.json` is missing or corrupt at startup, the backup is used
   and `config-recovered-from-backup` is logged.
 - In-app: Settings → Data exports/imports a bounded 16 MB JSON snapshot. Imports keep a
-  `sodium.preImportBackup` copy in localStorage (not exported) and preserve service
+  `ramerame.preImportBackup` copy in localStorage (not exported) and preserve service
   profiles.
-- Manual recovery: exit Sodium, copy `config.bak.json` over `config.json`, restart.
+- Manual recovery: exit RameRame, copy `config.bak.json` over `config.json`, restart.
 
 ## Logging and health
 
@@ -66,7 +66,7 @@ flush window. Closing the main window hides to tray instead.
 
 - IPC capability restricted to local webview `ui`; no remote capability.
 - CSP blocks inline scripts, frames and plugins; GitHub endpoints only in `connect-src`.
-- PIN is never stored; a DPAPI-wrapped random token is kept under `sodium.lock`.
+- PIN is never stored; a DPAPI-wrapped random token is kept under `ramerame.lock`.
 - PIN attempts share a 5-failure / 30 s brake across verify/change/disable/Hello setup.
 - Remote adblock script must match the pinned SHA-256 in `ui/js/core.js`.
 - Import caps: 200 services, 80-char names/groups, 2048-char URLs, 16 MB file.
