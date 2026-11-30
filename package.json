@@ -9,11 +9,11 @@
     "dev": "tauri dev",
     "build": "tauri build",
     "test": "node tests/contracts.mjs && node tests/parity.mjs && node tests/imports.mjs && node tests/config-flow.mjs && npm run test:core && npm run test:util",
-    "test:core": "node -e \"require('fs').mkdirSync('src-tauri/target',{recursive:true})\" && rustc --test src-tauri/core/mod.rs -o src-tauri/target/ramerame-core-tests && src-tauri/target/ramerame-core-tests",
-    "test:util": "node -e \"require('fs').mkdirSync('src-tauri/target',{recursive:true})\" && rustc --test src-tauri/src/util.rs -o src-tauri/target/ramerame-util-tests && src-tauri/target/ramerame-util-tests",
+    "test:core": "node tests/rust-test.mjs src-tauri/core/mod.rs ramerame-core-tests",
+    "test:util": "node tests/rust-test.mjs src-tauri/src/util.rs ramerame-util-tests",
     "bench": "rustc -O benches/perf.rs -o /tmp/ramerame-bench && /tmp/ramerame-bench",
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "node tests/lint.mjs && for f in ui/js/*.js ui/icons.js tests/*.mjs; do node --check \"$f\" || exit 1; done",
+    "lint": "node tests/lint.mjs",
     "check:build": "cargo metadata --offline --locked --no-deps --format-version 1 --manifest-path src-tauri/Cargo.toml >/dev/null && rustfmt --edition 2021 --check src-tauri/core/mod.rs src-tauri/src/*.rs benches/perf.rs"
   },
   "devDependencies": {

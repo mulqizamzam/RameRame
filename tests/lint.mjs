@@ -23,4 +23,12 @@ const cap = JSON.parse(read("src-tauri/capabilities/default.json"));
 assert.deepEqual(cap.webviews, ["ui"], "IPC capability must stay on the local UI webview");
 assert.ok(!("remote" in cap), "no remote IPC capability");
 
-console.log("ok - lint invariants (no eval, no inline handlers, CSP + capability)");
+import { spawnSync } from "node:child_process";
+const syntaxTargets = [...jsFiles.map((f) => "ui/js/" + f), "ui/icons.js",
+  ...readdirSync(new URL("tests/", root)).filter((f) => f.endsWith(".mjs")).map((f) => "tests/" + f)];
+for (const target of syntaxTargets) {
+  const res = spawnSync(process.execPath, ["--check", new URL(target, root).pathname.replace(/^\/([A-Za-z]:)/, "$1")], { encoding: "utf8" });
+  assert.equal(res.status, 0, "syntax error in " + target + ": " + (res.stderr || ""));
+}
+
+console.log("ok - lint invariants (no eval, no inline handlers, CSP + capability, JS syntax)");
