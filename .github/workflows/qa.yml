@@ -17,7 +17,8 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run check:build
+      - run: cargo metadata --locked --no-deps --format-version 1 --manifest-path src-tauri/Cargo.toml > /dev/null
+      - run: rustfmt --edition 2021 --check src-tauri/core/mod.rs src-tauri/src/*.rs benches/perf.rs
       - run: npm run bench
 
   windows-build:

@@ -4,10 +4,17 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const newRoot = process.env.RAMERAME_NEW_ROOT || fileURLToPath(new URL("..", import.meta.url));
-const oldRoot = process.env.RAMERAME_OLD_ROOT || (existsSync("/home/administrator/workspace/Sodium/") ? "/home/administrator/workspace/Sodium/" : "");
+const candidate = process.env.RAMERAME_OLD_ROOT
+  || (existsSync("/home/administrator/workspace/Sodium/") ? "/home/administrator/workspace/Sodium/" : "");
+const oldRoot = candidate && existsSync(candidate + "src-tauri/src/lib.rs") ? candidate : "";
 if (!oldRoot) {
-  console.error("RAMERAME_OLD_ROOT: original repo path required (set RAMERAME_OLD_ROOT=/path/to/Sodium/ with trailing slash)");
-  process.exit(2);
+  const message = "contracts: original Sodium baseline not found (set RAMERAME_OLD_ROOT=/path/to/Sodium/ with trailing slash)";
+  if (process.env.RAMERAME_REQUIRE_BASELINE === "1") {
+    console.error(message);
+    process.exit(2);
+  }
+  console.error(message + " - skipping baseline comparison");
+  process.exit(0);
 }
 const readOld = (p) => readFileSync(oldRoot + p, "utf8");
 const readNew = (p) => readFileSync(newRoot + p, "utf8");

@@ -132,8 +132,11 @@ mod tests {
 
     #[test]
     fn concurrent_writes_leave_one_whole_value_and_no_temp_files() {
-        let dir =
-            std::env::temp_dir().join(format!("ramerame-atomic-{}-{}", std::process::id(), now_ms()));
+        let dir = std::env::temp_dir().join(format!(
+            "ramerame-atomic-{}-{}",
+            std::process::id(),
+            now_ms()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("value.json");
         let mut handles = Vec::new();

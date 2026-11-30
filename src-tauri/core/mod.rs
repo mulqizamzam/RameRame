@@ -552,7 +552,9 @@ mod tests {
         let applied = newer_snapshot(4, &incoming, &["a"]).unwrap();
         assert_eq!(applied.data.len(), 1);
         let saved = with_preserved_lock(applied.data, Some("blob".into()));
-        assert!(saved.iter().any(|(k, v)| k == "ramerame.lock" && v == "blob"));
+        assert!(saved
+            .iter()
+            .any(|(k, v)| k == "ramerame.lock" && v == "blob"));
     }
 
     #[test]
