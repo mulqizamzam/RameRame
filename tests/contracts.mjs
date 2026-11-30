@@ -65,6 +65,10 @@ assert.match(readNew("src-tauri/src/util.rs"), /pub fn init_log/, "runtime loggi
 assert.match(readNew("src-tauri/src/config.rs"), /backup_existing\(&target\)/, "config saves must stage a backup");
 assert.match(readNew("src-tauri/src/config.rs"), /config-recovered-from-backup/, "backup recovery must be observable");
 assert.match(readNew("src-tauri/src/lifecycle.rs"), /notifications::flush\(app, &state\)/, "shutdown must flush pending writes");
+const dlSource = readNew("src-tauri/src/downloads.rs");
+const settle = dlSource.slice(dlSource.indexOf("pub fn settle_popup_close("));
+assert.equal((settle.slice(0, settle.indexOf("\n}")).match(/\.lock\(\)/g) || []).length, 1,
+  "settle_popup_close must use one download lock, not three");
 const bundle = JSON.parse(readNew("src-tauri/tauri.conf.json")).bundle;
 assert.ok(bundle.icon && bundle.icon.length > 0, "bundle must declare app icons");
 assert.equal(bundle.windows?.nsis?.installerIcon, "icons/icon.ico");

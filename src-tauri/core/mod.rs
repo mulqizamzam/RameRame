@@ -52,7 +52,9 @@ pub fn valid_pin(pin: &str) -> bool {
 }
 
 pub fn is_youtube_host(host: &str) -> bool {
-    host.eq_ignore_ascii_case("youtube.com") || host.to_ascii_lowercase().ends_with(".youtube.com")
+    host.eq_ignore_ascii_case("youtube.com")
+        || (host.len() >= 12
+            && host.as_bytes()[host.len() - 12..].eq_ignore_ascii_case(b".youtube.com"))
 }
 
 pub fn label_for(id: &str) -> String {
@@ -64,7 +66,14 @@ pub fn id_from_label(label: &str) -> &str {
 }
 
 pub fn parse_unread(title: &str) -> usize {
-    let head: String = title.chars().take(40).collect();
+    // Byte index after 40 chars: same 40-character window as collect(),
+    // without allocating a String on every notification event.
+    let head_end = title
+        .char_indices()
+        .nth(40)
+        .map(|(i, _)| i)
+        .unwrap_or(title.len());
+    let head = &title[..head_end];
     let Some(open) = head.find('(') else { return 0 };
     let Some(close) = head[open + 1..].find(')') else {
         return 0;
@@ -207,9 +216,29 @@ pub fn eviction_victim(
     downloading: &HashSet<String>,
     max: usize,
 ) -> Option<String> {
-    plan_eviction(mru, pinned, protected, downloading, max)
-        .into_iter()
-        .next()
+    // plan_eviction takes the reversed eligible list, so its first victim
+    // is always the least-recently-used eligible label. Count in one pass
+    // and clone only when an eviction is actually due; max == 0 means
+    // unlimited, matching the shell's stored setting.
+    if max == 0 {
+        return None;
+    }
+    let mut count = 0usize;
+    let mut last: Option<&String> = None;
+    for label in mru {
+        if !pinned.contains(id_from_label(label))
+            && !protected.contains(label.as_str())
+            && !downloading.contains(label.as_str())
+        {
+            count += 1;
+            last = Some(label);
+        }
+    }
+    if count > max {
+        last.cloned()
+    } else {
+        None
+    }
 }
 
 pub fn plan_eviction(
@@ -355,6 +384,38 @@ mod tests {
         assert_eq!(parse_unread("(2024) Rekap"), 0);
         assert_eq!(parse_unread("(1000) TooMany"), 0);
         assert_eq!(parse_unread("No badge"), 0);
+    }
+
+    #[test]
+    fn parse_unread_keeps_40_char_window_and_unicode() {
+        assert_eq!(parse_unread(&("x".repeat(37) + "(5)")), 5);
+        assert_eq!(parse_unread(&("x".repeat(38) + "(5)")), 0);
+        assert_eq!(parse_unread(&("x".repeat(39) + "(5)")), 0);
+        assert_eq!(parse_unread(&("😀".repeat(20) + "(3)")), 3);
+        assert_eq!(parse_unread(&("😀".repeat(40) + "(3)")), 0);
+    }
+
+    #[test]
+    fn youtube_suffix_is_case_insensitive_and_anchored() {
+        assert!(is_youtube_host("www.youtube.com"));
+        assert!(is_youtube_host("WWW.YouTube.COM"));
+        assert!(is_youtube_host(".youtube.com"));
+        assert!(!is_youtube_host("notyoutube.com"));
+        assert!(!is_youtube_host("youtube.com.evil"));
+        assert!(!is_youtube_host("x.youtube.com.evil.test"));
+    }
+
+    #[test]
+    fn eviction_victim_skips_protected_lru_and_keeps_unlimited() {
+        let mru = labels(&["service-a", "service-b", "service-c", "service-d"]);
+        let none = HashSet::new();
+        let protected: HashSet<String> = ["service-d"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(
+            eviction_victim(&mru, &none, &protected, &none, 2),
+            Some("service-c".into())
+        );
+        assert_eq!(eviction_victim(&mru, &none, &protected, &none, 0), None);
+        assert_eq!(eviction_victim(&mru, &none, &protected, &none, 3), None);
     }
 
     #[test]

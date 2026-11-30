@@ -241,31 +241,27 @@ pub fn remove(app: &AppHandle, id: &str) {
 /// A deferred popup close completes when its last download leaves ops.
 pub fn settle_popup_close(app: &AppHandle) {
     let state = app.state::<AppState>();
-    if !state
-        .downloads
-        .lock()
-        .unwrap()
-        .popup_close_deferred
-        .load(std::sync::atomic::Ordering::SeqCst)
-    {
+    // One critical section: three separate locks here only added
+    // contention on the download-event thread.
+    let should_close = {
+        let guard = state.downloads.lock().unwrap();
+        if !guard
+            .popup_close_deferred
+            .load(std::sync::atomic::Ordering::SeqCst)
+        {
+            false
+        } else if guard.ops.values().any(|e| e.source == "link-popup") {
+            false
+        } else {
+            guard
+                .popup_close_deferred
+                .store(false, std::sync::atomic::Ordering::SeqCst);
+            true
+        }
+    };
+    if !should_close {
         return;
     }
-    if state
-        .downloads
-        .lock()
-        .unwrap()
-        .ops
-        .values()
-        .any(|e| e.source == "link-popup")
-    {
-        return;
-    }
-    state
-        .downloads
-        .lock()
-        .unwrap()
-        .popup_close_deferred
-        .store(false, std::sync::atomic::Ordering::SeqCst);
     if let Some(wv) = app.get_webview("link-popup") {
         let _ = wv.close();
     }
