@@ -11,6 +11,7 @@ mod bridge;
 mod commands;
 mod config;
 mod downloads;
+mod health;
 mod layout;
 mod lifecycle;
 mod lock;
@@ -157,6 +158,7 @@ pub fn run() {
             downloads::download_live_ids,
             downloads::download_forget,
             downloads::files_exist,
+            commands::app_health,
             commands::set_adblock_script,
             commands::set_adblock_enabled,
             commands::load_config,

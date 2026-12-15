@@ -2,15 +2,16 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
-  ADBLOCK_SHA256, ADBLOCK_VERSION, adblockReportTrusted, adblockTrusted, closeCommand, computeMute,
+  ADBLOCK_SHA256, ADBLOCK_VERSION, adblockReportTrusted, adblockTrusted, closeCommand, computeMute, filterDownloads, filterNotices,
   baseName, compareVersions, duplicateName, hostOf, iconSizeValue, importRevision, installerMatchesAsset, loadMute,
   lockIdleMinutes, maxAliveValue,
-  mergeNotice, mergeNoticeLists, normalizePin, notifModeOf, pickInstallerAsset, plainObject,
-  safeColor, sameGroupName, validHttpsUrl, validPinText, validServiceGroup, validServiceName, validServiceUrl, zoomScale,
+  mergeNotice, mergeNoticeLists, movedServiceOrder, normalizePin, notifModeOf, pickInstallerAsset, plainObject,
+  filterManagedServices, parseImportBackup, quickMatchScore, safeColor, sameGroupName, serviceAriaLabel, summarizeImport, themeModeValue, validHttpsUrl, validPinText, validServiceGroup, validServiceName, validServiceUrl, zoomScale,
   validUrl, validateImport, stringList, storedServices
 } from "../ui/js/core.js";
 import { CATALOG } from "../ui/js/store.js";
 import { ICON_PATHS } from "../ui/icons.js";
+import { buildHealthReport, formatHealthReport } from "../ui/js/health.js";
 
 assert.equal(hostOf("https://www.youtube.com/watch"), "youtube.com");
 assert.equal(hostOf("not a url"), "");
@@ -47,6 +48,183 @@ const manyNotices = mergeNoticeLists(
   [], 200);
 assert.equal(manyNotices.length, 200);
 assert.equal(manyNotices[0].at_ms, 249, "newest notifications stay first");
+const noticeRows = [
+  { service_id: "wa-1", title: "Pesan baru", body: "Dari Budi", at_ms: 2 },
+  { service_id: "tg-1", title: "Promo", body: "Diskon", at_ms: 1 },
+];
+assert.equal(filterNotices(noticeRows, "").length, 2, "empty search keeps every notification");
+assert.equal(filterNotices(noticeRows, "budi")[0].service_id, "wa-1", "search must be case-insensitive across body");
+assert.equal(filterNotices(noticeRows, "Telegram", (n) => n.service_id === "tg-1" ? "Telegram" : "WhatsApp")[0].service_id,
+  "tg-1", "search must also match the resolved service name");
+assert.equal(filterNotices(noticeRows, "missing").length, 0);
+assert.equal(filterNotices(null, "x").length, 0);
+assert.ok(quickMatchScore("wa", "WhatsApp", "https://web.whatsapp.com/")
+  > quickMatchScore("wa", "Telegram", "https://web.telegram.org/"),
+  "a name prefix must outrank a weak match elsewhere");
+assert.ok(quickMatchScore("google", "Google Drive") > quickMatchScore("google", "Drive by Google"),
+  "a name prefix must outrank a substring in the name");
+assert.ok(quickMatchScore("calendar", "Google Calendar") > quickMatchScore("calendar", "Recalendar"),
+  "a word prefix must outrank a plain substring");
+assert.ok(quickMatchScore("web", "WhatsApp", "https://web.whatsapp.com/")
+  > quickMatchScore("web", "Wunderlist", "https://example.test/"),
+  "a keyword substring must outrank a subsequence");
+assert.equal(quickMatchScore("zz", "WhatsApp", "https://web.whatsapp.com/"), 0);
+const order = [{ id: "a" }, { id: "b" }, { id: "c" }];
+const movedUp = movedServiceOrder(order, "b", -1);
+assert.deepEqual(movedUp.map((s) => s.id), ["b", "a", "c"], "moving up must swap with the previous service");
+assert.deepEqual(movedServiceOrder(order, "b", 1).map((s) => s.id), ["a", "c", "b"]);
+assert.deepEqual(movedServiceOrder(order, "a", -1).map((s) => s.id), ["a", "b", "c"],
+  "moving the first service up must be a no-op");
+assert.deepEqual(movedServiceOrder(order, "c", 2).map((s) => s.id), ["a", "b", "c"],
+  "out-of-range moves must not wrap");
+assert.deepEqual(movedServiceOrder(order, "missing", 1).map((s) => s.id), ["a", "b", "c"]);
+assert.deepEqual(order.map((s) => s.id), ["a", "b", "c"], "reordering must not mutate the input list");
+const currentServices = [
+  { id: "wa", name: "WA", url: "https://wa.test/", color: "#262a33", iconColor: "#ffffff" },
+  { id: "old", name: "Old", url: "https://old.test/" },
+];
+const importSnap = { rev: 4, data: {
+  "ramerame.services": JSON.stringify([
+    { id: "wa", name: "WA", url: "https://wa.test/", color: "#262a33", iconColor: "#ffffff" },
+    { id: "tg", name: "Telegram", url: "https://tg.test/" },
+  ]),
+  "ramerame.maxAlive": "3",
+} };
+validateImport(importSnap);
+const importSummary = summarizeImport(currentServices, { "ramerame.maxAlive": "1" }, importSnap);
+assert.deepEqual(importSummary, { added: 1, removed: 1, changed: 0, changedKeys: 1, total: 2 },
+  "import preview must count added, removed, edited services and changed settings");
+const changedSnap = { rev: 5, data: {
+  "ramerame.services": JSON.stringify([
+    { id: "wa", name: "WhatsApp", url: "https://wa.test/" },
+  ]),
+} };
+validateImport(changedSnap);
+const changedSummary = summarizeImport(currentServices, { "ramerame.maxAlive": "3" }, changedSnap);
+assert.equal(changedSummary.changed, 1, "edited service must be reported");
+assert.equal(changedSummary.removed, 1, "removed service must be reported");
+assert.equal(changedSummary.changedKeys, 1, "missing setting key counts as a change");
+const downloadRows = [
+  { name: "Laporan.pdf", path: "C:\\Unduhan\\Laporan.pdf", source: "wa", status: "downloading" },
+  { name: "Arsip.zip", path: "C:\\Unduhan\\Arsip.zip", source: "tg", status: "completed" },
+  { name: "Gagal.exe", path: "", source: "github", status: "failed" },
+  { name: "Jeda.mp4", path: "D:\\Video\\Jeda.mp4", source: "youtube", status: "paused" },
+];
+const downloadLabel = (row) => ({ wa: "WhatsApp", tg: "Telegram", youtube: "YouTube" }[row.source] || row.source);
+assert.equal(filterDownloads(downloadRows, "", "all").length, 4);
+assert.equal(filterDownloads(downloadRows, "", "active").length, 2, "paused downloads belong to the active bucket");
+assert.equal(filterDownloads(downloadRows, "", "completed")[0].name, "Arsip.zip");
+assert.equal(filterDownloads(downloadRows, "", "problem")[0].name, "Gagal.exe");
+assert.equal(filterDownloads(downloadRows, "laporan")[0].source, "wa", "search must match names case-insensitively");
+assert.equal(filterDownloads(downloadRows, "youtube", "all", downloadLabel)[0].name, "Jeda.mp4",
+  "search must match the resolved service label");
+assert.equal(filterDownloads(downloadRows, "video", "all")[0].name, "Jeda.mp4", "search must match paths");
+assert.equal(filterDownloads(downloadRows, "", "bogus").length, 4, "unknown status falls back to all");
+assert.equal(filterDownloads(null, "x").length, 0);
+assert.equal(themeModeValue("dark"), "dark");
+assert.equal(themeModeValue("light"), "light");
+assert.equal(themeModeValue("auto"), "auto");
+assert.equal(themeModeValue("neon"), "auto", "unknown theme modes must fall back to system");
+assert.equal(serviceAriaLabel("WhatsApp", false, true, 3), "WhatsApp, dipin, 3 belum dibaca");
+assert.equal(serviceAriaLabel("Telegram", true, false, 0), "Telegram, nonaktif");
+assert.equal(serviceAriaLabel("", false, false, 0), "Layanan");
+const managed = [
+  { id: "wa", name: "WhatsApp", url: "https://wa.test/", group: "Chat" },
+  { id: "tg", name: "Telegram", url: "https://tg.test/", group: "Chat" },
+  { id: "yt", name: "YouTube", url: "https://yt.test/", group: "Video" },
+];
+const pinned = new Set(["wa"]);
+const disabled = new Set(["tg"]);
+assert.equal(filterManagedServices(managed, "", "all", pinned, disabled).length, 3);
+assert.deepEqual(filterManagedServices(managed, "", "active", pinned, disabled).map((s) => s.id), ["wa", "yt"]);
+assert.deepEqual(filterManagedServices(managed, "", "disabled", pinned, disabled).map((s) => s.id), ["tg"]);
+assert.deepEqual(filterManagedServices(managed, "", "pinned", pinned, disabled).map((s) => s.id), ["wa"]);
+assert.equal(filterManagedServices(managed, "video", "all", pinned, disabled)[0].id, "yt",
+  "manager search must match group names");
+assert.equal(filterManagedServices(managed, "wa.test", "all", pinned, disabled)[0].id, "wa",
+  "manager search must match URLs");
+assert.equal(filterManagedServices(managed, "", "bogus", pinned, disabled).length, 3);
+assert.equal(filterManagedServices(null, "x").length, 0);
+const healthServices = [
+  { id: "wa", name: "WhatsApp" }, { id: "tg", name: "Telegram" }, { id: "yt", name: "YouTube" },
+];
+const healthSnapshot = {
+  version: "0.16.1",
+  alive_services: ["service-wa", "service-tg"],
+  active_service: "service-wa",
+  companion_service: "service-tg",
+  pinned_count: 1,
+  max_alive: 2,
+  bridge_attached: 2,
+  downloads_active: 1,
+  notifications_count: 4,
+  tray_ready: true,
+  split_mode: true,
+  split_gate: true,
+  lock_configured: true,
+  app_locked: false,
+  storage: {
+    app_data_dir: true, config: true, config_backup: true,
+    notifications: true, notifications_backup: true,
+    config_bytes: 100, config_backup_bytes: 90,
+    notifications_bytes: 50, notifications_backup_bytes: 40, log_bytes: 200,
+  },
+};
+const healthNow = 1_800_000_000_000;
+const healthy = buildHealthReport({
+  snapshot: healthSnapshot,
+  services: healthServices,
+  pinned: new Set(["wa"]),
+  disabled: new Set(),
+  activeId: "wa",
+  companionId: "tg",
+  errors: [],
+  storage: { load: "loaded", saveError: "" },
+  now: healthNow,
+});
+assert.equal(healthy.overall, "ok", "matching shell and UI state must be healthy");
+assert.deepEqual(healthy.counts, {
+  total: 3, enabled: 3, disabled: 0, pinned: 1, alive: 2, staleLive: 0, disabledLive: 0,
+  activeMissing: 0, overBudget: 0, errors: 0, recentErrors: 0,
+  downloads: 1, notifications: 4, bridge: 2,
+});
+assert.ok(healthy.checks.some((check) => check.id === "runtime-sync" && check.level === "ok"));
+const healthText = formatHealthReport(healthy);
+assert.match(healthText, /RameRame v0\.16\.1 — OK/);
+assert.match(healthText, /Tidak ada/);
+assert.doesNotMatch(healthText, /https?:\/\//, "health text must not expose service URLs");
+const drift = buildHealthReport({
+  snapshot: { ...healthSnapshot, alive_services: ["service-wa", "service-ghost"],
+    active_service: "service-tg", companion_service: null, split_mode: false, tray_ready: false },
+  services: [{ id: "wa", name: "WhatsApp" }, { id: "tg", name: "Telegram" }],
+  pinned: new Set(),
+  disabled: new Set(["wa"]),
+  errors: [{ scope: "menyimpan", message: "disk penuh", at: healthNow - 1000 }],
+  storage: { load: "timeout", saveError: "" },
+  now: healthNow,
+});
+const checkLevel = (report, id) => report.checks.find((check) => check.id === id)?.level;
+assert.equal(checkLevel(drift, "disabled-live"), "warn");
+assert.equal(checkLevel(drift, "stale-live"), "warn");
+assert.equal(checkLevel(drift, "active-missing"), "warn");
+assert.equal(checkLevel(drift, "tray"), "warn");
+assert.equal(checkLevel(drift, "config"), "warn");
+assert.equal(checkLevel(drift, "errors"), "warn");
+assert.equal(drift.counts.disabledLive, 1);
+assert.equal(drift.counts.staleLive, 1);
+assert.equal(drift.counts.activeMissing, 1);
+assert.equal(drift.overall, "warn");
+const over = buildHealthReport({
+  snapshot: { ...healthSnapshot, alive_services: ["service-wa", "service-tg", "service-yt"],
+    active_service: "service-wa", companion_service: null, split_mode: false, max_alive: 1 },
+  services: healthServices, pinned: new Set(["wa"]), disabled: new Set(),
+  storage: { load: "loaded" }, now: healthNow,
+});
+assert.equal(checkLevel(over, "budget"), "warn");
+assert.equal(over.counts.overBudget, 1, "non-pinned non-active WebViews beyond max_alive count as over budget");
+const offline = buildHealthReport({ snapshot: null, services: healthServices, errors: [], storage: {} });
+assert.equal(offline.overall, "fail");
+assert.equal(checkLevel(offline, "runtime"), "fail");
 assert.ok(validUrl("https://example.com/"), "plain https URL must pass");
 assert.ok(validUrl("HTTP://localhost:8080"), "uppercase http URL must pass");
 for (const bad of ["https://", "https:///x", "https://?q=1", "https://#frag",
@@ -156,6 +334,19 @@ assert.throws(() => validateImport({ rev: -1, data: {
 assert.throws(() => validateImport({ rev: 1.5, data: {
   "ramerame.services": JSON.stringify([{ id: "x", name: "X", url: "https://x.test/" }]) } }),
   "fractional revision must be refused");
+const backup = parseImportBackup(JSON.stringify({ rev: 3, at: 1700000000000, data: {
+  "ramerame.services": JSON.stringify([{ id: "wa", name: "WA", url: "https://web.whatsapp.com/" }])
+} }));
+assert.equal(backup.serviceCount, 1, "recovery snapshot must report its service count");
+assert.equal(backup.at, 1700000000000);
+assert.equal(parseImportBackup("not-json"), null);
+assert.equal(parseImportBackup(JSON.stringify({ rev: 1, at: 1, data: {
+  "ramerame.services": JSON.stringify([{ id: "wa", name: "WA", url: "https://web.whatsapp.com/" }]),
+  "ramerame.lock": "reserved"
+} })), null, "recovery snapshot must not carry reserved keys");
+assert.equal(parseImportBackup(JSON.stringify({ rev: 1, at: 1, data: {
+  "ramerame.services": JSON.stringify([{ id: "bad id", name: "Bad", url: "https://x.test/" }])
+} })), null, "invalid services must invalidate the recovery snapshot");
 assert.equal(normalizePin("a1b2c3x4"), "1234");
 assert.equal(normalizePin("1234567"), "123456");
 assert.ok(validPinText("1234") && validPinText("123456"));
@@ -266,9 +457,31 @@ assert.match(dlSrc, /ramerame\.dlSeenAt[\s\S]{0,120}scheduleSave\(\)/, "opening 
 assert.match(dlSrc, /files_exist/, "download drawer must detect stale files");
 assert.match(dlSrc, /\/dtk/, "download drawer must show speed");
 assert.match(dlSrc, /toLocaleDateString/, "download history must be grouped by day");
+assert.match(dlSrc, /filterDownloads\(rows, el\("dlFilter"\)[\s\S]{0,250}nameOf\(row\.source\)/,
+  "download drawer must filter rows by query, status, and resolved service label");
+assert.match(dlSrc, /Tidak ada unduhan yang cocok/,
+  "download drawer must distinguish filtered-empty from no history");
 assert.ok(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8").includes("inboxMarkRead"));
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"), /id="inboxFilter"/,
+  "notification drawer must expose a search field");
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"), /<html lang="id" data-theme="auto">/,
+  "document must default to the system theme");
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /id="themeMode"[\s\S]{0,320}Gelap[\s\S]{0,220}Terang/,
+  "appearance settings must expose system, dark, and light themes");
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /id="manageFilter"[\s\S]{0,380}id="manageStatus"[\s\S]{0,320}Nonaktif[\s\S]{0,200}Dipin/,
+  "service management must expose search and status controls");
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /id="dlFilter"[\s\S]{0,400}id="dlStatus"[\s\S]{0,500}Berjalan[\s\S]{0,200}Bermasalah/,
+  "download drawer must expose search and status controls");
 assert.match(readFileSync(new URL("../src-tauri/src/notifications.rs", import.meta.url), "utf8"),
   /outcome != NoticeOutcome::Dropped[\s\S]{0,220}notif-added/, "replaced notifications must reach the UI");
+const notifRs = readFileSync(new URL("../src-tauri/src/notifications.rs", import.meta.url), "utf8");
+assert.match(notifRs, /fn load_from[\s\S]{0,900}backup_path\(primary\)[\s\S]{0,500}notifications-recovered-from-backup/,
+  "notifications must recover from the last valid backup when the primary store is corrupt");
+assert.match(notifRs, /pub fn notifications_clear[\s\S]{0,300}remove_file\(backup_path\(&path\)\)/,
+  "clearing notifications must remove the stale recovery backup");
 assert.match(readFileSync(new URL("../ui/js/notifications.js", import.meta.url), "utf8"),
   /mergeNotice\(S\.inboxItems, note\)/, "UI must merge notification updates by tag");
 const notifSrc = readFileSync(new URL("../ui/js/notifications.js", import.meta.url), "utf8");
@@ -279,6 +492,10 @@ assert.match(notifSrc, /export async function clearInbox\(\)[\s\S]{0,300}schedul
   "clearing the inbox must persist the seen timestamp");
 assert.match(notifSrc, /mergeNoticeLists\(list, S\.inboxItems\)/,
   "initial inbox load must merge with live events");
+assert.match(notifSrc, /filterNotices\(S\.inboxItems, query/,
+  "notification drawer must filter rendered cards by the search query");
+assert.match(notifSrc, /card\.tabIndex = 0;[\s\S]{0,220}setAttribute\("role", "button"\)[\s\S]{0,650}event\.key !== "Enter" && event\.key !== " "/,
+  "notification cards must be keyboard-operable buttons");
 const updaterSrc = readFileSync(new URL("../ui/js/updater.js", import.meta.url), "utf8");
 assert.match(updaterSrc, /const asset = pickInstallerAsset\(release\.assets\)/,
   "updates must select only an executable installer asset");
@@ -320,6 +537,30 @@ assert.match(lockRs, /pub fn lock_hello_verify\([\s\S]{0,1700}clear_failures\(&s
   "successful Hello verification must clear PIN failure counters");
 const settingsSrc = readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8");
 assert.match(settingsSrc, /ramerame\.preImportBackup/, "import must keep a recovery snapshot");
+assert.match(settingsSrc, /restoreBackup[\s\S]{0,200}parseImportBackup/,
+  "settings must validate and expose the pre-import recovery snapshot");
+assert.match(settingsSrc, /export async function restoreBackup\(\)[\s\S]{0,900}await applySnapshotState/,
+  "restoring the recovery snapshot must reuse the import reconciliation path");
+assert.match(settingsSrc, /movedServiceOrder\(S\.services, service\.id, delta\)/,
+  "service management must reorder through the pure helper");
+assert.match(settingsSrc, /Naikkan " \+ service\.name[\s\S]{0,500}Turunkan " \+ service\.name/,
+  "service management must expose up and down reorder controls");
+assert.match(settingsSrc, /summarizeImport\(S\.services, localConfigData\(\), snap\)/,
+  "import confirmation must summarize the actual changes");
+assert.match(settingsSrc, /summarizeImport\(S\.services, localConfigData\(\), backup\.snap\)/,
+  "restore confirmation must summarize the actual changes");
+assert.match(settingsSrc, /filterManagedServices\(S\.services, query, status, S\.pinned, S\.disabled\)/,
+  "service management must filter through the pure helper");
+assert.match(settingsSrc, /Layanan tidak ditemukan/,
+  "service management must distinguish filtered-empty from no services");
+assert.match(settingsSrc, /dataset\.theme = S\.themeMode[\s\S]{0,120}write\("ramerame\.theme", S\.themeMode\)/,
+  "theme selection must apply immediately and persist locally");
+assert.match(readFileSync(new URL("../ui/js/main.js", import.meta.url), "utf8"),
+  /hydrate\(\);\s*document\.documentElement\.dataset\.theme = S\.themeMode/,
+  "boot must apply the saved theme before rendering");
+assert.match(readFileSync(new URL("../ui/style.css", import.meta.url), "utf8"),
+  /:root\[data-theme="light"\][\s\S]{0,800}:root\[data-theme="auto"\]/,
+  "explicit light and system-following themes must both have CSS tokens");
 assert.match(settingsSrc, /pinned: false/, "import must unpin removed services in Rust");
 assert.match(settingsSrc, /split_set_companion/, "import must clear a stale companion");
 assert.ok(settingsSrc.indexOf("const oldIds") < settingsSrc.indexOf("hydrate();"), "old service map must be captured before apply");
@@ -340,6 +581,10 @@ assert.match(settingsSrc, /askConfirm\("Hapus layanan"[\s\S]{0,900}clearServiceS
   "settings delete must clear stale split references");
 const servicesSrc = readFileSync(new URL("../ui/js/services.js", import.meta.url), "utf8");
 assert.match(servicesSrc, /name: duplicateName\(service\.name\)/, "duplicate action must respect the name limit");
+assert.match(servicesSrc, /button\.setAttribute\("aria-label", serviceAriaLabel\(service\.name/,
+  "service rail buttons must expose an accessible label");
+assert.match(servicesSrc, /paintBadge\(button, count, button\);[\s\S]{0,220}setAttribute\("aria-label", serviceAriaLabel/,
+  "unread badge updates must refresh the accessible label");
 assert.match(servicesSrc, /export function toggleDisabled[\s\S]{0,600}clearServiceSplit\(service\.id\)/,
   "disabling a companion must clear and persist split state");
 assert.match(servicesSrc, /S\.companionId = "";[\s\S]{0,180}split_set_companion", \{ id: null, url: null \}/,
@@ -401,6 +646,9 @@ assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8")
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
   /S\.services\.filter\(\(s\) => !S\.disabled\.has\(s\.id\)\)\.map/,
   "quick switch must not offer disabled services that cannot open");
+assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
+  /quickMatchScore\(query, entry\.label, entry\.keywords \|\| ""\)[\s\S]{0,500}b\.strength - a\.strength \|\| Number\(b\.pinned\) - Number\(a\.pinned\)/,
+  "quick switch must rank matches by relevance and use pin state as a tie-breaker");
 assert.match(readFileSync(new URL("../src-tauri/src/commands.rs", import.meta.url), "utf8"),
   /pub fn tray_ready\(state: State<'_, AppState>\) -> bool/,
   "UI must be able to query tray availability");
@@ -440,4 +688,24 @@ assert.match(splitSrc, /export async function exitSplit\(\)[\s\S]{0,420}catch \{
   "a failed native split exit must restore the UI state");
 assert.match(splitSrc, /export async function setCompanion\(service\)[\s\S]{0,700}catch \{[\s\S]{0,240}S\.companionId = previous;[\s\S]{0,220}toast\("Gagal mengganti panel pendamping\."\)/,
   "a failed companion switch must restore the previous companion");
+assert.match(html, /data-section="diagnostik"[\s\S]{0,1800}id="diagRefresh"[\s\S]{0,300}id="diagCopy"[\s\S]{0,500}id="diagSummary"[\s\S]{0,500}id="diagChecks"[\s\S]{0,500}id="diagServices"[\s\S]{0,500}id="diagErrors"/,
+  "settings must expose a diagnostics tab with refresh, copy, and report sections");
+const diagnosticsSrc = readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8");
+assert.match(diagnosticsSrc, /invoke\("app_health"\)[\s\S]{0,1500}errors: S\.errors,[\s\S]{0,220}storage: S\.storage,/,
+  "diagnostics UI must consume authoritative shell facts and local error/storage state");
+assert.match(settingsSrc, /if \(section === "diagnostik"\) refreshDiagnostics\(\)/,
+  "opening the diagnostics tab must refresh its report");
+assert.match(settingsSrc, /wireDiagnostics\(\);/,
+  "settings wiring must connect diagnostic refresh and copy controls");
+const healthRs = readFileSync(new URL("../src-tauri/src/health.rs", import.meta.url), "utf8");
+assert.match(healthRs, /pub fn storage_for\(dir: &Path\) -> StorageHealth[\s\S]{0,900}log_bytes: file_len\(&log_path\(dir\)\)/,
+  "shell health must report local storage presence and bounded sizes");
+assert.match(healthRs, /pub fn snapshot\(app: &AppHandle, state: &AppState\) -> HealthSnapshot[\s\S]{0,1800}app_locked,\s*storage,/,
+  "shell health must snapshot live service, bridge, download, lock, and storage state");
+assert.match(readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8"),
+  /commands::app_health,/,
+  "the app_health command must be registered");
+assert.match(readFileSync(new URL("../ui/js/store.js", import.meta.url), "utf8"),
+  /S\.storage\.saveError = message/,
+  "configuration save failures must be observable to diagnostics");
 console.log("ok - browser-side pure logic matches original behavioral cases");

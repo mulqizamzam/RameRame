@@ -39,7 +39,7 @@ RameRame membuka banyak layanan web (WhatsApp, Telegram, YouTube, Gmail, dan 27 
 | Kunci aplikasi | PIN 4–6 digit (DPAPI) + opsional Windows Hello; bukan enkripsi data |
 | Adblock YouTube | Skrip bawaan + pembaruan yang Divalidasi dengan SHA-256 |
 | Pembaruan aplikasi | Cek rilis GitHub, unduh installer, pasang via tombol |
-| Impor/ekspor | Snapshot JSON maks. 16 MB dengan backup sebelum impor |
+| Impor/ekspor | Snapshot JSON maks. 16 MB dengan backup sebelum impor dan pemulihan satu klik |
 | Shortcut | `Ctrl+1..9`, `Alt+Space`, `Ctrl+,`, `Alt+Shift+L` |
 | Tray | Buka, Mode Senyap, Kunci, Keluar; tombol close menyembunyikan ke tray |
 
@@ -47,12 +47,12 @@ RameRame membuka banyak layanan web (WhatsApp, Telegram, YouTube, Gmail, dan 27 
 
 `npm test` (lulus di host ini) memastikan:
 
-- **53** nama perintah Tauri, sama dengan aplikasi asli;
+- **55** perintah Tauri: 53 nama asli tetap ada, ditambah command aditif yang kompatibel;
 - **16** nama event dengan bentuk payload yang sama;
 - **23** kunci konfigurasi dengan bentuk `config.json` `{ rev, data }`;
 - laporan jembatan: `{v:1,t:"hello"|"notif"|"pagepointer"}`;
 - versi `0.16.1`;
-- 15 tes inti Rust + 3 tes utilitas Rust + tes logika browser + alur konfigurasi.
+- 18 tes inti Rust + 5 tes utilitas Rust + 27 tes pustaka Rust total + tes logika browser + alur konfigurasi.
 
 ## Persyaratan
 
@@ -87,7 +87,7 @@ Ikon aplikasi sudah tersedia di `src-tauri/icons/` (dibuat dari `icon-source.png
 | [Memulai](docs/getting-started.id.md) | Instal, pertama kali jalan, layanan pertama |
 | [Panduan pengguna](docs/user-guide.id.md) | Semua fitur yang terlihat pengguna |
 | [Arsitektur & pengembangan](docs/architecture.id.md) | Modul, alur data, keamanan, build, CI |
-| [Referensi teknis](docs/reference.id.md) | 54 perintah, 16 event, 23 kunci config, protokol bridge |
+| [Referensi teknis](docs/reference.id.md) | 55 perintah, 16 event, 23 kunci config, protokol bridge |
 | [Troubleshooting & FAQ](docs/troubleshooting.id.md) | Masalah umum, pemulihan, batasan |
 | [Glosarium](docs/glossary.id.md) | Istilah untuk pemula |
 | [Operasi (existing)](docs/OPERATIONS.md) | Catatan operasional ringkas dalam bahasa Inggris |
@@ -122,7 +122,7 @@ docs/                     dokumentasi bilingual + OPERATIONS.md
 
 ## Verifikasi yang sudah dilakukan
 
-- `npm test` → lulus (`TEST_EXIT:0`), termasuk 15/15 tes `core` dan 3/3 tes `util`.
+- `npm test` → lulus (`TEST_EXIT:0`), termasuk 18/18 tes `core` dan 5/5 tes `util`; `cargo test --lib` → 27/27 lulus.
 - `node --check` untuk semua file JS → lulus lewat `npm run lint` di CI.
 - `cargo check --release` untuk target Windows → lulus (Rust 1.100.1, MSVC toolchain).
 - Installer NSIS dibangun di Windows 10/11: `RameRame_0.16.1_x64-setup.exe` (2,2 MiB), dipasang senyap, aplikasi terbuka dengan jendela "RameRame" dan menulis `ramerame.log` (`startup`, `health-config-ok/empty`).

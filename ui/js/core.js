@@ -25,6 +25,22 @@ export function zoomScale(perService, fallback = 1) {
   const def = Number(fallback);
   return Number.isFinite(def) ? Math.min(2, Math.max(0.5, def)) : 1;
 }
+/** @param {unknown} raw */
+export function themeModeValue(raw) {
+  return raw === "dark" || raw === "light" ? raw : "auto";
+}
+/**
+ * Build the accessible rail label for a service button.
+ * @param {unknown} name @param {unknown} disabled @param {unknown} pinned @param {unknown} unread
+ */
+export function serviceAriaLabel(name, disabled = false, pinned = false, unread = 0) {
+  const parts = [String(name || "Layanan")];
+  if (disabled) parts.push("nonaktif");
+  if (pinned) parts.push("dipin");
+  const count = Number(unread) || 0;
+  if (count > 0) parts.push(count + " belum dibaca");
+  return parts.join(", ");
+}
 
 // PIN gate helpers. Kept here so the DOM lock screen and Node tests
 // validate exactly the same input.
@@ -126,6 +142,146 @@ export function mergeNoticeLists(stored, live, max = 200) {
   }
   out.sort((a, b) => (Number(b.at_ms) || 0) - (Number(a.at_ms) || 0));
   return out.slice(0, max);
+}
+/** @param {any[]} list @param {unknown} query @param {(note: any) => string} [label] */
+export function filterNotices(list, query, label = () => "") {
+  const q = String(query || "").trim().toLowerCase();
+  if (!Array.isArray(list)) return [];
+  if (!q) return list.slice();
+  return list.filter((note) => {
+    if (!note || typeof note !== "object") return false;
+    return [note.title, note.body, note.service_id, label(note)]
+      .some((value) => String(value || "").toLowerCase().includes(q));
+  });
+}
+/**
+ * Relevance score for quick-switch and command-palette searches. Higher is
+ * better; zero means no match. Exact names beat prefixes, then word starts,
+ * substrings, keyword matches, and finally subsequence matches.
+ * @param {unknown} query @param {unknown} label @param {unknown} [keywords]
+ */
+export function quickMatchScore(query, label, keywords = "") {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return 0;
+  const name = String(label || "").toLowerCase();
+  const extra = String(keywords || "").toLowerCase();
+  if (name === q) return 1000;
+  if (name.startsWith(q)) return 900;
+  if (name.split(/\s+/).some((word) => word.startsWith(q))) return 800;
+  if (name.includes(q)) return 700;
+  if (extra.includes(q)) return 500;
+  /** @param {string} needle @param {string} haystack */
+  const subsequence = (needle, haystack) => {
+    let at = 0;
+    for (const char of haystack) {
+      if (char === needle[at]) at += 1;
+      if (at === needle.length) return true;
+    }
+    return false;
+  };
+  if (subsequence(q, name)) return 300;
+  if (subsequence(q, extra)) return 200;
+  return 0;
+}
+/**
+ * Return a copy of the service list with one entry moved by delta positions.
+ * Missing ids and out-of-range moves leave the order unchanged.
+ * @param {any[]} services @param {unknown} id @param {number} delta
+ */
+export function movedServiceOrder(services, id, delta) {
+  const list = Array.isArray(services) ? services.slice() : [];
+  const index = list.findIndex((service) => service && service.id === id);
+  const target = index + Number(delta);
+  if (index < 0 || !Number.isInteger(delta) || target < 0 || target >= list.length || target === index) {
+    return list;
+  }
+  const [service] = list.splice(index, 1);
+  list.splice(target, 0, service);
+  return list;
+}
+/**
+ * Compare the current managed settings and services with a validated import
+ * snapshot so the confirmation dialog can describe the real changes.
+ * @param {any[]} currentServices @param {Record<string, string>} currentData @param {any} snap
+ */
+export function summarizeImport(currentServices, currentData, snap) {
+  /** @type {any[]} */
+  const currentList = Array.isArray(currentServices) ? currentServices : [];
+  /** @type {any[]} */
+  let importedList = [];
+  try {
+    importedList = JSON.parse(snap.data["ramerame.services"]);
+  } catch {}
+  const currentById = new Map(currentList.filter((s) => s && s.id).map((s) => [s.id, s]));
+  const importedById = new Map(importedList.filter((s) => s && s.id).map((s) => [s.id, s]));
+  let added = 0;
+  let removed = 0;
+  let changed = 0;
+  for (const [id, service] of importedById) {
+    if (!currentById.has(id)) {
+      added += 1;
+    } else if (JSON.stringify(currentById.get(id)) !== JSON.stringify(service)) {
+      changed += 1;
+    }
+  }
+  for (const id of currentById.keys()) {
+    if (!importedById.has(id)) removed += 1;
+  }
+  const beforeData = currentData && typeof currentData === "object" ? currentData : {};
+  let changedKeys = 0;
+  for (const key of CFG_KEYS) {
+    if (key === "ramerame.services") continue;
+    const before = Object.prototype.hasOwnProperty.call(beforeData, key) ? beforeData[key] : null;
+    const after = Object.prototype.hasOwnProperty.call(snap.data, key) ? snap.data[key] : null;
+    if (before !== after) changedKeys += 1;
+  }
+  return { added, removed, changed, changedKeys, total: importedById.size };
+}
+/**
+ * Filter download rows by a free-text query and status bucket. Running,
+ * paused, and interrupted rows share the "active" bucket.
+ * @param {any[]} rows @param {unknown} query @param {unknown} status
+ * @param {(row: any) => string} [label]
+ */
+export function filterDownloads(rows, query, status = "all", label = () => "") {
+  const q = String(query || "").trim().toLowerCase();
+  const statusKey = String(status || "all");
+  const wanted = ["all", "active", "completed", "problem"].includes(statusKey) ? statusKey : "all";
+  if (!Array.isArray(rows)) return [];
+  return rows.filter((row) => {
+    if (!row || typeof row !== "object") return false;
+    const value = String(row.status || "completed");
+    const bucket = value === "downloading" || value === "paused" || value === "interrupted"
+      ? "active"
+      : value === "completed" ? "completed" : "problem";
+    if (wanted !== "all" && bucket !== wanted) return false;
+    if (!q) return true;
+    return [row.name, row.path, row.source, label(row)]
+      .some((item) => String(item || "").toLowerCase().includes(q));
+  });
+}
+/**
+ * Filter the Settings service manager by text and membership status.
+ * @param {any[]} services @param {unknown} query @param {unknown} status
+ * @param {Set<string>} [pinned] @param {Set<string>} [disabled]
+ */
+export function filterManagedServices(services, query = "", status = "all",
+  pinned = new Set(), disabled = new Set()) {
+  const q = String(query || "").trim().toLowerCase();
+  const statusKey = String(status || "all");
+  const wanted = ["all", "active", "disabled", "pinned"].includes(statusKey) ? statusKey : "all";
+  if (!Array.isArray(services)) return [];
+  return services.filter((service) => {
+    if (!service || typeof service !== "object") return false;
+    const isPinned = pinned instanceof Set && pinned.has(service.id);
+    const isDisabled = disabled instanceof Set && disabled.has(service.id);
+    if (wanted === "active" && isDisabled) return false;
+    if (wanted === "disabled" && !isDisabled) return false;
+    if (wanted === "pinned" && !isPinned) return false;
+    if (!q) return true;
+    return [service.name, service.url, service.group]
+      .some((value) => String(value || "").toLowerCase().includes(q));
+  });
 }
 /** @param {unknown} a @param {unknown} b */
 export function sameGroupName(a, b) {
@@ -333,4 +489,36 @@ export function validateImport(snap) {
   }
   snap.data["ramerame.services"] = JSON.stringify(list);
   return list;
+}
+
+/**
+ * Validate the local pre-import recovery snapshot. It is written by the app
+ * from managed keys only, so unknown or reserved keys invalidate it.
+ * @param {unknown} raw
+ */
+export function parseImportBackup(raw) {
+  let parsed;
+  try {
+    parsed = JSON.parse(String(raw || ""));
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  if (!parsed.data || typeof parsed.data !== "object" || Array.isArray(parsed.data)) return null;
+  if (Object.keys(parsed.data).some((key) => !CFG_KEYS.includes(key))) return null;
+  try {
+    validateImport(parsed);
+  } catch {
+    return null;
+  }
+  const at = Number(parsed.at);
+  let serviceCount = 0;
+  try {
+    serviceCount = JSON.parse(parsed.data["ramerame.services"]).length;
+  } catch {}
+  return {
+    snap: parsed,
+    at: Number.isFinite(at) && at > 0 ? at : 0,
+    serviceCount,
+  };
 }

@@ -1,5 +1,5 @@
 import { el, invoke, listen, S, scheduleSave, write } from "./store.js";
-import { mergeNotice, mergeNoticeLists } from "./core.js";
+import { filterNotices, mergeNotice, mergeNoticeLists } from "./core.js";
 import { closePanels } from "./panels.js";
 import { emptyState, toast } from "./ui.js";
 import { renderServices } from "./services.js";
@@ -28,8 +28,12 @@ function relative(ms) {
 export function renderInbox() {
   const list = el("inboxList");
   list.innerHTML = "";
+  const names = new Map(S.services.map((service) => [service.id, service.name]));
+  const query = el("inboxFilter") ? el("inboxFilter").value : "";
+  const notices = filterNotices(S.inboxItems, query,
+    (note) => names.get(note.service_id) || note.service_id);
   let lastDay = "";
-  for (const note of S.inboxItems) {
+  for (const note of notices) {
     const day = dayKey(note.at_ms);
     if (day !== lastDay) {
       const head = document.createElement("div");
@@ -49,18 +53,33 @@ export function renderInbox() {
     const service = S.services.find((s) => s.id === note.service_id);
     meta.textContent = (service ? service.name : note.service_id) + " · " + relative(note.at_ms);
     card.append(title, body, meta);
-    card.addEventListener("click", async () => {
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", "Buka " + (service ? service.name : note.service_id)
+      + ": " + (note.title || "notifikasi"));
+    const open = async () => {
       const target = S.services.find((s) => s.id === note.service_id);
       await closePanels();
       if (target) {
         const { switchTo } = await import("./services.js");
         switchTo(target);
       }
+    };
+    card.addEventListener("click", open);
+    card.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      open();
     });
     list.appendChild(card);
   }
   if (!list.children.length) {
-    list.appendChild(emptyState("\u2600", "Belum ada notifikasi", "Notifikasi dari layanan akan muncul di sini, dan dibersihkan otomatis saat Mode Senyap aktif."));
+    if (S.inboxItems.length && String(query || "").trim()) {
+      list.appendChild(emptyState("\u2600", "Notifikasi tidak ditemukan",
+        "Coba kata kunci lain, atau kosongkan kolom pencarian."));
+    } else {
+      list.appendChild(emptyState("\u2600", "Belum ada notifikasi", "Notifikasi dari layanan akan muncul di sini, dan dibersihkan otomatis saat Mode Senyap aktif."));
+    }
   }
 }
 
@@ -68,6 +87,7 @@ export async function openInbox() {
   S.inboxSeenAt = Date.now();
   write("ramerame.notifSeenAt", String(S.inboxSeenAt));
   scheduleSave();
+  if (el("inboxFilter")) el("inboxFilter").value = "";
   renderInbox();
   renderInboxBadge(false);
   const { openPanel } = await import("./panels.js");
@@ -86,6 +106,8 @@ export async function clearInbox() {
 }
 
 export function wireNotifications() {
+  const filter = el("inboxFilter");
+  if (filter) filter.addEventListener("input", renderInbox);
   el("inboxMarkRead").addEventListener("click", () => {
     S.inboxSeenAt = Date.now();
     write("ramerame.notifSeenAt", String(S.inboxSeenAt));

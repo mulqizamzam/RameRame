@@ -43,13 +43,16 @@ Lapis UI memakai ES module native — **tidak ada framework dan tidak ada bundle
 | `ui/js/lock.js` | Layar kunci, PIN/Hello, idle, brake UI |
 | `ui/js/updater.js` | Cek rilis GitHub, unduh/pasang, cek adblock + hash |
 | `ui/js/quick.js` | Palette `Alt+Space`, mode perintah `>` |
-| `ui/js/settings.js` | Enam bagian pengaturan, ekspor/impor |
+| `ui/js/settings.js` | Delapan bagian pengaturan, ekspor/impor |
+| `ui/js/health.js` | Pembangun laporan kesehatan murni (tanpa DOM/IPC) + format teks |
+| `ui/js/diagnostics.js` | Panel Diagnostik: minta snapshot `app_health`, render, salin laporan |
 | `bridge/bridge.js` | Sisi halaman: membungkus Notification & showNotification, kirim laporan |
 | `adblock/youtube.js`, `adblock/manifest.json` | Skrip bawaan + versi/hash |
 | `src-tauri/core/mod.rs` | Layout, LRU, dedupe notifikasi, snapshot config, validasi + 15 tes |
 | `src-tauri/src/state.rs` | `AppState`: kumpulan Mutex/Atomic untuk layanan, policy, bridge, layout, notice, download, lock, adblock |
-| `src-tauri/src/lib.rs` | Builder Tauri, plugin, setup, 54 command, event window/tray, shutdown |
-| `src-tauri/src/commands.rs` | 34 command tipis untuk layanan, split, popup, berkas, adblock, config |
+| `src-tauri/src/lib.rs` | Builder Tauri, plugin, setup, 55 command, event window/tray, shutdown |
+| `src-tauri/src/commands.rs` | 36 command tipis untuk layanan, split, popup, berkas, adblock, config, kesehatan |
+| `src-tauri/src/health.rs` | Snapshot kesehatan shell read-only: WebView, bridge, unduhan, lock, ukuran berkas + 1 tes |
 | `src-tauri/src/lifecycle.rs` | Buat WebView, LRU, popup tautan, tray, shutdown |
 | `src-tauri/src/layout.rs` | Terapkan `core::compute_layout` ke WebView native + gate |
 | `src-tauri/src/bridge.rs` | Penerima WebMessage WebView2 (khusus Windows) |
@@ -168,6 +171,12 @@ UI: listen("notif-added") → inboxItems, badge
 - **Validasi:** id `[a-z0-9-]{1,64}`, URL http/https, warna hex, batas impor (200 layanan, 80/2048 karakter, 16 MB).
 - **Adblock:** hash SHA-256 tunggal `c616e7e...cd68` dipakai oleh UI, import guard, dan tes. Skrip tanpa hash cocok ditolak; manifest lama tanpa `sha256` masih diterima asal hash skrip cocok dengan pin.
 - **No eval:** `tests/lint.mjs` melarang `eval(`, `new Function(`, URL `javascript:`, dan PAT GitHub di teks yang dilacak.
+
+## 9.1 Diagnostik lokal
+
+`app_health` adalah command read-only yang mengumpulkan fakta otoritatif dari shell tanpa mengubah berkas atau memancarkan event: daftar id WebView hidup, layanan aktif/pendamping, jumlah pin, batas `Hidup bareng`, jumlah bridge terpasang, unduhan aktif, notifikasi tersimpan, status tray/split/kunci, serta keberadaan dan ukuran `config.json`, `notifications.json`, backup, dan log. Tidak ada URL, isi halaman, atau kredensial dalam snapshot.
+
+UI memisahkan dua lapis: `ui/js/health.js` adalah fungsi murni yang membandingkan snapshot shell dengan state UI (layanan, pin, nonaktif, unduhan berjalan, kesalahan terbaru, status muat/simpan) lalu menghasilkan pemeriksaan dan laporan teks; `ui/js/diagnostics.js` hanya merender dan menyalin laporan. `store.js` menyimpan hingga 20 kesalahan aksi terakhir di memori dan status muat/simpan konfigurasi, sehingga masalah yang sebelumnya hanya muncul sebagai toast singkat bisa diperiksa ulang. Kapabilitas ini menjadi dasar untuk pemantauan, pemulihan otomatis, dan pengelolaan sumber daya berikutnya tanpa menambah event atau kunci konfigurasi.
 
 ## 10. Pengujian dan CI
 

@@ -137,6 +137,7 @@ Double gate: window ≥ **1180 logical px** and monitor ≥ **1280 logical px**.
 | Can it auto-start with the computer? | The option is displayed but **not available**. |
 | Why does the session survive deletion? | The WebView2 profile is intentionally preserved so login survives. |
 | Where are operational logs? | `ramerame.log` and `ramerame.log.1`, 512 KB max each. They contain events without user content. |
+| How do I check app health? | Open Settings → **Diagnostics**, then **Refresh**. Use **Copy report** for a bug report; the report contains no URLs or page content. |
 | What version is running? | `0.16.1`, shown in the top bar as `RameRame v...`. |
 
 ## 6. Unverified limits

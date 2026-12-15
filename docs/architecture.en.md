@@ -43,13 +43,16 @@ The UI uses native ES modules — **no framework, no bundler**. `ui/js/core.js` 
 | `ui/js/lock.js` | Lock screen, PIN/Hello, idle, UI brake |
 | `ui/js/updater.js` | GitHub release check, download/install, adblock check + hash |
 | `ui/js/quick.js` | `Alt+Space` palette, `>` command mode |
-| `ui/js/settings.js` | Six settings sections, export/import |
+| `ui/js/settings.js` | Eight settings sections, export/import |
+| `ui/js/health.js` | Pure health-report builder (no DOM/IPC) + text formatter |
+| `ui/js/diagnostics.js` | Diagnostics panel: requests `app_health`, renders, copies report |
 | `bridge/bridge.js` | Page side: wraps Notification & showNotification, posts reports |
 | `adblock/youtube.js`, `adblock/manifest.json` | Bundled script + version/hash |
 | `src-tauri/core/mod.rs` | Layout, LRU, notice dedupe, config snapshot, validation + 15 tests |
 | `src-tauri/src/state.rs` | `AppState`: Mutex/Atomic groups for services, policies, bridge, layout, notices, downloads, lock, adblock |
-| `src-tauri/src/lib.rs` | Tauri builder, plugins, setup, 54 commands, window/tray events, shutdown |
-| `src-tauri/src/commands.rs` | 34 thin commands: services, split, popup, files, adblock, config |
+| `src-tauri/src/lib.rs` | Tauri builder, plugins, setup, 55 commands, window/tray events, shutdown |
+| `src-tauri/src/commands.rs` | 36 thin commands: services, split, popup, files, adblock, config, health |
+| `src-tauri/src/health.rs` | Read-only shell health snapshot: WebViews, bridge, downloads, lock, file sizes + 1 test |
 | `src-tauri/src/lifecycle.rs` | WebView creation, LRU, link popup, tray, shutdown |
 | `src-tauri/src/layout.rs` | Applies `core::compute_layout` to native WebViews + gate |
 | `src-tauri/src/bridge.rs` | WebView2 WebMessage receiver (Windows only) |
@@ -168,6 +171,12 @@ UI: listen("notif-added") → inboxItems, badge
 - **Validation:** id `[a-z0-9-]{1,64}`, http/https URLs, hex colors, import caps (200 services, 80/2048 chars, 16 MB).
 - **Adblock:** one SHA-256 pin `c616e7e...cd68` shared by the UI updater, import guard, and tests. A script whose hash does not match is rejected; older manifests without `sha256` are accepted as long as the script hash matches the pin.
 - **No eval:** `tests/lint.mjs` forbids `eval(`, `new Function(`, `javascript:` URLs, and GitHub PATs in tracked text.
+
+## 9.1 Local diagnostics
+
+`app_health` is a read-only command that collects authoritative shell facts without mutating files or emitting events: live WebView ids, active/companion services, pin count, `Hidup bareng` limit, attached bridge count, active downloads, stored notifications, tray/split/lock state, and the presence and sizes of `config.json`, `notifications.json`, their backups, and the log. The snapshot contains no URLs, page content, or credentials.
+
+The UI separates two layers: `ui/js/health.js` is pure code that compares the shell snapshot with UI state (services, pins, disabled set, running downloads, recent errors, load/save status) and produces checks plus a text report; `ui/js/diagnostics.js` only renders and copies that report. `store.js` keeps the last 20 action failures in memory and tracks configuration load/save status, so issues that were previously only transient toasts can be inspected later. This capability is the foundation for future monitoring, self-healing, and resource-management features without new events or config keys.
 
 ## 10. Testing and CI
 

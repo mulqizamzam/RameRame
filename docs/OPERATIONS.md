@@ -56,6 +56,11 @@ Service lifecycle writes `service-created` / `service-evicted`. Exit writes
 I/O failures write `config-backup-failed`, `config-recovered-from-backup`, or
 `notifications-write-failed`.
 
+Settings → Diagnostik (Diagnostics) calls the read-only `app_health` command and
+combines it with bounded in-memory UI errors and load/save status. The report contains
+service ids/names and file sizes only (no URLs or page content) and can be copied for
+support. It is the foundation for future monitoring and recovery features.
+
 ## Graceful shutdown
 
 Tray → Keluar (or `ExitRequested`) cancels pending debounced notification writes,

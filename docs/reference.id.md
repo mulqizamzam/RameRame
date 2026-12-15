@@ -1,8 +1,8 @@
 # Referensi Teknis RameRame
 
-Daftar lengkap kontrak publik: 54 perintah Tauri, 16 event, 23 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
+Daftar lengkap kontrak publik: 55 perintah Tauri, 16 event, 23 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
 
-## 1. 54 perintah Tauri
+## 1. 55 perintah Tauri
 
 Semua perintah dipanggil dari UI dengan `invoke(nama, args)`. Argumen memakai `snake_case` sesuai tanda tangan Rust.
 
@@ -36,7 +36,7 @@ Semua perintah dipanggil dari UI dengan `invoke(nama, args)`. Argumen memakai `s
 | `split_drag_start` | — | Mulai polling pembagi 30 ms (maks 120 dtk) |
 | `split_gate` | — | Mengembalikan `bool` syarat split terpenuhi |
 
-### Popup, tautan, berkas, sistem (8)
+### Popup, tautan, berkas, sistem (10)
 
 | Perintah | Argumen | Hasil / catatan |
 |---|---|---|
@@ -49,6 +49,7 @@ Semua perintah dipanggil dari UI dengan `invoke(nama, args)`. Argumen memakai `s
 | `reload_service` | — | Muat ulang WebView aktif |
 | `reveal_file` | `path` | `explorer /select,"path"` |
 | `open_file` | `path` | `ShellExecuteW`, hanya Windows |
+| `app_health` | — | Snapshot kesehatan shell read-only: layanan hidup/aktif/pendamping, pin, batas hidup, bridge, unduhan, notifikasi, tray/split/kunci, keberadaan dan ukuran berkas data |
 
 ### Unduhan (6)
 

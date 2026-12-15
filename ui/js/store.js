@@ -1,6 +1,6 @@
 import {
   CFG_KEYS, MUTE_DEFAULTS, iconSizeValue, loadMute, maxAliveValue, plainObject, storedServices, zoomScale,
-  stringList, validId, validUrl
+  stringList, themeModeValue, validId, validUrl
 } from "./core.js";
 
 export const invoke = (name, args = {}) => window.__TAURI__.core.invoke(name, args);
@@ -19,13 +19,15 @@ export const S = {
   services: [], pinned: new Set(), disabled: new Set(), groups: [],
   activeId: null, unread: new Map(),
   muteCfg: { ...MUTE_DEFAULTS }, muteOn: false,
-  maxAlive: 1, iconSize: 48, showNames: false,
+  maxAlive: 1, iconSize: 48, showNames: false, themeMode: "auto",
   splitOn: false, splitGate: false, splitRatio: 0.5, companionId: null,
   drawerOpen: false, linkOpen: false, appLocked: false, lockConfigured: false, lockReady: false,
   lockHello: false, cfgRev: 0, applying: false, zoom: 1, zoomByService: {},
   downloads: [], inboxItems: [], dlSeenAt: 0, inboxSeenAt: 0,
   running: new Map(), adblockEnabled: true, adblockInfo: {},
   updateUrl: "", installerPath: "", latest: "", updateAsset: "", trayReady: false,
+  errors: [],
+  storage: { load: "unknown", savedAt: 0, saveError: "" },
 };
 
 export const CATALOG = [
@@ -77,6 +79,7 @@ export function hydrate() {
   S.maxAlive = maxAliveValue(read("ramerame.maxAlive", "1"));
   S.iconSize = iconSizeValue(read("ramerame.iconSize", "48"));
   S.showNames = read("ramerame.showNames", "0") === "1";
+  S.themeMode = themeModeValue(read("ramerame.theme", "auto"));
   S.splitRatio = Number(read("ramerame.splitRatio", "0.5")) || 0.5;
   S.splitOn = read("ramerame.splitOn", "0") === "1";
   S.companionId = read("ramerame.splitCompanion", "");
@@ -96,7 +99,10 @@ export function markOnboarded() { write("ramerame.onboarded", "1"); }
 
 export function reportError(scope, error) {
   const message = String((error && error.message) || error || "tidak diketahui");
-  S.lastError = { scope, message, at: Date.now() };
+  const entry = { scope, message, at: Date.now() };
+  S.lastError = entry;
+  S.errors.unshift(entry);
+  S.errors = S.errors.slice(0, 20);
   window.dispatchEvent(new CustomEvent("ramerame-error", { detail: S.lastError }));
   return message;
 }
@@ -122,7 +128,14 @@ export function scheduleSave() {
       if (value !== null) data[key] = value;
     }
     invoke("save_config", { data: JSON.stringify({ rev: S.cfgRev, data }) })
-      .catch((error) => reportError("menyimpan pengaturan", error));
+      .then(() => {
+        S.storage.savedAt = Date.now();
+        S.storage.saveError = "";
+      })
+      .catch((error) => {
+        const message = reportError("menyimpan pengaturan", error);
+        S.storage.saveError = message;
+      });
   }, 250);
 }
 
@@ -135,16 +148,18 @@ export async function applyDiskConfig() {
       new Promise((resolve) => setTimeout(() => { timedOut = true; resolve(null); }, 800)),
     ]);
   } catch {
+    S.storage.load = "error";
     S.applying = false;
     return;
   }
   // A slow read is not the same as an empty config. Writing local defaults
   // here would replace a newer on-disk snapshot with a lower revision.
-  if (timedOut) return;
-  if (!text) { scheduleSave(); return; }
+  if (timedOut) { S.storage.load = "timeout"; return; }
+  if (!text) { S.storage.load = "empty"; scheduleSave(); return; }
   try {
     const snap = JSON.parse(text);
-    if (!snap || !snap.data || !(snap.rev > S.cfgRev)) return;
+    if (!snap || !snap.data) { S.storage.load = "error"; return; }
+    if (!(snap.rev > S.cfgRev)) { S.storage.load = "loaded"; return; }
     S.applying = true;
     for (const key of CFG_KEYS) {
       if (key in snap.data) write(key, snap.data[key]);
@@ -153,8 +168,12 @@ export async function applyDiskConfig() {
     S.cfgRev = snap.rev;
     write("ramerame.cfgRev", String(snap.rev));
     S.applying = false;
+    S.storage.load = "loaded";
     hydrate();
-  } catch { S.applying = false; }
+  } catch {
+    S.storage.load = "error";
+    S.applying = false;
+  }
 }
 
 export function saveServices() { write("ramerame.services", JSON.stringify(S.services)); scheduleSave(); }

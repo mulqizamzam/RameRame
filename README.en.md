@@ -39,7 +39,7 @@ RameRame opens many web services (WhatsApp, Telegram, YouTube, Gmail, and 27 mor
 | App lock | 4–6 digit PIN (DPAPI) + optional Windows Hello; not data encryption |
 | YouTube adblock | Bundled script + hash-pinned updates |
 | App updater | GitHub release check, download installer, install via button |
-| Import/export | JSON snapshot up to 16 MB with a backup before import |
+| Import/export | JSON snapshot up to 16 MB with a pre-import backup and one-click restore |
 | Shortcuts | `Ctrl+1..9`, `Alt+Space`, `Ctrl+,`, `Alt+Shift+L` |
 | Tray | Open, Quiet mode, Lock, Quit; close hides to tray |
 
@@ -47,12 +47,12 @@ RameRame opens many web services (WhatsApp, Telegram, YouTube, Gmail, and 27 mor
 
 `npm test` (passes on this host) confirms:
 
-- **53** Tauri command names, identical to the original app;
+- **55** Tauri commands: all 53 original names remain, plus compatible additive commands;
 - **16** event names with matching payload shapes;
 - **23** config keys with the `config.json` shape `{ rev, data }`;
 - bridge reports: `{v:1,t:"hello"|"notif"|"pagepointer"}`;
 - version `0.16.1`;
-- 15 Rust core tests + 3 Rust util tests + browser logic tests + config flow tests.
+- 18 Rust core tests + 5 Rust util tests + 27 Rust library tests total + browser logic tests + config flow tests.
 
 ## Requirements
 
@@ -87,7 +87,7 @@ App icons ship in `src-tauri/icons/` (generated from `icon-source.png`). If the 
 | [Getting started](docs/getting-started.en.md) | Install, first run, first service |
 | [User guide](docs/user-guide.en.md) | All user-facing features |
 | [Architecture & development](docs/architecture.en.md) | Modules, data flow, security, build, CI |
-| [Technical reference](docs/reference.en.md) | 54 commands, 16 events, 23 config keys, bridge protocol |
+| [Technical reference](docs/reference.en.md) | 55 commands, 16 events, 23 config keys, bridge protocol |
 | [Troubleshooting & FAQ](docs/troubleshooting.en.md) | Common problems, recovery, limits |
 | [Glossary](docs/glossary.en.md) | Beginner terms |
 | [Operations (existing)](docs/OPERATIONS.md) | Short operational notes in English |
@@ -122,7 +122,7 @@ docs/                     bilingual docs + OPERATIONS.md
 
 ## Verification performed
 
-- `npm test` → passed (`TEST_EXIT:0`), including 15/15 `core` tests and 3/3 `util` tests.
+- `npm test` → passed (`TEST_EXIT:0`), including 18/18 `core` tests and 5/5 `util` tests; `cargo test --lib` → 27/27 passed.
 - `node --check` on all JS files → passed via `npm run lint` in CI.
 - `cargo check --release` for the Windows target → passed (Rust 1.100.1, MSVC toolchain).
 - NSIS installer built on Windows 10/11: `RameRame_0.16.1_x64-setup.exe` (2.2 MiB), installed silently; the app opens a "RameRame" window and writes `ramerame.log` (`startup`, `health-config-ok/empty`).

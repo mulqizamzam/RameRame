@@ -1,7 +1,7 @@
 import { el, invoke, listen, S, saveDownloads, scheduleSave, write } from "./store.js";
 import { closePanels, openPanel } from "./panels.js";
 import { emptyState, toast } from "./ui.js";
-import { baseName, installerMatchesAsset } from "./core.js";
+import { baseName, filterDownloads, installerMatchesAsset } from "./core.js";
 
 let stalePaths = new Set();
 
@@ -59,8 +59,10 @@ export function renderDownloads() {
     rows.push({ doneRef: done, name: done.name, path: done.path, source: done.source, time: done.time,
       received: done.size || 0, total: done.size || -1, status: done.status || "completed", reason: done.reason || "" });
   }
+  const visible = filterDownloads(rows, el("dlFilter") ? el("dlFilter").value : "",
+    el("dlStatus") ? el("dlStatus").value : "all", (row) => nameOf(row.source));
   let lastDay = "";
-  for (const row of rows) {
+  for (const row of visible) {
     if (!row.id && row.time) {
       const day = new Date(row.time).toDateString();
       if (day !== lastDay) {
@@ -115,7 +117,12 @@ export function renderDownloads() {
     list.appendChild(card);
   }
   if (!list.children.length) {
-    list.appendChild(emptyState("\u21E9", "Belum ada unduhan", "Unduhan dari layanan akan dicatat di sini dengan progres dan tombol lanjutkan."));
+    if (rows.length) {
+      list.appendChild(emptyState("\u21E9", "Tidak ada unduhan yang cocok",
+        "Coba kata kunci atau status lain, atau kosongkan filter."));
+    } else {
+      list.appendChild(emptyState("\u21E9", "Belum ada unduhan", "Unduhan dari layanan akan dicatat di sini dengan progres dan tombol lanjutkan."));
+    }
   }
 }
 function button(label, action) {
@@ -134,6 +141,8 @@ export async function openDownloads() {
   S.dlSeenAt = Date.now();
   write("ramerame.dlSeenAt", String(S.dlSeenAt));
   scheduleSave();
+  if (el("dlFilter")) el("dlFilter").value = "";
+  if (el("dlStatus")) el("dlStatus").value = "all";
   const paths = S.downloads.map((d) => d.path).filter(Boolean);
   if (paths.length) {
     const found = await invoke("files_exist", { paths }).catch(() => null);
@@ -150,6 +159,10 @@ export async function openDownloads() {
 }
 
 export function wireDownloads() {
+  const filter = el("dlFilter");
+  if (filter) filter.addEventListener("input", renderDownloads);
+  const status = el("dlStatus");
+  if (status) status.addEventListener("change", renderDownloads);
   listen("download-started", (event) => {
     const name = String(event.payload || "file");
     el("dlPill").textContent = "Mengunduh: " + name + "…";

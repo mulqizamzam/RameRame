@@ -1,8 +1,8 @@
 # RameRame Technical Reference
 
-Complete public contract: 54 Tauri commands, 16 events, 23 config keys, bridge protocol, data files, and constants. All counts are verified by `npm test`.
+Complete public contract: 55 Tauri commands, 16 events, 23 config keys, bridge protocol, data files, and constants. All counts are verified by `npm test`.
 
-## 1. 54 Tauri commands
+## 1. 55 Tauri commands
 
 Every command is called from the UI with `invoke(name, args)`. Argument names use Rust `snake_case`.
 
@@ -36,7 +36,7 @@ Every command is called from the UI with `invoke(name, args)`. Argument names us
 | `split_drag_start` | — | Start 30 ms divider polling (max 120 s) |
 | `split_gate` | — | Returns `bool` for split gate |
 
-### Popup, links, files, system (8)
+### Popup, links, files, system (10)
 
 | Command | Args | Result / note |
 |---|---|---|
@@ -49,6 +49,7 @@ Every command is called from the UI with `invoke(name, args)`. Argument names us
 | `reload_service` | — | Reload active WebView |
 | `reveal_file` | `path` | `explorer /select,"path"` |
 | `open_file` | `path` | `ShellExecuteW`, Windows only |
+| `app_health` | — | Read-only shell health snapshot: live/active/companion services, pin count, live limit, bridge, downloads, notifications, tray/split/lock, data-file presence and sizes |
 
 ### Downloads (6)
 

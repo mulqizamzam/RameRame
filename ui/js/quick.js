@@ -1,4 +1,5 @@
 import { el, invoke, listen, read, S } from "./store.js";
+import { quickMatchScore } from "./core.js";
 import { closePanels } from "./panels.js";
 import { switchTo, startGroup } from "./services.js";
 import { openInbox } from "./notifications.js";
@@ -14,14 +15,6 @@ import { uniqueGroups } from "./ui.js";
 let selected = 0;
 let rows = [];
 let commandMode = false;
-
-function score(query, text) {
-  const q = query.toLowerCase();
-  const t = text.toLowerCase();
-  let i = 0;
-  for (const char of t) if (char === q[i]) i += 1;
-  return i === q.length ? q.length : 0;
-}
 
 export function commands() {
   const out = [];
@@ -77,9 +70,16 @@ export function renderQuick() {
     id: s.id, label: s.name, caption: "Layanan", keywords: s.url, service: s,
     action: async () => { closePanels(); switchTo(s); }
   }));
+  const matched = [];
   for (const entry of candidate) {
-    const strength = score(query, entry.label + " " + (entry.keywords || ""));
+    const strength = quickMatchScore(query, entry.label, entry.keywords || "");
     if (query && !strength) continue;
+    matched.push({ entry, strength, pinned: entry.service ? S.pinned.has(entry.service.id) : false });
+  }
+  if (query) {
+    matched.sort((a, b) => b.strength - a.strength || Number(b.pinned) - Number(a.pinned));
+  }
+  for (const { entry } of matched) {
     rows.push(entry);
     const div = document.createElement("div");
     div.className = "quickRow";

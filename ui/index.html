@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="auto">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -102,10 +102,20 @@
       <button class="setNavItem" role="tab" aria-selected="false" data-section="tampilan">Tampilan</button>
       <button class="setNavItem" role="tab" aria-selected="false" data-section="adblock">Adblock</button>
       <button class="setNavItem" role="tab" aria-selected="false" data-section="data">Data</button>
+      <button class="setNavItem" role="tab" aria-selected="false" data-section="diagnostik">Diagnostik</button>
       <button class="setNavItem" role="tab" aria-selected="false" data-section="bantuan">Bantuan</button>
     </div>
     <div class="settingsBody">
-      <section class="setSection" data-section="layanan"><h2>Kelola layanan</h2><div id="manageList"></div></section>
+      <section class="setSection" data-section="layanan"><h2>Kelola layanan</h2>
+        <div class="manageFilters">
+          <input id="manageFilter" placeholder="Cari layanan" aria-label="Cari layanan di pengaturan" autocomplete="off">
+          <select id="manageStatus" aria-label="Status layanan">
+            <option value="all">Semua</option><option value="active">Aktif</option>
+            <option value="disabled">Nonaktif</option><option value="pinned">Dipin</option>
+          </select>
+        </div>
+        <div id="manageList"></div>
+      </section>
       <section class="setSection" data-section="umum" hidden>
         <h2>Umum</h2><label>Nama layanan <input id="showNames" type="checkbox"></label>
         <label>Mulai otomatis saat komputer menyala <span class="muted">(tidak tersedia)</span></label>
@@ -137,14 +147,29 @@
       </section>
       <section class="setSection" data-section="tampilan" hidden>
         <h2>Tampilan</h2><label>Ukuran ikon<select id="iconSize"><option value="40">40</option><option value="48">48</option><option value="56">56</option></select></label>
+        <label>Mode tema<select id="themeMode"><option value="auto">Ikuti sistem</option><option value="dark">Gelap</option><option value="light">Terang</option></select></label>
       </section>
       <section class="setSection" data-section="adblock" hidden>
         <h2>Adblock YouTube</h2><label><input id="adblockOn" type="checkbox"> Aktif</label>
         <p id="adblockInfo"></p><button id="adblockCheck">Cek sekarang</button>
       </section>
       <section class="setSection" data-section="data" hidden>
-        <h2>Impor / ekspor</h2><button id="exportConfig">Ekspor konfigurasi</button>
+        <h2>Impor / ekspor</h2>
+        <p class="muted">Cadangan lokal dibuat otomatis sebelum impor, sehingga perubahan bisa dipulihkan bila hasil impor tidak sesuai.</p>
+        <button id="exportConfig">Ekspor konfigurasi</button>
         <button id="importConfig">Impor konfigurasi</button>
+        <h3>Pemulihan</h3>
+        <p id="backupInfo" class="muted">Belum ada cadangan sebelum impor.</p>
+        <button id="restoreBackup" hidden>Pulihkan cadangan sebelum impor</button>
+      </section>
+      <section class="setSection" data-section="diagnostik" hidden>
+        <h2>Diagnostik</h2>
+        <p class="muted">Ringkasan lokal tentang WebView, penyimpanan, dan kesalahan terakhir. Tidak ada data yang dikirim keluar.</p>
+        <div class="row"><button id="diagRefresh">Segarkan</button><button id="diagCopy">Salin laporan</button></div>
+        <p id="diagSummary" class="muted"></p>
+        <h3>Pemeriksaan</h3><div id="diagChecks" class="diagList"></div>
+        <h3>Layanan</h3><div id="diagServices" class="diagList"></div>
+        <h3>Kesalahan terbaru</h3><div id="diagErrors" class="diagList"></div>
       </section>
       <section class="setSection" data-section="bantuan" hidden>
         <h2>Bantuan</h2>
@@ -169,6 +194,13 @@
 
 <section id="dlPanel" class="drawer" hidden><div class="drawerHead"><h2>Unduhan</h2>
   <button id="dlMenuBtn">&#8943;</button><button class="closeBtn">Tutup</button></div>
+  <div class="drawerSearch downloadFilters">
+    <input id="dlFilter" placeholder="Cari unduhan" aria-label="Cari unduhan" autocomplete="off">
+    <select id="dlStatus" aria-label="Status unduhan">
+      <option value="all">Semua</option><option value="active">Berjalan</option>
+      <option value="completed">Selesai</option><option value="problem">Bermasalah</option>
+    </select>
+  </div>
   <div id="dlList" class="drawerList"></div></section>
 <div id="dlMenu" class="menu" hidden><button id="dlClear">Hapus riwayat</button></div>
 
@@ -182,6 +214,7 @@
 
 <section id="inboxPanel" class="drawer" hidden><div class="drawerHead"><h2>Notifikasi</h2>
   <button id="inboxMenuBtn">&#8943;</button><button class="closeBtn">Tutup</button></div>
+  <div class="drawerSearch"><input id="inboxFilter" placeholder="Cari notifikasi" aria-label="Cari notifikasi" autocomplete="off"></div>
   <div id="inboxList" class="drawerList"></div></section>
 <div id="inboxMenu" class="menu" hidden><button id="inboxMarkRead">Tandai semua dibaca</button><button id="inboxClear">Hapus semua</button></div>
 

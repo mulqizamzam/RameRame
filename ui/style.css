@@ -100,6 +100,8 @@ label input,label select{display:block;margin-top:4px;color:var(--text)}
 .manageRow{display:flex;align-items:center;gap:8px;background:var(--raised);border:1px solid var(--border-strong);border-radius:var(--radius-m);padding:7px 10px}
 .manageRow .grow{flex:1}
 .manageRow button{padding:5px 9px}
+.manageFilters{display:flex;gap:8px;margin-bottom:10px}
+.manageFilters input{flex:1;min-width:0}
 
 .drawer{position:fixed;top:44px;right:0;bottom:0;width:min(380px,calc(100vw - 108px));background:var(--panel);border-left:1px solid var(--border-strong);z-index:16;display:flex;flex-direction:column;box-shadow:var(--shadow-2)}
 .drawerHead{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid var(--border)}
@@ -116,6 +118,12 @@ label input,label select{display:block;margin-top:4px;color:var(--text)}
 #toast{display:flex;align-items:center;gap:10px;position:fixed;top:7px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--border-strong);border-radius:var(--radius-pill);padding:8px 16px;z-index:60;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:var(--shadow-2)}
 .helpKeys{margin:6px 0 12px;padding-left:18px;line-height:1.9}
 .helpKeys kbd{font:inherit;font-size:11px;background:var(--field);border:1px solid var(--border-strong);border-radius:6px;padding:1px 6px}
+.diagList{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.diagItem{background:var(--raised);border:1px solid var(--border);border-radius:var(--radius-m);padding:8px 10px}
+.diagItem.warn{border-color:var(--accent-line)}
+.diagItem.fail{border-color:var(--danger)}
+.diagItem strong{display:block;font-size:12px}
+.diagItem .meta{margin-top:3px;overflow-wrap:anywhere}
 .toastUndo{background:transparent;border:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}
 #dlPill{position:fixed;top:7px;left:88px;background:var(--panel);border:1px solid var(--border-strong);border-radius:var(--radius-pill);padding:7px 14px;z-index:55;font-size:12px;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .quickRow{display:flex;align-items:center;gap:9px;padding:9px;border-radius:var(--radius-s);cursor:pointer;border:1px solid transparent}
@@ -125,6 +133,9 @@ label input,label select{display:block;margin-top:4px;color:var(--text)}
 
 .drawerSearch{padding:10px 12px;border-bottom:1px solid var(--border)}
 .drawerSearch input{width:100%}
+.downloadFilters{display:flex;gap:8px;align-items:center}
+.downloadFilters input{flex:1;min-width:0;width:auto}
+.downloadFilters select{flex:none}
 .svcList{padding:8px;gap:2px}
 .svcRow{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:var(--radius-m);padding:8px 10px;cursor:pointer}
 .svcRow:hover{background:var(--raised)}
@@ -149,8 +160,14 @@ label input,label select{display:block;margin-top:4px;color:var(--text)}
 .lockCard{width:min(360px,90vw);background:var(--panel);border:1px solid var(--border-strong);border-radius:20px;padding:28px;text-align:center;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-3)}
 .lockCard input{text-align:center;letter-spacing:.3em}
 .lockCard button{width:100%}
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#f2f3f5;--chrome:#fbfbfc;--panel:#ffffff;--raised:#f1f3f7;--raised-2:#e5e8ee;
+  --text:#161a20;--muted:#4d5563;--border:#c7cdd7;--border-strong:#8a93a1;
+  --accent:#f5c518;--accent-ink:#14161a;--accent-line:#7a5c00;
+  --danger:#b23a2f;--danger-ink:#ffffff;--field:#ffffff;--field-2:#e9ecf1;--scrim:#0b0f1473;
+  --shadow-1:0 1px 2px #00000014;--shadow-2:0 12px 28px #0000001f;--shadow-3:0 22px 50px #00000029;}
 @media(prefers-color-scheme:light){
-  :root{color-scheme:light;
+  :root[data-theme="auto"]{color-scheme:light;
     --bg:#f2f3f5;--chrome:#fbfbfc;--panel:#ffffff;--raised:#f1f3f7;--raised-2:#e5e8ee;
     --text:#161a20;--muted:#4d5563;--border:#c7cdd7;--border-strong:#8a93a1;
     --accent:#f5c518;--accent-ink:#14161a;--accent-line:#7a5c00;

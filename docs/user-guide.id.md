@@ -30,6 +30,8 @@ Klik ikon di sidebar. Layanan yang dipilih menjadi aktif dan halamannya ditampil
 
 Mengubah URL pada panel Edit juga menutup WebView lama agar halaman dimuat ulang dari alamat baru. Tidak ada tombol di antarmuka untuk menghapus profil secara permanen.
 
+Di Pengaturan → **Layanan**, tombol **↑/↓** mengubah urutan layanan. Urutan ini dipakai oleh sidebar, palette cepat, dan pemetaan `Ctrl+1`…`Ctrl+9`; id layanan dan sesi login tidak berubah.
+
 ### Kelompok
 
 Isi kolom **Kelompok** pada panel Edit (nama tidak peka huruf besar/kecil). Di Pengaturan → **Umum** → *Grup*, ketik nama kelompok lalu klik **Mulai kelompok**: semua anggota yang tidak dinonaktifkan dijalankan secara tersembunyi, lalu anggota pertama dibuka. Kelompok juga tersedia sebagai perintah di palette (`>Mulai kelompok Nama`).
@@ -83,10 +85,11 @@ Skrip `bridge/bridge.js` disuntikkan ke setiap halaman layanan. Skrip ini membun
 - Notifikasi dengan **tag sama** pada layanan yang sama mengganti entri lama.
 - Notifikasi identik (judul + isi sama) dalam **5 detik** dibuang sebagai duplikat.
 - Riwayat dibatasi **200 entri**, disimpan ke `notifications.json` dengan penundaan 400 ms, dan di-flush saat aplikasi keluar.
+- Sebelum `notifications.json` ditimpa, salinan valid terakhir disimpan ke `notifications.bak.json`. Bila berkas utama rusak atau hilang, riwayat dipulihkan dari salinan itu; **Hapus semua** juga menghapus salinan pemulihan.
 
 ### Memakai inbox
 
-Klik tombol **☼** di sidebar. Entri dikelompokkan menurut hari; klik entri untuk membuka layanan asalnya. Menu `⋯` berisi **Tandai semua dibaca** dan **Hapus semua**.
+Klik tombol **☼** di sidebar. Entri dikelompokkan menurut hari; klik entri untuk membuka layanan asalnya. Kartu dapat difokuskan dengan `Tab` dan dibuka dengan `Enter`/`Space`. Kolom **Cari notifikasi** menyaring judul, isi, dan nama layanan tanpa mengubah riwayat. Menu `⋯` berisi **Tandai semua dibaca** dan **Hapus semua**.
 
 ### Izin per layanan
 
@@ -99,6 +102,7 @@ Klik tombol **☼** di sidebar. Entri dikelompokkan menurut hari; klik entri unt
 - Setiap unduhan dari halaman layanan, popup tautan, atau pembaruan memakai dialog **Save As** native.
 - Saat unduhan berjalan, muncul pill **"Mengunduh: nama …%"** di dekat bawah layar.
 - Klik tombol **⇩** untuk membuka drawer **Unduhan**. Riwayat dikelompokkan menurut hari; UI menyimpan hingga 50 entri.
+- Kolom **Cari unduhan** dan filter status (**Semua**, **Berjalan**, **Selesai**, **Bermasalah**) menyaring tampilan tanpa menghapus riwayat. Status *Berjalan* mencakup unduhan yang sedang berjalan, dijeda, atau terputus.
 - Aksi untuk unduhan aktif: **Jeda**, **Batal**; untuk yang terjeda/terputus: **Lanjut** (jika bisa dilanjutkan), **Hapus**.
 - Aksi untuk berkas selesai: **Buka file**, **Buka folder**, **Hapus**.
 - Berkas yang sudah dihapus dari disk ditandai *"Berkas tidak ditemukan"*. Unduhan yang sumber WebView-nya ditutup menjadi entri gagal/terputus, bukan proses menggantung.
@@ -149,7 +153,8 @@ Tidak ada *auto-updater* biner; pengguna yang menekan unduh lalu pasang.
 Di Pengaturan → **Data**:
 
 - **Ekspor konfigurasi** menyimpan `ramerame-config.json` berisi `{ rev, data }` dengan hanya 23 kunci yang dikelola. Kunci `ramerame.lock` dan backup impor tidak ikut.
-- **Impor konfigurasi** membaca berkas maks. **16 MB**, memvalidasi bentuknya, lalu mengganti seluruh pengaturan lokal setelah konfirmasi. Sebelum impor, salinan `ramerame.preImportBackup` disimpan di localStorage (tidak diekspor).
+- **Impor konfigurasi** membaca berkas maks. **16 MB**, memvalidasi bentuknya, lalu menampilkan ringkasan perubahan (layanan ditambah/dihapus/diubah dan jumlah pengaturan lain yang berubah) sebelum mengganti seluruh pengaturan lokal. Sebelum impor, salinan `ramerame.preImportBackup` disimpan di localStorage (tidak diekspor).
+- **Pulihkan cadangan sebelum impor** memulihkan pengaturan dari salinan tersebut. Tombol hanya tampil bila cadangan valid tersedia, dan pemulihan memakai jalur rekonsiliasi yang sama dengan impor.
 - Validasi impor menolak: lebih dari **200 layanan**, nama/grup lebih dari **80 karakter**, URL lebih dari **2048 karakter**, id layanan bukan `[a-z0-9-]{1,64}`, atau URL bukan http/https. Warna yang tidak valid diganti `#262a33`.
 - Profil login per layanan **tidak** dihapus saat impor.
 
@@ -158,6 +163,7 @@ Di Pengaturan → **Data**:
 Tekan `Alt+Space` untuk membuka palette.
 
 - Ketik nama layanan untuk mencari, lalu **Enter**.
+- Hasil diurutkan menurut relevansi: nama yang sama persis atau berawalan kata kunci lebih dulu, lalu kecocokan di dalam nama, URL, dan kecocokan parsial. Layanan yang di-pin menang saat skornya sama.
 - Awali dengan `>` untuk mode perintah. Perintah yang tersedia: Pengaturan, Kunci RameRame (jika PIN terpasang), Mode Senyap nyala/mati, Buka Notifikasi, Buka Unduhan, Cek update, Muat ulang layanan aktif, Tambah layanan, Ekspor/impor konfigurasi, Mulai kelompok, Buka/keluar split view, Sembunyikan ke tray.
 - `↑`/`↓` memilih, `Enter` menjalankan, `Esc` menutup.
 
@@ -188,14 +194,17 @@ Pintasan yang sama ada di dalam aplikasi: **Pengaturan → Bantuan**, lengkap de
 
 | Bagian | Isi |
 |---|---|
-| **Layanan** | Daftar layanan: Edit, Pin, Nonaktifkan, Hapus |
+| **Layanan** | Cari/filter layanan (Semua, Aktif, Nonaktif, Dipin) lalu Edit, Pin, Nonaktifkan, Hapus, atau ubah urutan dengan ↑/↓ |
 | **Umum** | Tampilkan nama, jadwal Tenang, Grup |
 | **Keamanan** | PIN, Windows Hello, auto-kunci |
-| **Tampilan** | Ukuran ikon: 40 / 48 / 56 px. Tema mengikuti Windows (gelap/terang otomatis). |
+| **Tampilan** | Ukuran ikon: 40 / 48 / 56 px. Mode tema: **Ikuti sistem**, **Gelap**, atau **Terang** (pilihan tema disimpan lokal di perangkat, tidak ikut ekspor). |
 | **Adblock** | Aktif/nonaktif, info versi, Cek sekarang |
 | **Data** | Ekspor / impor konfigurasi |
+| **Diagnostik** | Ringkasan kesehatan WebView, penyimpanan lokal, kesalahan terbaru; tombol Segarkan dan Salin laporan |
 
 Catatan: opsi *"Mulai otomatis saat komputer menyala"* ditampilkan tetapi **tidak tersedia**.
+
+Di Pengaturan → **Diagnostik**, RameRame membandingkan state layanan lokal dengan snapshot WebView dari shell. Pemeriksaan mencakup layanan nonaktif yang masih hidup, WebView tanpa entri layanan, layanan aktif yang belum berjalan, batas **Hidup bareng**, ketersediaan tray, kegagalan muat/simpan konfigurasi, dan kesalahan aksi dalam 15 menit terakhir. Laporan hanya berisi id/nama layanan dan ukuran berkas, tanpa URL layanan atau isi halaman; **Salin laporan** menyalin teks ke clipboard untuk lampiran laporan bug.
 
 ## 16. Tips untuk pemula
 

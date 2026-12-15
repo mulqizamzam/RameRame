@@ -1,4 +1,4 @@
-import { CFG_KEYS, adblockTrusted, closeCommand, iconSizeValue, importRevision, validateImport } from "./core.js";
+import { CFG_KEYS, adblockTrusted, closeCommand, filterManagedServices, iconSizeValue, importRevision, movedServiceOrder, parseImportBackup, summarizeImport, themeModeValue, validateImport } from "./core.js";
 import { el, invoke, read, S, hydrate, saveDisabled, saveMute, savePinned, saveSplitPrefs, scheduleSave, saveServices, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
 import { clearServiceSplit, renderServices, openEditor, togglePin, toggleDisabled, startGroup, switchTo } from "./services.js";
@@ -7,6 +7,7 @@ import { applyMute } from "./mute.js";
 import { hash, pushAdblockToRust } from "./updater.js";
 import { emptyState, toast, uniqueGroups } from "./ui.js";
 import { layoutChrome, renderSplitButton } from "./split.js";
+import { refreshDiagnostics, wireDiagnostics } from "./diagnostics.js";
 
 let section = "layanan";
 
@@ -27,9 +28,21 @@ export function paintSettings() {
   }
   el("showNames").checked = S.showNames;
   el("iconSize").value = String(S.iconSize);
+  el("themeMode").value = S.themeMode;
   el("adblockOn").checked = S.adblockEnabled;
   el("adblockInfo").textContent = "Versi: " + (S.adblockInfo.version || "bawaan") +
     (S.adblockInfo.source ? " · " + S.adblockInfo.source : "");
+  const backup = parseImportBackup(read("ramerame.preImportBackup", ""));
+  const backupInfo = el("backupInfo");
+  const restoreBackupButton = el("restoreBackup");
+  if (backup) {
+    const when = backup.at ? new Date(backup.at).toLocaleString("id-ID") : "waktu tidak diketahui";
+    backupInfo.textContent = "Cadangan tersedia dari " + when + " (" + backup.serviceCount + " layanan).";
+    restoreBackupButton.hidden = false;
+  } else {
+    backupInfo.textContent = "Belum ada cadangan sebelum impor.";
+    restoreBackupButton.hidden = true;
+  }
   el("lockAuto").value = String(read("ramerame.lockAuto", "15"));
   el("muteSchedOn").checked = !!S.muteCfg.schedOn;
   el("muteSchedStart").value = S.muteCfg.schedStart || "22:00";
@@ -41,13 +54,18 @@ export function paintSettings() {
   }
   paintManage();
   paintLockSettings();
+  if (section === "diagnostik") refreshDiagnostics();
 }
 
 export function paintManage() {
   const list = el("manageList");
   list.innerHTML = "";
   let last = "";
-  for (const service of S.services) {
+  const query = el("manageFilter") ? el("manageFilter").value : "";
+  const status = el("manageStatus") ? el("manageStatus").value : "all";
+  const items = filterManagedServices(S.services, query, status, S.pinned, S.disabled);
+  for (const service of items) {
+    const index = S.services.indexOf(service);
     const group = String(service.group || "").trim();
     if (group && group !== last) {
       const head = document.createElement("div");
@@ -62,6 +80,18 @@ export function paintManage() {
     name.className = "grow";
     name.textContent = service.name + (S.pinned.has(service.id) ? " · pin" : "") + (S.disabled.has(service.id) ? " · nonaktif" : "");
     row.appendChild(name);
+    const up = document.createElement("button");
+    up.textContent = "\u2191";
+    up.title = "Naikkan " + service.name;
+    up.setAttribute("aria-label", "Naikkan " + service.name);
+    up.disabled = index <= 0;
+    up.addEventListener("click", () => reorderService(service, -1));
+    const down = document.createElement("button");
+    down.textContent = "\u2193";
+    down.title = "Turunkan " + service.name;
+    down.setAttribute("aria-label", "Turunkan " + service.name);
+    down.disabled = index < 0 || index === S.services.length - 1;
+    down.addEventListener("click", () => reorderService(service, 1));
     const edit = document.createElement("button");
     edit.textContent = "Edit";
     edit.addEventListener("click", () => openEditor(service));
@@ -87,11 +117,16 @@ export function paintManage() {
       renderServices();
       paintManage();
     }));
-    row.append(edit, pin, off, del);
+    row.append(up, down, edit, pin, off, del);
     list.appendChild(row);
   }
   if (!list.children.length) {
-    list.appendChild(emptyState("+", "Belum ada layanan", "Tambahkan layanan dari katalog lewat tombol + di sidebar."));
+    if (S.services.length) {
+      list.appendChild(emptyState("?", "Layanan tidak ditemukan",
+        "Coba kata kunci atau status lain, atau kosongkan filter."));
+    } else {
+      list.appendChild(emptyState("+", "Belum ada layanan", "Tambahkan layanan dari katalog lewat tombol + di sidebar."));
+    }
   }
   el("groupList").innerHTML = "";
   for (const name of uniqueGroups(S.services)) {
@@ -99,6 +134,15 @@ export function paintManage() {
     option.value = name;
     el("groupList").appendChild(option);
   }
+}
+
+function reorderService(service, delta) {
+  const next = movedServiceOrder(S.services, service.id, delta);
+  if (next.every((item, index) => item.id === S.services[index].id)) return;
+  S.services = next;
+  saveServices();
+  renderServices();
+  paintManage();
 }
 
 export async function exportConfig() {
@@ -121,83 +165,125 @@ export async function importConfig() {
     snap = JSON.parse(text);
     validateImport(snap);
   } catch { toast("File konfigurasi tidak valid."); return; }
-  askConfirm("Impor konfigurasi", "Seluruh pengaturan lokal akan diganti. Profil sesi tetap disimpan.", async () => {
-    const script = snap.data["ramerame.ytAdblockScript"];
-    if (script && !adblockTrusted(await hash(script))) {
-      delete snap.data["ramerame.ytAdblockScript"];
-      write("ramerame.ytAdblockScript", "");
-    }
+  const summary = summarizeImport(S.services, localConfigData(), snap);
+  const changes = summary.added || summary.removed || summary.changed || summary.changedKeys
+    ? " Layanan: +" + summary.added + ", -" + summary.removed + ", ~" + summary.changed
+      + "; pengaturan lain berubah: " + summary.changedKeys + "."
+    : " Tidak ada perbedaan dengan konfigurasi saat ini.";
+  askConfirm("Impor konfigurasi", "Seluruh pengaturan lokal akan diganti." + changes + " Profil sesi tetap disimpan.", async () => {
     // Recovery snapshot stays outside CFG_KEYS so exports cannot carry it.
-    const backup = {};
-    for (const key of CFG_KEYS) {
-      const value = localStorage.getItem(key);
-      if (value !== null) backup[key] = value;
-    }
+    const backup = localConfigData();
     write("ramerame.preImportBackup", JSON.stringify({ rev: S.cfgRev, data: backup, at: Date.now() }));
-    const oldPinned = new Set(S.pinned);
-    const oldIds = new Map(S.services.map((s) => [s.id, s.url]));
-    S.applying = true;
-    for (const key of CFG_KEYS) {
-      if (key in snap.data) write(key, snap.data[key]);
-      else localStorage.removeItem(key);
-    }
-    S.cfgRev = importRevision(S.cfgRev, snap.rev);
-    write("ramerame.cfgRev", String(S.cfgRev));
-    S.applying = false;
-    hydrate();
-    await invoke("set_max_alive", { max: S.maxAlive }).catch(() => {});
-    for (const id of S.pinned) invoke("set_pinned", { id, pinned: true }).catch(() => {});
-    for (const id of oldPinned) {
-      if (!S.pinned.has(id)) invoke("set_pinned", { id, pinned: false }).catch(() => {});
-    }
-    for (const service of S.services) {
-      invoke("set_service_notif", { id: service.id, mode: service.notif || "allow" }).catch(() => {});
-      invoke("set_service_media", { id: service.id, mode: service.media || "allow" }).catch(() => {});
-    }
-    let activeUrlChanged = false;
-    for (const [id, url] of oldIds) {
-      const current = S.services.find((s) => s.id === id);
-      const changed = !current || S.disabled.has(id) || current.url !== url;
-      if (changed) await invoke("close_webview", { id }).catch(() => {});
-      if (id === S.activeId && current && !S.disabled.has(id) && current.url !== url) {
-        activeUrlChanged = true;
-      }
-    }
-    const activeService = S.activeId ? S.services.find((s) => s.id === S.activeId) : null;
-    if (S.activeId && (!activeService || S.disabled.has(S.activeId))) {
-      clearServiceSplit(S.activeId);
-    } else if (activeService && activeUrlChanged) {
-      await switchTo(activeService);
-    }
-    if (S.companionId && (!S.services.some((s) => s.id === S.companionId)
-      || S.disabled.has(S.companionId) || S.companionId === S.activeId)) {
-      clearServiceSplit(S.companionId);
-    }
-    if (!S.splitOn || !S.activeId || !S.splitGate) {
-      if (S.splitOn) {
-        S.splitOn = false;
-        saveSplitPrefs();
-      }
-      await invoke("split_exit").catch(() => {});
-    } else {
-      await invoke("split_enter", { ratio: S.splitRatio }).catch(() => {});
-      const companion = S.companionId
-        ? S.services.find((s) => s.id === S.companionId && s.id !== S.activeId && !S.disabled.has(s.id))
-        : null;
-      if (companion) {
-        await invoke("split_set_companion", { id: companion.id, url: companion.url }).catch(() => {});
-      } else {
-        await invoke("split_set_companion", { id: null, url: null }).catch(() => {});
-      }
-    }
-    layoutChrome();
-    renderSplitButton();
-    await pushAdblockToRust();
-    renderServices();
+    await applySnapshotState(snap);
     paintSettings();
     scheduleSave();
     toast("Konfigurasi diimpor.");
   });
+}
+
+function localConfigData() {
+  const data = {};
+  for (const key of CFG_KEYS) {
+    const value = localStorage.getItem(key);
+    if (value !== null) data[key] = value;
+  }
+  return data;
+}
+
+async function sanitizeAdblockScript(snap) {
+  const script = snap.data["ramerame.ytAdblockScript"];
+  if (script && !adblockTrusted(await hash(script))) {
+    delete snap.data["ramerame.ytAdblockScript"];
+    write("ramerame.ytAdblockScript", "");
+  }
+}
+
+async function applySnapshotState(snap) {
+  await sanitizeAdblockScript(snap);
+  const oldPinned = new Set(S.pinned);
+  const oldIds = new Map(S.services.map((s) => [s.id, s.url]));
+  S.applying = true;
+  for (const key of CFG_KEYS) {
+    if (key in snap.data) write(key, snap.data[key]);
+    else localStorage.removeItem(key);
+  }
+  S.cfgRev = importRevision(S.cfgRev, snap.rev);
+  write("ramerame.cfgRev", String(S.cfgRev));
+  S.applying = false;
+  hydrate();
+  await invoke("set_max_alive", { max: S.maxAlive }).catch(() => {});
+  for (const id of S.pinned) invoke("set_pinned", { id, pinned: true }).catch(() => {});
+  for (const id of oldPinned) {
+    if (!S.pinned.has(id)) invoke("set_pinned", { id, pinned: false }).catch(() => {});
+  }
+  for (const service of S.services) {
+    invoke("set_service_notif", { id: service.id, mode: service.notif || "allow" }).catch(() => {});
+    invoke("set_service_media", { id: service.id, mode: service.media || "allow" }).catch(() => {});
+  }
+  let activeUrlChanged = false;
+  for (const [id, url] of oldIds) {
+    const current = S.services.find((s) => s.id === id);
+    const changed = !current || S.disabled.has(id) || current.url !== url;
+    if (changed) await invoke("close_webview", { id }).catch(() => {});
+    if (id === S.activeId && current && !S.disabled.has(id) && current.url !== url) {
+      activeUrlChanged = true;
+    }
+  }
+  const activeService = S.activeId ? S.services.find((s) => s.id === S.activeId) : null;
+  if (S.activeId && (!activeService || S.disabled.has(S.activeId))) {
+    clearServiceSplit(S.activeId);
+  } else if (activeService && activeUrlChanged) {
+    await switchTo(activeService);
+  }
+  if (S.companionId && (!S.services.some((s) => s.id === S.companionId)
+    || S.disabled.has(S.companionId) || S.companionId === S.activeId)) {
+    clearServiceSplit(S.companionId);
+  }
+  if (!S.splitOn || !S.activeId || !S.splitGate) {
+    if (S.splitOn) {
+      S.splitOn = false;
+      saveSplitPrefs();
+    }
+    await invoke("split_exit").catch(() => {});
+  } else {
+    await invoke("split_enter", { ratio: S.splitRatio }).catch(() => {});
+    const companion = S.companionId
+      ? S.services.find((s) => s.id === S.companionId && s.id !== S.activeId && !S.disabled.has(s.id))
+      : null;
+    if (companion) {
+      await invoke("split_set_companion", { id: companion.id, url: companion.url }).catch(() => {});
+    } else {
+      await invoke("split_set_companion", { id: null, url: null }).catch(() => {});
+    }
+  }
+  layoutChrome();
+  renderSplitButton();
+  await pushAdblockToRust();
+  renderServices();
+}
+
+export async function restoreBackup() {
+  const backup = parseImportBackup(read("ramerame.preImportBackup", ""));
+  if (!backup) {
+    paintSettings();
+    toast("Cadangan sebelum impor tidak tersedia atau tidak valid.");
+    return;
+  }
+  const when = backup.at ? new Date(backup.at).toLocaleString("id-ID") : "waktu tidak diketahui";
+  const summary = summarizeImport(S.services, localConfigData(), backup.snap);
+  const changes = summary.added || summary.removed || summary.changed || summary.changedKeys
+    ? " Perubahan: +" + summary.added + " / -" + summary.removed + " / ~" + summary.changed
+      + " layanan, " + summary.changedKeys + " pengaturan lain."
+    : " Cadangan ini identik dengan pengaturan saat ini.";
+  askConfirm("Pulihkan cadangan",
+    "Pengaturan saat ini akan diganti dengan cadangan dari " + when + " (" + backup.serviceCount + " layanan)."
+      + changes,
+    async () => {
+      await applySnapshotState(backup.snap);
+      paintSettings();
+      scheduleSave();
+      toast("Cadangan sebelum impor dipulihkan.");
+    });
 }
 
 export function wireSettings() {
@@ -210,12 +296,19 @@ export function wireSettings() {
     scheduleSave();
     renderServices();
   });
+  el("manageFilter").addEventListener("input", paintManage);
+  el("manageStatus").addEventListener("change", paintManage);
   el("iconSize").addEventListener("change", () => {
     S.iconSize = iconSizeValue(el("iconSize").value);
     document.documentElement.style.setProperty("--svc", S.iconSize + "px");
     document.documentElement.style.setProperty("--svc-sm", Math.round(S.iconSize * 28 / 48) + "px");
     write("ramerame.iconSize", String(S.iconSize));
     scheduleSave();
+  });
+  el("themeMode").addEventListener("change", () => {
+    S.themeMode = themeModeValue(el("themeMode").value);
+    document.documentElement.dataset.theme = S.themeMode;
+    write("ramerame.theme", S.themeMode);
   });
   const commitMute = () => { saveMute(); applyMute(); };
   el("muteSchedOn").addEventListener("change", () => {
@@ -250,4 +343,6 @@ export function wireSettings() {
   });
   el("exportConfig").addEventListener("click", exportConfig);
   el("importConfig").addEventListener("click", importConfig);
+  el("restoreBackup").addEventListener("click", restoreBackup);
+  wireDiagnostics();
 }

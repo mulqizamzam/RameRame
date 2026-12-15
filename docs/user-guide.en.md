@@ -30,6 +30,8 @@ Click an icon in the sidebar. The chosen service becomes active and its page fil
 
 Changing the URL in the Edit panel also closes the old WebView so the page reloads from the new address. There is no UI button that permanently deletes a profile.
 
+Under Settings → **Services**, the **↑/↓** buttons reorder services. That order is used by the sidebar, quick palette, and `Ctrl+1`…`Ctrl+9` mapping; service ids and login sessions do not change.
+
 ### Groups
 
 Fill the **Group** field in the Edit panel (names are case-insensitive). Under Settings → **General** → *Groups*, type a group name and click **Start group**: all non-disabled members start hidden, then the first member is opened. Groups also appear as commands in the palette (`>Start group Name`).
@@ -83,10 +85,11 @@ Quiet mode suppresses notifications globally **without erasing** per-service not
 - A notification with the **same tag** on the same service replaces the older entry.
 - Identical notifications (same title + body) within **5 seconds** are dropped as duplicates.
 - History is capped at **200 entries**, persisted to `notifications.json` with a 400 ms debounce, and flushed on exit.
+- Before `notifications.json` is replaced, the last valid copy is written to `notifications.bak.json`. If the primary file is corrupt or missing, history is recovered from that backup; **Clear all** also removes the recovery copy.
 
 ### Using the inbox
 
-Click **☼** in the sidebar. Entries are grouped by day; click an entry to open its source service. The `⋯` menu has **Mark all read** and **Clear all**.
+Click **☼** in the sidebar. Entries are grouped by day; click an entry to open its source service. Cards can be focused with `Tab` and opened with `Enter`/`Space`. The **Search notifications** field filters titles, bodies, and service names without changing history. The `⋯` menu has **Mark all read** and **Clear all**.
 
 ### Permissions per service
 
@@ -99,6 +102,7 @@ Click **☼** in the sidebar. Entries are grouped by day; click an entry to open
 - Every download from a service page, link popup, or update uses a native **Save As** dialog.
 - While running, a pill **"Downloading: name …%"** appears near the bottom.
 - Click **⇩** to open the **Downloads** drawer. History is grouped by day; the UI keeps up to 50 entries.
+- The **Search downloads** field and status filter (**All**, **Active**, **Completed**, **Problem**) filter the view without removing history. *Active* includes downloading, paused, and interrupted rows.
 - Active download actions: **Pause**, **Cancel**. For paused/interrupted items: **Resume** (when possible), **Forget**.
 - Completed file actions: **Open file**, **Open folder**, **Remove**.
 - Files deleted from disk are marked *"File not found"*. Downloads whose source WebView was closed become failed/interrupted rows instead of hanging processes.
@@ -149,7 +153,8 @@ There is no binary auto-updater; the user downloads and installs explicitly.
 Under Settings → **Data**:
 
 - **Export configuration** saves `ramerame-config.json` containing `{ rev, data }` with only the 23 managed keys. The `ramerame.lock` key and the import backup are not included.
-- **Import configuration** reads a file up to **16 MB**, validates its shape, then replaces all local settings after confirmation. Before import, a `ramerame.preImportBackup` copy is kept in localStorage (not exported).
+- **Import configuration** reads a file up to **16 MB**, validates its shape, then shows a change summary (services added/removed/edited and how many other settings change) before replacing all local settings. Before import, a `ramerame.preImportBackup` copy is kept in localStorage (not exported).
+- **Restore the pre-import backup** recovers the settings from that saved copy. The button only appears when a valid backup exists, and restoration uses the same reconciliation path as import.
 - Import validation rejects: more than **200 services**, names/groups over **80 characters**, URLs over **2048 characters**, service ids not matching `[a-z0-9-]{1,64}`, or non-http/https URLs. Invalid colors are replaced with `#262a33`.
 - Per-service login profiles are **not** deleted by import.
 
@@ -158,6 +163,7 @@ Under Settings → **Data**:
 Press `Alt+Space` to open the palette.
 
 - Type a service name to filter, then press **Enter**.
+- Results are ranked by relevance: exact or word-prefix name matches come first, then matches inside the name, URL, and partial matches. Pinned services win ties.
 - Start with `>` for command mode. Available commands: Settings, Lock RameRame (when a PIN is set), Quiet on/off, Open Notifications, Open Downloads, Check update, Reload active service, Add service, Export/import configuration, Start group, Enter/exit split view, Hide to tray.
 - `↑`/`↓` select, `Enter` runs, `Esc` closes.
 
@@ -188,14 +194,17 @@ The same list is available in the app: **Settings → Bantuan**, together with t
 
 | Section | Contents |
 |---|---|
-| **Services** | Service list: Edit, Pin, Disable, Delete |
+| **Services** | Search/filter services (All, Active, Disabled, Pinned), then Edit, Pin, Disable, Delete, or reorder with ↑/↓ |
 | **General** | Show names, Quiet schedule, Groups |
 | **Security** | PIN, Windows Hello, auto-lock |
-| **Appearance** | Icon size: 40 / 48 / 56 px. The theme follows Windows (dark/light automatically). |
+| **Appearance** | Icon size: 40 / 48 / 56 px. Theme mode: **System**, **Dark**, or **Light** (the choice is stored locally on the device and is not exported). |
 | **Adblock** | On/off, version info, Check now |
 | **Data** | Export / import configuration |
+| **Diagnostics** | WebView and local-storage health summary, recent errors; Refresh and Copy report buttons |
 
 Note: *"Start automatically when the computer turns on"* is displayed but **not available**.
+
+Under Settings → **Diagnostics**, RameRame compares local service state with the shell's WebView snapshot. Checks cover disabled services that are still live, WebViews without a service entry, an active service that is not running, the **Hidup bareng** limit, tray availability, configuration load/save failures, and action errors in the last 15 minutes. The report contains only service ids/names and file sizes, never service URLs or page content; **Copy report** copies plain text to the clipboard for a bug report.
 
 ## 16. Beginner tips
 

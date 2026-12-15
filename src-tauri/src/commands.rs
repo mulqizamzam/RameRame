@@ -466,3 +466,8 @@ pub fn import_config() -> Result<Option<String>, String> {
         .map(Some)
         .map_err(|e| e.to_string())
 }
+
+#[tauri::command]
+pub fn app_health(app: AppHandle, state: State<'_, AppState>) -> crate::health::HealthSnapshot {
+    crate::health::snapshot(&app, &state)
+}

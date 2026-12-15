@@ -1,4 +1,4 @@
-import { closeCommand, duplicateName, hostOf, sameGroupName, validServiceGroup, validServiceName, validServiceUrl, zoomScale } from "./core.js";
+import { closeCommand, duplicateName, hostOf, sameGroupName, serviceAriaLabel, validServiceGroup, validServiceName, validServiceUrl, zoomScale } from "./core.js";
 import { el, invoke, markOnboarded, nextId, read, S, saveDisabled, saveGroups, savePinned, saveServices, saveSplitPrefs, scheduleSave, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
 import { emptyState, iconVisual, tile, toast, toastUndo, uniqueGroups } from "./ui.js";
@@ -42,6 +42,9 @@ export function renderServices() {
     button.dataset.svc = service.id;
     button.title = service.name;
     button.tabIndex = -1;
+    const count = S.muteOn ? 0 : (S.unread.get(service.id) || 0);
+    button.setAttribute("aria-label", serviceAriaLabel(service.name, S.disabled.has(service.id),
+      S.pinned.has(service.id), count));
     if (service.id === S.activeId) button.setAttribute("aria-current", "true");
     button.appendChild(iconVisual(service, 28));
     if (S.pinned.has(service.id)) {
@@ -49,7 +52,6 @@ export function renderServices() {
       pin.className = "pin";
       button.appendChild(pin);
     }
-    const count = S.muteOn ? 0 : (S.unread.get(service.id) || 0);
     if (count > 0) {
       const badge = document.createElement("span");
       badge.className = "badge";
@@ -86,7 +88,12 @@ function paintBadge(button, count, holder) {
 export function updateBadge(id) {
   const count = S.muteOn ? 0 : (S.unread.get(id) || 0);
   const button = el("services").querySelector('.svc[data-svc="' + CSS.escape(id) + '"]');
-  if (button) paintBadge(button, count, button);
+  if (button) {
+    paintBadge(button, count, button);
+    const service = S.services.find((s) => s.id === id);
+    if (service) button.setAttribute("aria-label", serviceAriaLabel(service.name,
+      S.disabled.has(id), S.pinned.has(id), count));
+  }
   const row = el("svcList").querySelector('.svcRow[data-svc="' + CSS.escape(id) + '"]');
   if (row) paintBadge(row, count, row.querySelector(".end"));
 }
