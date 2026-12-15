@@ -34,7 +34,7 @@ Buka terminal di folder proyek:
 npm install
 ```
 
-Ini memasang dua dependensi pengembangan: `@tauri-apps/cli` (perintah `tauri`) dan `typescript` (untuk `npm run typecheck`). Tidak ada `package-lock.json`, jadi versi mengikuti rentang `^` yang dideklarasikan.
+Ini memasang dua dependensi pengembangan: `@tauri-apps/cli` (perintah `tauri`) dan `typescript` (untuk `npm run typecheck`). `package-lock.json` mengunci versi persisnya; gunakan `npm ci` untuk pemasangan yang reproducible, dan `npm install` saat sengaja memperbarui lockfile.
 
 ## 4. Pastikan semuanya sehat (opsional, disarankan)
 
@@ -48,7 +48,7 @@ npm run check:build
 Jika `npm test` lulus, Anda akan melihat baris seperti:
 
 ```
-ok - 53 commands, 16 events, 23 config keys and bridge reports match the original
+ok - 54 commands, 16 events, 23 config keys and bridge reports match the original
 test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
 ```

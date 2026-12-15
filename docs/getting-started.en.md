@@ -34,7 +34,7 @@ Open a terminal in the project folder:
 npm install
 ```
 
-This installs two dev dependencies: `@tauri-apps/cli` (the `tauri` command) and `typescript` (for `npm run typecheck`). There is no `package-lock.json`, so versions follow the declared `^` ranges.
+This installs two dev dependencies: `@tauri-apps/cli` (the `tauri` command) and `typescript` (for `npm run typecheck`). `package-lock.json` pins their exact versions; use `npm ci` for a reproducible install, and `npm install` when intentionally updating the lockfile.
 
 ## 4. Check health (optional but recommended)
 
@@ -48,7 +48,7 @@ npm run check:build
 When `npm test` passes you will see lines like:
 
 ```
-ok - 53 commands, 16 events, 23 config keys and bridge reports match the original
+ok - 54 commands, 16 events, 23 config keys and bridge reports match the original
 test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
 ```

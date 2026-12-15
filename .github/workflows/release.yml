@@ -20,7 +20,7 @@ jobs:
           foreach ($name in @("icon.ico", "icon.icns", "icon.png", "128x128.png", "32x32.png")) {
             if (!(Test-Path "src-tauri/icons/$name")) { throw "missing src-tauri/icons/$name" }
           }
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run tauri -- build --bundles nsis,msi
       - uses: actions/upload-artifact@v4

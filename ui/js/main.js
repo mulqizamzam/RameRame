@@ -1,4 +1,4 @@
-import { lockIdleMinutes, notifModeOf } from "./core.js";
+import { ZOOM_STEPS, lockIdleMinutes, maxAliveValue, notifModeOf, zoomScale } from "./core.js";
 import { CATALOG, applyDiskConfig, el, hydrate, invoke, listen, markOnboarded, pushMaxAlive, pushPinned, pushPolicies, read, S, saveDownloads, saveServices, saveSplit, scheduleSave, write } from "./store.js";
 import { openPanel, closePanels, wirePanelDismiss } from "./panels.js";
 import { renderPicker, renderServices, switchTo, addCustom, togglePin, openEditor, toggleDisabled, openPermDialog, savePermDialog, contextAction, updateBadge, openServiceList, renderServiceList, wireRailKeys } from "./services.js";
@@ -62,6 +62,7 @@ function wireChrome() {
   el("svcFilter").addEventListener("input", () => renderServiceList(el("svcFilter").value));
   el("svcAdd").addEventListener("click", () => { renderPicker(""); openPanel("pickerPanel"); });
   el("svcManage").addEventListener("click", () => { import("./settings.js").then((mod) => mod.openSettings("layanan")); });
+  el("svcMenuBtn").addEventListener("click", () => openSettings("layanan"));
   el("svcList").addEventListener("keydown", (event) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     const rows = [...el("svcList").querySelectorAll(".svcRow")];
@@ -135,14 +136,14 @@ function wireChrome() {
     }
   });
   el("maxAlive").addEventListener("change", () => {
-    S.maxAlive = Number(el("maxAlive").value) || 1;
+    S.maxAlive = maxAliveValue(el("maxAlive").value);
     write("ramerame.maxAlive", String(S.maxAlive));
     scheduleSave();
     pushMaxAlive();
   });
-  const steps = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+  const steps = ZOOM_STEPS;
   function zoomIndex(id) {
-    const value = S.zoomByService[id] || 1;
+    const value = zoomScale(id ? S.zoomByService[id] : undefined, S.zoom);
     const index = steps.indexOf(value);
     return index < 0 ? steps.indexOf(1) : index;
   }
@@ -156,6 +157,7 @@ function wireChrome() {
       scheduleSave();
       invoke("set_service_zoom", { id: S.activeId, scale }).catch(() => {});
     } else {
+      S.zoom = scale;
       write("ramerame.zoom", String(scale));
       scheduleSave();
     }
@@ -166,7 +168,7 @@ function wireChrome() {
     const index = steps.indexOf(1);
     zoom(index - zoomIndex(S.activeId));
   });
-  el("zoomLabel").textContent = Math.round((S.activeId ? S.zoomByService[S.activeId] || 1 : 1) * 100) + "%";
+  el("zoomLabel").textContent = Math.round(zoomScale(S.activeId ? S.zoomByService[S.activeId] : undefined, S.zoom) * 100) + "%";
 
   el("ctxPin").addEventListener("click", () => contextAction("pin"));
   el("ctxEdit").addEventListener("click", () => contextAction("edit"));
@@ -200,18 +202,22 @@ function wireEvents() {
   listen("unread-changed", (event) => {
     const [id, count] = event.payload || [];
     if (!id) return;
+    if (S.appLocked) return;
     S.unread.set(id, Number(count) || 0);
     updateBadge(id);
   });
   listen("link-clicked", (event) => {
+    if (S.appLocked) return;
     const url = String(event.payload || "");
     if (!url) return;
     askLink(url);
   });
   listen("mute-toggle", () => {
-    if (S.muteCfg.manualOn) setManual(0); else setManual(60);
+    if (S.appLocked || !S.lockReady) return;
+    applyMute();
+    if (S.muteOn && S.muteCfg.manualOn) setManual(0); else setManual(60);
   });
-  listen("shortcut-settings", () => { if (!S.appLocked) openSettings(); });
+  listen("shortcut-settings", () => { if (S.lockReady && !S.appLocked) openSettings(); });
 }
 
 function askLink(url) {
@@ -221,10 +227,11 @@ function askLink(url) {
   S.linkOpen = true;
   el("updateDownload").hidden = true;
   el("updateInstall").hidden = true;
+  el("updateBrowser").hidden = false;
   el("linkCopy").hidden = false;
-  el("updateLater").hidden = false;
-  invoke("open_link_popup", { url }).catch(() => {});
-  openPanel("updatePanel");
+    el("updateLater").hidden = false;
+    invoke("open_link_popup", { url, source: "link-popup" }).catch(() => {});
+    openPanel("updatePanel");
 }
 
 async function copyLink() {
@@ -247,6 +254,7 @@ async function boot() {
   await applyDiskConfig();
   hydrate();
   renderAll();
+  await initGate();
   wirePanelDismiss();
   wireRailKeys();
   wireChrome();
@@ -259,7 +267,9 @@ async function boot() {
   wireQuick();
   wireUpdater();
   startMuteTicker();
+  S.lockReady = true;
 
+  S.trayReady = await invoke("tray_ready").catch(() => false);
   S.splitGate = await invoke("split_gate").catch(() => false);
   renderSplitButton();
   el("maxAlive").value = String(S.maxAlive);
@@ -269,7 +279,6 @@ async function boot() {
   pushPolicies();
   invoke("set_lock_idle", { minutes: lockIdleMinutes(read("ramerame.lockAuto", "15")) }).catch(() => {});
   applyMute();
-  await initGate();
 
   for (const id of S.pinned) {
     const service = S.services.find((s) => s.id === id);

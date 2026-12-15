@@ -8,7 +8,7 @@ import { enterSplit, exitSplit } from "./split.js";
 import { lockApp } from "./lock.js";
 import { checkUpdate } from "./updater.js";
 import { exportConfig, importConfig } from "./settings.js";
-import { emptyState, iconVisual } from "./ui.js";
+import { emptyState, iconVisual, toast } from "./ui.js";
 import { uniqueGroups } from "./ui.js";
 
 let selected = 0;
@@ -50,14 +50,19 @@ export function commands() {
   });
   push("export", "Ekspor konfigurasi…", "ekspor cadangan", async () => { closePanels(); exportConfig(); });
   push("import", "Impor konfigurasi…", "impor pulihkan", async () => { closePanels(); importConfig(); });
-  for (const name of uniqueGroups(S.services)) {
+  const enabled = S.services.filter((service) => !S.disabled.has(service.id));
+  for (const name of uniqueGroups(enabled)) {
     push("group:" + name, "Mulai kelompok " + name, "kelompok grup " + name.toLowerCase(), async () => {
       closePanels(); startGroup(name);
     });
   }
   if (S.splitGate && S.activeId && !S.splitOn) push("split-enter", "Buka split view", "split", async () => { closePanels(); enterSplit(); });
   if (S.splitOn) push("split-exit", "Keluar dari split view", "split", async () => { closePanels(); exitSplit(); });
-  push("tray", "Sembunyikan ke tray", "tray sembunyikan", async () => { closePanels(); window.close(); });
+  push("tray", "Sembunyikan ke tray", "tray sembunyikan", async () => {
+    closePanels();
+    if (!S.trayReady) { toast("Ikon tray tidak tersedia — aplikasi tidak ditutup."); return; }
+    window.close();
+  });
   return out;
 }
 
@@ -68,7 +73,7 @@ export function renderQuick() {
   const list = el("quickList");
   list.innerHTML = "";
   rows = [];
-  const candidate = commandMode ? commands() : S.services.map((s) => ({
+  const candidate = commandMode ? commands() : S.services.filter((s) => !S.disabled.has(s.id)).map((s) => ({
     id: s.id, label: s.name, caption: "Layanan", keywords: s.url, service: s,
     action: async () => { closePanels(); switchTo(s); }
   }));

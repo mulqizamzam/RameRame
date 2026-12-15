@@ -2,7 +2,7 @@ import { DIVIDER_W, SIDEBAR_W } from "./core.js";
 import { el, invoke, listen, S, saveSplitPrefs } from "./store.js";
 import { closePanels, openPanel } from "./panels.js";
 import { switchTo, renderServices } from "./services.js";
-import { tile } from "./ui.js";
+import { tile, toast } from "./ui.js";
 
 export function layoutChrome() {
   if (!S.splitOn || !S.splitGate) {
@@ -17,40 +17,93 @@ export function layoutChrome() {
   divider.hidden = false;
   divider.style.left = (SIDEBAR_W + main) + "px";
   const bar = el("companionBar");
-  bar.hidden = !S.companionId;
+  // Keep the strip available even before a companion is chosen. Without
+  // it, starting split from an empty companion slot leaves no way to
+  // open the picker at all.
+  bar.hidden = false;
   bar.style.left = (SIDEBAR_W + main + DIVIDER_W) + "px";
   bar.style.width = Math.max(0, available - main) + "px";
   const service = S.services.find((s) => s.id === S.companionId);
-  el("companionName").textContent = service ? service.name : "";
-  el("companionIcon").textContent = service ? (service.name || "?").slice(0, 2) : "";
+  el("companionName").textContent = service ? service.name : "Pilih panel kanan";
+  el("companionIcon").textContent = service ? (service.name || "?").slice(0, 2) : "+";
 }
 
 export async function enterSplit() {
   S.splitGate = await invoke("split_gate").catch(() => false);
-  if (!S.splitGate || !S.activeId) return;
+  if (!S.splitGate || !S.activeId) {
+    if (S.splitOn) {
+      S.splitOn = false;
+      saveSplitPrefs();
+      layoutChrome();
+      renderSplitButton();
+    }
+    return;
+  }
   S.splitOn = true;
   saveSplitPrefs();
-  await invoke("split_enter", { ratio: S.splitRatio });
+  try {
+    await invoke("split_enter", { ratio: S.splitRatio });
+  } catch {
+    S.splitOn = false;
+    saveSplitPrefs();
+    layoutChrome();
+    renderSplitButton();
+    toast("Gagal membuka split view.");
+    return;
+  }
   const companion = S.services.find((s) => s.id === S.companionId && s.id !== S.activeId && !S.disabled.has(s.id));
-  if (companion) await invoke("split_set_companion", { id: companion.id, url: companion.url });
+  if (companion) {
+    try {
+      await invoke("split_set_companion", { id: companion.id, url: companion.url });
+    } catch {
+      S.companionId = "";
+      saveSplitPrefs();
+      invoke("split_set_companion", { id: null, url: null }).catch(() => {});
+      toast("Panel pendamping gagal dibuka; pilih layanan lain.");
+    }
+  }
+  else if (S.companionId) {
+    S.companionId = "";
+    saveSplitPrefs();
+    await invoke("split_set_companion", { id: null, url: null }).catch(() => {});
+  }
   layoutChrome();
   renderSplitButton();
 }
 
 export async function exitSplit() {
+  const wasOn = S.splitOn;
   S.splitOn = false;
   saveSplitPrefs();
-  await invoke("split_exit");
+  try {
+    await invoke("split_exit");
+  } catch {
+    S.splitOn = wasOn;
+    saveSplitPrefs();
+    layoutChrome();
+    renderSplitButton();
+    toast("Gagal keluar dari split view.");
+    return;
+  }
   layoutChrome();
   renderSplitButton();
   closePanels();
 }
 
 export async function setCompanion(service) {
+  const previous = S.companionId;
   S.companionId = service ? service.id : "";
   saveSplitPrefs();
-  if (service) await invoke("split_set_companion", { id: service.id, url: service.url });
-  else await invoke("split_set_companion", { id: null, url: null });
+  try {
+    if (service) await invoke("split_set_companion", { id: service.id, url: service.url });
+    else await invoke("split_set_companion", { id: null, url: null });
+  } catch {
+    S.companionId = previous;
+    saveSplitPrefs();
+    layoutChrome();
+    toast("Gagal mengganti panel pendamping.");
+    return;
+  }
   layoutChrome();
   closePanels();
 }
@@ -91,7 +144,7 @@ export function wireSplit() {
     renderSplitPicker();
     openPanel("splitPicker");
   });
-  el("companionClose").addEventListener("click", () => setCompanion(null));
+  el("companionClose").addEventListener("click", () => exitSplit());
   el("splitPickCancel").addEventListener("click", async () => {
     await invoke("split_set_picking", { picking: false });
     closePanels();

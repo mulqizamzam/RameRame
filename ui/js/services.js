@@ -1,5 +1,5 @@
-import { closeCommand, hostOf, sameGroupName, validUrl } from "./core.js";
-import { el, invoke, markOnboarded, nextId, read, S, saveDisabled, saveGroups, savePinned, saveServices, saveSplitPrefs, write } from "./store.js";
+import { closeCommand, duplicateName, hostOf, sameGroupName, validServiceGroup, validServiceName, validServiceUrl, zoomScale } from "./core.js";
+import { el, invoke, markOnboarded, nextId, read, S, saveDisabled, saveGroups, savePinned, saveServices, saveSplitPrefs, scheduleSave, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
 import { emptyState, iconVisual, tile, toast, toastUndo, uniqueGroups } from "./ui.js";
 
@@ -102,12 +102,13 @@ export async function switchTo(service) {
   }
   S.activeId = service.id;
   write("ramerame.lastActive", service.id);
+  scheduleSave();
   S.unread.set(service.id, 0);
   renderServices();
   el("welcome").hidden = true;
   el("topSpinner").hidden = false;
   try {
-    await invoke("set_service_zoom", { id: service.id, scale: S.zoomByService[service.id] || 1 });
+    await invoke("set_service_zoom", { id: service.id, scale: zoomScale(S.zoomByService[service.id], S.zoom) });
     await invoke("switch_service", { id: service.id, url: service.url });
   } catch (error) {
     el("welcome").hidden = false;
@@ -140,6 +141,7 @@ function CATALOG_ITEMS() {
 }
 
 export function addFromCatalog(catalog) {
+  if (!catalog || !validServiceName(catalog.name) || !validServiceUrl(catalog.url)) return null;
   const id = nextId(catalog.id);
   const service = {
     id, name: catalog.name, url: catalog.url, color: catalog.color,
@@ -154,7 +156,10 @@ export function addFromCatalog(catalog) {
 }
 
 export function addCustom(name, url) {
-  if (!validUrl(url) || !name) { toast("Nama dan URL http/https diperlukan."); return null; }
+  if (!validServiceName(name) || !validServiceUrl(url)) {
+    toast("Nama (maks 80) dan URL http/https (maks 2048) diperlukan.");
+    return null;
+  }
   const service = addFromCatalog({ id: "custom-" + Date.now().toString(36), name, url, color: "#262a33" });
   return service;
 }
@@ -171,12 +176,39 @@ export function toggleDisabled(service) {
   if (S.disabled.has(service.id)) S.disabled.delete(service.id);
   else S.disabled.add(service.id);
   saveDisabled();
-  if (S.disabled.has(service.id)) invoke("close_webview", { id: service.id }).catch(() => {});
-  if (S.activeId === service.id && S.disabled.has(service.id)) {
-    S.activeId = null;
-    el("welcome").hidden = false;
+  if (S.disabled.has(service.id)) {
+    invoke("close_webview", { id: service.id }).catch(() => {});
+    clearServiceSplit(service.id);
   }
   renderServices();
+}
+
+/** Clear split references after a service is disabled or removed. */
+export function clearServiceSplit(id) {
+  let changed = false;
+  if (S.companionId === id) {
+    S.companionId = "";
+    saveSplitPrefs();
+    invoke("split_set_companion", { id: null, url: null }).catch(() => {});
+    changed = true;
+  }
+  if (S.activeId === id) {
+    S.activeId = null;
+    el("welcome").hidden = false;
+    if (S.splitOn) {
+      S.splitOn = false;
+      saveSplitPrefs();
+      invoke("split_exit").catch(() => {});
+      changed = true;
+    }
+  }
+  if (changed) {
+    import("./split.js").then(({ layoutChrome, renderSplitButton }) => {
+      layoutChrome();
+      renderSplitButton();
+    }).catch(() => {});
+  }
+  return changed;
 }
 
 let editing = null;
@@ -197,23 +229,40 @@ export function openEditor(service) {
   openPanel("editPanel");
 }
 
-export function saveEditor() {
-  if (!editing || !validUrl(el("editUrl").value)) { toast("URL tidak valid."); return; }
-  const urlChanged = editing.url !== el("editUrl").value;
-  editing.name = el("editName").value.trim() || editing.name;
-  editing.url = el("editUrl").value;
-  editing.group = el("editGroup").value.trim();
+export async function saveEditor() {
+  if (!editing) return;
+  const target = editing;
+  const name = el("editName").value.trim() || editing.name;
+  const url = el("editUrl").value.trim();
+  const group = el("editGroup").value.trim();
+  if (!validServiceName(name) || !validServiceUrl(url) || !validServiceGroup(group)) {
+    toast("Nama (maks 80), URL http/https (maks 2048), atau kelompok (maks 80) tidak valid.");
+    return;
+  }
+  const urlChanged = editing.url !== url;
+  editing.name = name;
+  editing.url = url;
+  editing.group = group;
   editing.color = el("editColor").value;
   editing.notif = el("editNotif").value === "allow" ? undefined : el("editNotif").value;
   editing.media = el("editMedia").value === "allow" ? undefined : el("editMedia").value;
-  if (urlChanged) invoke("close_webview", { id: editing.id }).catch(() => {});
+  if (urlChanged) await invoke("close_webview", { id: editing.id }).catch(() => {});
   invoke("set_service_notif", { id: editing.id, mode: el("editNotif").value }).catch(() => {});
   invoke("set_service_media", { id: editing.id, mode: el("editMedia").value }).catch(() => {});
   saveServices();
   saveGroups();
   editing = null;
   renderServices();
-  closePanels();
+  await closePanels();
+  if (urlChanged && S.activeId === target.id) await switchTo(target);
+  if (urlChanged && S.companionId === target.id) {
+    if (S.splitOn && S.activeId && S.activeId !== target.id && !S.disabled.has(target.id)) {
+      await invoke("split_set_companion", { id: target.id, url: target.url }).catch(() => {});
+    } else {
+      S.companionId = "";
+      saveSplitPrefs();
+    }
+  }
 }
 
 function serviceSubtitle(service) {
@@ -303,7 +352,7 @@ export function contextAction(action) {
   if (action === "edit") openEditor(service);
   if (action === "disable") toggleDisabled(service);
   if (action === "duplicate") {
-    const copy = { ...service, id: nextId(service.id), name: service.name + " (2)" };
+    const copy = { ...service, id: nextId(service.id), name: duplicateName(service.name) };
     S.services.push(copy);
     saveServices();
     renderServices();
@@ -317,13 +366,15 @@ export function contextAction(action) {
       S.services = S.services.filter((s) => s.id !== service.id);
       S.pinned.delete(service.id);
       S.disabled.delete(service.id);
-      if (S.companionId === service.id) S.companionId = "";
+      invoke("set_pinned", { id: service.id, pinned: false }).catch(() => {});
       saveServices();
       savePinned();
-      if (S.activeId === service.id) { S.activeId = null; el("welcome").hidden = false; }
+      saveDisabled();
+      clearServiceSplit(service.id);
       renderServices();
       toastUndo("Layanan " + service.name + " dihapus", "Urungkan", () => {
         S.services.splice(index, 0, service);
+        if (wasPinned) invoke("set_pinned", { id: service.id, pinned: true }).catch(() => {});
         if (wasPinned) S.pinned.add(service.id);
         if (wasDisabled) S.disabled.add(service.id);
         saveServices();

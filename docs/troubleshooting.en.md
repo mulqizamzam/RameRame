@@ -17,7 +17,7 @@ If that folder is absent, the contract test cannot run. Either keep the original
 Commands that pass on the development host:
 
 ```
-ok - 53 commands, 16 events, 23 config keys and bridge reports match the original
+ok - 54 commands, 16 events, 23 config keys and bridge reports match the original
 test result: ok. 15 passed; 0 failed
 test result: ok. 3 passed; 0 failed
 ```
@@ -28,7 +28,7 @@ Tauri needs GTK for a Linux build. RameRame targets **Windows/WebView2**, so thi
 
 ### `npm install` fails or versions drift
 
-There is no `package-lock.json`. Dependencies follow the `^` ranges in `package.json` (`@tauri-apps/cli` ^2, `typescript` ^5). Pin versions in your own environment if you need reproducibility.
+`package-lock.json` pins the dependency tree. Run `npm ci` to reinstall exactly those versions, or delete `node_modules` and the lockfile and run `npm install` only when you intend to resolve fresh versions. CI uses `npm ci`.
 
 ## 2. Runtime problems
 

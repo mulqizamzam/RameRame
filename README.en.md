@@ -87,7 +87,7 @@ App icons ship in `src-tauri/icons/` (generated from `icon-source.png`). If the 
 | [Getting started](docs/getting-started.en.md) | Install, first run, first service |
 | [User guide](docs/user-guide.en.md) | All user-facing features |
 | [Architecture & development](docs/architecture.en.md) | Modules, data flow, security, build, CI |
-| [Technical reference](docs/reference.en.md) | 53 commands, 16 events, 23 config keys, bridge protocol |
+| [Technical reference](docs/reference.en.md) | 54 commands, 16 events, 23 config keys, bridge protocol |
 | [Troubleshooting & FAQ](docs/troubleshooting.en.md) | Common problems, recovery, limits |
 | [Glossary](docs/glossary.en.md) | Beginner terms |
 | [Operations (existing)](docs/OPERATIONS.md) | Short operational notes in English |

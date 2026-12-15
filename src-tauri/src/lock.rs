@@ -1,5 +1,5 @@
 use crate::config;
-use crate::core::{pin_brake_active, pin_failure_state, valid_pin};
+use crate::core::{b64_decode, b64_encode, pin_brake_active, pin_failure_state, valid_pin};
 use crate::lifecycle;
 use crate::state::AppState;
 use crate::util::now_ms;
@@ -35,69 +35,6 @@ fn write_store(app: &AppHandle, store: Option<&LockStore>) -> Result<(), String>
         .transpose()
         .map_err(|e| e.to_string())?;
     config::write_lock_value(app, value)
-}
-
-fn b64_encode(data: &[u8]) -> String {
-    const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
-    for chunk in data.chunks(3) {
-        let n = ((chunk[0] as u32) << 16)
-            | ((*chunk.get(1).unwrap_or(&0) as u32) << 8)
-            | *chunk.get(2).unwrap_or(&0) as u32;
-        out.push(T[((n >> 18) & 63) as usize] as char);
-        out.push(T[((n >> 12) & 63) as usize] as char);
-        out.push(if chunk.len() > 1 {
-            T[((n >> 6) & 63) as usize] as char
-        } else {
-            '='
-        });
-        out.push(if chunk.len() > 2 {
-            T[(n & 63) as usize] as char
-        } else {
-            '='
-        });
-    }
-    out
-}
-
-fn b64_decode(text: &str) -> Option<Vec<u8>> {
-    fn val(c: u8) -> Option<u32> {
-        match c {
-            b'A'..=b'Z' => Some((c - b'A') as u32),
-            b'a'..=b'z' => Some((c - b'a') as u32 + 26),
-            b'0'..=b'9' => Some((c - b'0') as u32 + 52),
-            b'+' => Some(62),
-            b'/' => Some(63),
-            _ => None,
-        }
-    }
-    let bytes: Vec<u8> = text.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
-    if bytes.is_empty() || bytes.len() % 4 != 0 {
-        return None;
-    }
-    let mut out = Vec::with_capacity(bytes.len() / 4 * 3);
-    for chunk in bytes.chunks(4) {
-        let pad = chunk.iter().filter(|&&c| c == b'=').count();
-        if pad > 2 {
-            return None;
-        }
-        let mut n = 0u32;
-        for (i, &c) in chunk.iter().enumerate() {
-            n |= if c == b'=' {
-                0
-            } else {
-                val(c)? << (18 - 6 * i)
-            };
-        }
-        out.push((n >> 16) as u8);
-        if pad < 2 {
-            out.push((n >> 8) as u8);
-        }
-        if pad < 1 {
-            out.push(n as u8);
-        }
-    }
-    Some(out)
 }
 
 #[cfg(target_os = "windows")]
@@ -414,13 +351,24 @@ pub fn lock_hello_setup(
 }
 
 #[tauri::command]
-pub fn lock_hello_disable(app: AppHandle) -> Result<(), String> {
-    if let Some(mut store) = read_store(&app) {
-        store.hello = None;
-        store.hello_on = false;
-        write_store(&app, Some(&store))?;
+pub fn lock_hello_disable(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    pin: String,
+) -> Result<bool, String> {
+    rate_limit(&state)?;
+    let Some(mut store) = read_store(&app) else {
+        return Ok(false);
+    };
+    if unlock(&store, &pin).is_none() {
+        note_failure(&state);
+        return Ok(false);
     }
-    Ok(())
+    clear_failures(&state);
+    store.hello = None;
+    store.hello_on = false;
+    write_store(&app, Some(&store))?;
+    Ok(true)
 }
 
 #[cfg(target_os = "windows")]
@@ -469,6 +417,7 @@ pub fn lock_hello_verify(app: AppHandle, state: State<'_, AppState>) -> bool {
         })
         .unwrap_or(false);
         if !verified {
+            note_failure(&state);
             return false;
         }
     }
@@ -476,12 +425,14 @@ pub fn lock_hello_verify(app: AppHandle, state: State<'_, AppState>) -> bool {
     {
         return false;
     }
-    let Some(blob) = b64_decode(&blob_b64) else {
-        return false;
-    };
-    unprotect(&blob, None)
+    let ok = b64_decode(&blob_b64)
+        .and_then(|blob| unprotect(&blob, None).ok())
         .map(|t| t.len() == 32)
-        .unwrap_or(false)
+        .unwrap_or(false);
+    if ok {
+        clear_failures(&state);
+    }
+    ok
 }
 
 #[tauri::command]

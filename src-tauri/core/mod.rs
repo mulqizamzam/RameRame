@@ -16,6 +16,8 @@ pub const MAX_NOTICES: usize = 200;
 pub const DEDUPE_WINDOW_MS: u64 = 5_000;
 pub const MIN_MONITOR_LOGICAL_W: f64 = 1_280.0;
 pub const MIN_WINDOW_LOGICAL_W: f64 = 1_180.0;
+pub const MIN_VISIBLE_WINDOW_W: f64 = 120.0;
+pub const MIN_VISIBLE_WINDOW_H: f64 = 60.0;
 pub const PIN_FAILURE_LIMIT: u32 = 5;
 pub const PIN_COOLDOWN_MS: u64 = 30_000;
 
@@ -42,9 +44,89 @@ pub fn valid_id(id: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
+pub fn b64_encode(data: &[u8]) -> String {
+    const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
+    for chunk in data.chunks(3) {
+        let n = ((chunk[0] as u32) << 16)
+            | ((*chunk.get(1).unwrap_or(&0) as u32) << 8)
+            | *chunk.get(2).unwrap_or(&0) as u32;
+        out.push(T[((n >> 18) & 63) as usize] as char);
+        out.push(T[((n >> 12) & 63) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            T[((n >> 6) & 63) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            T[(n & 63) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+pub fn b64_decode(text: &str) -> Option<Vec<u8>> {
+    fn val(c: u8) -> Option<u32> {
+        match c {
+            b'A'..=b'Z' => Some((c - b'A') as u32),
+            b'a'..=b'z' => Some((c - b'a') as u32 + 26),
+            b'0'..=b'9' => Some((c - b'0') as u32 + 52),
+            b'+' => Some(62),
+            b'/' => Some(63),
+            _ => None,
+        }
+    }
+    let bytes: Vec<u8> = text.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+    if bytes.is_empty() || bytes.len() % 4 != 0 {
+        return None;
+    }
+    let chunks = bytes.len() / 4;
+    let mut out = Vec::with_capacity(chunks * 3);
+    for (index, chunk) in bytes.chunks(4).enumerate() {
+        let last = index + 1 == chunks;
+        let pad = chunk.iter().filter(|&&c| c == b'=').count();
+        if pad > 2 || (pad > 0 && !last) {
+            return None;
+        }
+        if pad == 1 && chunk[3] != b'=' {
+            return None;
+        }
+        if pad == 2 && (chunk[2] != b'=' || chunk[3] != b'=') {
+            return None;
+        }
+        let mut n = 0u32;
+        for (i, &c) in chunk.iter().enumerate() {
+            if c == b'=' {
+                continue;
+            }
+            n |= val(c)? << (18 - 6 * i);
+        }
+        out.push((n >> 16) as u8);
+        if pad < 2 {
+            out.push((n >> 8) as u8);
+        }
+        if pad < 1 {
+            out.push(n as u8);
+        }
+    }
+    Some(out)
+}
+
 pub fn valid_url(url: &str) -> bool {
     let lower = url.to_ascii_lowercase();
-    lower.starts_with("https://") || lower.starts_with("http://")
+    let rest = if let Some(rest) = lower.strip_prefix("https://") {
+        rest
+    } else if let Some(rest) = lower.strip_prefix("http://") {
+        rest
+    } else {
+        return false;
+    };
+    if rest.is_empty() || rest.starts_with(['/', '?', '#']) {
+        return false;
+    }
+    !url.chars().any(|c| c.is_control() || c.is_whitespace())
 }
 
 pub fn valid_pin(pin: &str) -> bool {
@@ -135,6 +217,22 @@ pub fn compute_split_gate(inner_w: f64, monitor_logical_w: f64) -> bool {
     inner_w >= MIN_WINDOW_LOGICAL_W && monitor_logical_w >= MIN_MONITOR_LOGICAL_W
 }
 
+/// A window is usable only when enough of it overlaps a current monitor
+/// to grab its title bar. Monitor rectangles are physical pixels.
+pub fn window_intersects_monitors(
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    monitors: &[(f64, f64, f64, f64)],
+) -> bool {
+    monitors.iter().any(|&(mx, my, mw, mh)| {
+        let visible_w = (x + width).min(mx + mw) - x.max(mx);
+        let visible_h = (y + height).min(my + mh) - y.max(my);
+        visible_w >= MIN_VISIBLE_WINDOW_W && visible_h >= MIN_VISIBLE_WINDOW_H
+    })
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Placement {
     pub label: String,
@@ -216,13 +314,38 @@ pub fn eviction_victim(
     downloading: &HashSet<String>,
     max: usize,
 ) -> Option<String> {
-    // plan_eviction takes the reversed eligible list, so its first victim
-    // is always the least-recently-used eligible label. Count in one pass
-    // and clone only when an eviction is actually due; max == 0 means
-    // unlimited, matching the shell's stored setting.
     if max == 0 {
         return None;
     }
+    eviction_victim_over_limit(mru, pinned, protected, downloading, max)
+}
+
+/// Pick a victim while reserving one slot for a service that is about to be
+/// created. `max == 0` still means unlimited; unlike the normal helper,
+/// reserving the last slot is allowed because limit 0 here is explicit.
+pub fn eviction_victim_before_create(
+    mru: &[String],
+    pinned: &HashSet<String>,
+    protected: &HashSet<String>,
+    downloading: &HashSet<String>,
+    max: usize,
+) -> Option<String> {
+    if max == 0 {
+        return None;
+    }
+    eviction_victim_over_limit(mru, pinned, protected, downloading, max.saturating_sub(1))
+}
+
+fn eviction_victim_over_limit(
+    mru: &[String],
+    pinned: &HashSet<String>,
+    protected: &HashSet<String>,
+    downloading: &HashSet<String>,
+    max: usize,
+) -> Option<String> {
+    // plan_eviction takes the reversed eligible list, so its first victim
+    // is always the least-recently-used eligible label. Count in one pass
+    // and clone only when an eviction is actually due.
     let mut count = 0usize;
     let mut last: Option<&String> = None;
     for label in mru {
@@ -368,6 +491,14 @@ mod tests {
         assert!(!valid_id(""));
         assert!(valid_url("HTTPS://example.com"));
         assert!(valid_url("http://localhost:8080"));
+        assert!(valid_url("https://user:pass@example.com/path?q=1#frag"));
+        assert!(!valid_url("https://"));
+        assert!(!valid_url("https:///x"));
+        assert!(!valid_url("https://?q=1"));
+        assert!(!valid_url("https://#frag"));
+        assert!(!valid_url("https://exa mple.com"));
+        assert!(!valid_url("https://exa\tmple.com"));
+        assert!(!valid_url("https://example.com/\n"));
         assert!(!valid_url("file:///etc/passwd"));
         assert!(!valid_url("javascript:alert(1)"));
         assert!(is_youtube_host("www.youtube.com"));
@@ -416,6 +547,30 @@ mod tests {
         );
         assert_eq!(eviction_victim(&mru, &none, &protected, &none, 0), None);
         assert_eq!(eviction_victim(&mru, &none, &protected, &none, 3), None);
+    }
+
+    #[test]
+    fn eviction_before_create_reserves_the_last_slot() {
+        let mru = labels(&["service-a", "service-b"]);
+        let none = HashSet::new();
+        assert_eq!(
+            eviction_victim_before_create(&mru, &none, &none, &none, 1),
+            Some("service-b".into()),
+            "limit one must free the existing slot before creating the next view"
+        );
+        assert_eq!(
+            eviction_victim_before_create(&mru, &none, &none, &none, 2),
+            Some("service-b".into())
+        );
+        assert_eq!(
+            eviction_victim_before_create(&mru, &none, &none, &none, 3),
+            None
+        );
+        assert_eq!(
+            eviction_victim_before_create(&mru, &none, &none, &none, 0),
+            None,
+            "zero remains unlimited"
+        );
     }
 
     #[test]
@@ -653,5 +808,51 @@ mod tests {
             .any(|(k, v)| k == "ramerame.lock" && v == "lockblob"));
         let without = with_preserved_lock(saved, None);
         assert!(without.iter().all(|(k, _)| k != "ramerame.lock"));
+    }
+
+    #[test]
+    fn base64_roundtrips_and_rejects_bad_padding() {
+        for len in 1..40 {
+            let raw: Vec<u8> = (0..len).map(|i| (i * 37) as u8).collect();
+            let encoded = b64_encode(&raw);
+            assert_eq!(b64_decode(&encoded).unwrap(), raw);
+        }
+        assert_eq!(b64_encode(b""), "");
+        assert_eq!(b64_decode(""), None);
+        assert_eq!(b64_decode("SGVsbG8="), Some(b"Hello".to_vec()));
+        assert_eq!(b64_decode(" SGVs bG8= "), Some(b"Hello".to_vec()));
+        assert_eq!(b64_decode("A=AA"), None);
+        assert_eq!(b64_decode("AA=A"), None);
+        assert_eq!(b64_decode("===="), None);
+        assert_eq!(b64_decode("A==="), None);
+        assert_eq!(b64_decode("AAAA===="), None);
+        assert_eq!(b64_decode("AA$A"), None);
+        assert_eq!(b64_decode("AAA"), None);
+    }
+
+    #[test]
+    fn detects_windows_outside_every_monitor() {
+        let monitors = [(0.0, 0.0, 1920.0, 1080.0), (1920.0, 0.0, 2560.0, 1440.0)];
+        assert!(window_intersects_monitors(
+            100.0, 100.0, 1280.0, 800.0, &monitors
+        ));
+        assert!(window_intersects_monitors(
+            2500.0, 200.0, 1280.0, 800.0, &monitors
+        ));
+        assert!(!window_intersects_monitors(
+            5000.0, 200.0, 1280.0, 800.0, &monitors
+        ));
+        assert!(
+            !window_intersects_monitors(-1270.0, 100.0, 1280.0, 800.0, &monitors),
+            "a 10px sliver is not reachable"
+        );
+        assert!(
+            !window_intersects_monitors(100.0, -770.0, 1280.0, 800.0, &monitors),
+            "only the bottom 30px visible is not enough"
+        );
+        assert!(window_intersects_monitors(
+            1500.0, 100.0, 1000.0, 800.0, &monitors
+        ));
+        assert!(!window_intersects_monitors(0.0, 0.0, 100.0, 100.0, &[]));
     }
 }

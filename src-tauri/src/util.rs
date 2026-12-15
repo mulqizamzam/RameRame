@@ -19,13 +19,35 @@ pub fn should_rotate(bytes: u64) -> bool {
     bytes > MAX_LOG_BYTES
 }
 
+fn rotate_log(path: &Path) {
+    let rotated = path.with_extension("log.1");
+    let _ = std::fs::remove_file(&rotated);
+    let _ = std::fs::rename(path, rotated);
+}
+
+/// Rotate before an append would push the live log past the cap, so a
+/// long-running process stays bounded instead of only rotating at startup.
+pub fn append_log_line(path: &Path, line: &str) {
+    let current = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    if should_rotate(current.saturating_add(line.len() as u64)) {
+        rotate_log(path);
+    }
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        let _ = file.write_all(line.as_bytes());
+    }
+}
+
 /// Bounded, append-only operational log. Events carry no user content.
 pub fn init_log(dir: &Path) {
     let _ = std::fs::create_dir_all(dir);
     let path = log_path(dir);
     if let Ok(meta) = std::fs::metadata(&path) {
         if should_rotate(meta.len()) {
-            let _ = std::fs::rename(&path, dir.join("ramerame.log.1"));
+            rotate_log(&path);
         }
     }
     let _ = LOG_PATH.set(Mutex::new(path));
@@ -35,13 +57,7 @@ pub fn log(level: &str, event: &str) {
     let Some(cell) = LOG_PATH.get() else { return };
     let path = cell.lock().unwrap();
     let line = format!("{} {} {}\n", now_ms(), level, event);
-    if let Ok(mut file) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&*path)
-    {
-        let _ = file.write_all(line.as_bytes());
-    }
+    append_log_line(&path, &line);
 }
 
 pub fn now_ms() -> u64 {
@@ -118,17 +134,26 @@ pub fn debounced<F>(generation: Arc<AtomicU64>, delay_ms: u64, f: F)
 where
     F: FnOnce() + Send + 'static,
 {
-    generation.fetch_add(1, Ordering::SeqCst);
+    let ticket = generation.fetch_add(1, Ordering::SeqCst) + 1;
+    let guard = generation.clone();
     let (lock, cv) = &*timer();
     let mut state = lock.lock().unwrap();
     state.deadline = Instant::now() + Duration::from_millis(delay_ms);
-    state.job = Some(Box::new(f));
+    state.job = Some(Box::new(move || {
+        // A caller that bumps the generation (for example notifications::flush)
+        // cancels the pending job instead of letting it run after the fact.
+        if guard.load(Ordering::SeqCst) == ticket {
+            f();
+        }
+    }));
     cv.notify_one();
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    static DEBOUNCE_TEST_LOCK: Mutex<()> = Mutex::new(());
 
     #[test]
     fn concurrent_writes_leave_one_whole_value_and_no_temp_files() {
@@ -169,6 +194,10 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("ramerame-paths-{}", std::process::id()));
         assert_eq!(log_path(&dir), dir.join("ramerame.log"));
         assert_eq!(
+            log_path(&dir).with_extension("log.1"),
+            dir.join("ramerame.log.1")
+        );
+        assert_eq!(
             backup_path(&dir.join("config.json")),
             dir.join("config.bak.json")
         );
@@ -177,7 +206,37 @@ mod tests {
     }
 
     #[test]
+    fn runtime_log_rotation_bounds_live_and_rotated_files() {
+        let dir = std::env::temp_dir().join(format!(
+            "ramerame-log-rotate-{}-{}",
+            std::process::id(),
+            now_ms()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = log_path(&dir);
+        let line = format!("{} INFO service-created\n", "x".repeat(100));
+        for _ in 0..6500 {
+            append_log_line(&path, &line);
+        }
+        let live = std::fs::metadata(&path).unwrap().len();
+        let rotated = path.with_extension("log.1");
+        let previous = std::fs::metadata(&rotated).unwrap().len();
+        assert!(live <= MAX_LOG_BYTES, "live log exceeded cap: {}", live);
+        assert!(
+            previous <= MAX_LOG_BYTES,
+            "rotated log exceeded cap: {}",
+            previous
+        );
+        assert!(previous > 0, "rotation must keep the previous segment");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn debounce_runs_only_last_job_and_survives_it() {
+        let _guard = DEBOUNCE_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let gen = Arc::new(AtomicU64::new(0));
         let hits = Arc::new(AtomicU64::new(0));
         for _ in 0..50 {
@@ -198,5 +257,31 @@ mod tests {
             2,
             "timer thread must stay alive"
         );
+    }
+
+    #[test]
+    fn debounce_generation_bump_cancels_pending_job() {
+        let _guard = DEBOUNCE_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let gen = Arc::new(AtomicU64::new(0));
+        let hits = Arc::new(AtomicU64::new(0));
+        let pending = hits.clone();
+        debounced(gen.clone(), 30, move || {
+            pending.fetch_add(1, Ordering::SeqCst);
+        });
+        gen.fetch_add(1, Ordering::SeqCst);
+        std::thread::sleep(Duration::from_millis(120));
+        assert_eq!(
+            hits.load(Ordering::SeqCst),
+            0,
+            "bumping the generation must cancel the pending job"
+        );
+        let later = hits.clone();
+        debounced(gen, 20, move || {
+            later.fetch_add(1, Ordering::SeqCst);
+        });
+        std::thread::sleep(Duration::from_millis(120));
+        assert_eq!(hits.load(Ordering::SeqCst), 1);
     }
 }

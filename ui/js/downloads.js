@@ -1,6 +1,7 @@
-import { el, invoke, listen, S, saveDownloads, write } from "./store.js";
+import { el, invoke, listen, S, saveDownloads, scheduleSave, write } from "./store.js";
 import { closePanels, openPanel } from "./panels.js";
 import { emptyState, toast } from "./ui.js";
+import { baseName, installerMatchesAsset } from "./core.js";
 
 let stalePaths = new Set();
 
@@ -132,6 +133,7 @@ async function control(command, id) {
 export async function openDownloads() {
   S.dlSeenAt = Date.now();
   write("ramerame.dlSeenAt", String(S.dlSeenAt));
+  scheduleSave();
   const paths = S.downloads.map((d) => d.path).filter(Boolean);
   if (paths.length) {
     const found = await invoke("files_exist", { paths }).catch(() => null);
@@ -156,17 +158,28 @@ export function wireDownloads() {
   listen("download-finished", (event) => {
     const [path, source, success] = event.payload || [];
     if (success && path) {
-      const final = { name: String(path).split(/[\/]/).pop(), path: String(path), source: source || "",
-        time: Date.now(), status: "completed", size: null };
-      S.downloads.unshift(final);
+      const pathText = String(path);
+      const existing = S.downloads.find((item) => item.path === pathText);
+      const runningRow = [...S.running.values()].find((row) => row.path === pathText);
+      if (existing) {
+        existing.size = existing.size || (runningRow ? runningRow.size : null);
+        existing.status = "completed";
+        existing.reason = "";
+        existing.time = Date.now();
+        existing.source = source || existing.source;
+        existing.name = existing.name || baseName(pathText);
+      } else {
+        S.downloads.unshift({ name: baseName(path), path: pathText, source: source || "",
+          time: Date.now(), status: "completed", size: runningRow ? runningRow.size : null });
+      }
       saveDownloads();
       if (source === "ramerame-update") {
-        S.installerPath = String(path);
+        S.installerPath = pathText;
         const install = el("updateInstall");
-        if (install) install.hidden = false;
+        if (install) install.hidden = S.linkOpen || !installerMatchesAsset(S.installerPath, S.updateAsset);
       }
-      toast("Tersimpan: " + path);
-      for (const [id, row] of S.running) if (row.path === String(path)) S.running.delete(id);
+      toast("Tersimpan: " + pathText);
+      for (const [id, row] of S.running) if (row.path === pathText) S.running.delete(id);
       renderDownloads();
     } else if (!success) {
       toast("Unduhan gagal atau dibatalkan.");
@@ -182,9 +195,11 @@ export function wireDownloads() {
     const speed = prev && now > prev.at && p.received >= prev.received
       ? (p.received - prev.received) / ((now - prev.at) / 1000) : (prev ? prev.speed : 0);
     if (p.status === "completed") {
-      S.running.delete(p.id);
       const done = S.downloads.find((d) => d.path === p.path && (!d.size || d.size === null));
       if (done) { done.size = p.received; saveDownloads(); }
+      // Remember the final byte count so download-finished can fill the size.
+      const row = S.running.get(p.id);
+      if (row) row.size = p.received;
     } else if (p.status === "cancelled" || (p.status === "interrupted" && !p.can_resume)) {
       if (prev) {
         S.downloads.unshift({ name: p.name || prev.name, path: p.path || prev.path || "", source: p.source || prev.source,

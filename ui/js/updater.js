@@ -1,5 +1,5 @@
-import { ADBLOCK_VERSION, adblockReportTrusted, adblockTrusted, compareVersions } from "./core.js";
-import { el, invoke, read, S, write } from "./store.js";
+import { ADBLOCK_VERSION, adblockReportTrusted, adblockTrusted, compareVersions, installerMatchesAsset, pickInstallerAsset, validHttpsUrl } from "./core.js";
+import { el, invoke, read, S, scheduleSave, write } from "./store.js";
 import { openPanel, closePanels } from "./panels.js";
 import { toast } from "./ui.js";
 
@@ -22,24 +22,53 @@ export async function checkUpdate(manual = false) {
     if (!response.ok) throw new Error("http " + response.status);
     const release = await response.json();
     write("ramerame.lastUpdateCheck", new Date().toDateString());
+    scheduleSave();
     const latest = String(release.tag_name || "").replace(/^v/, "");
     if (!latest || !appVersion) throw new Error("no version");
     if (compareVersions(latest, appVersion) <= 0) {
       S.latest = "";
+      S.updateAsset = "";
+      S.installerPath = "";
       el("updateDot").hidden = true;
+      el("updateInstall").hidden = true;
+      el("updateDownload").hidden = true;
+      if (!S.linkOpen) {
+        S.updateUrl = "";
+        el("updateTitle").textContent = "Pembaruan";
+        el("updateBody").textContent = "RameRame v" + appVersion + " sudah versi terbaru.";
+        el("updateBrowser").hidden = true;
+        el("linkCopy").hidden = true;
+      }
       if (manual) toast("RameRame sudah versi terbaru (v" + appVersion + ").");
       return;
     }
-    const asset = (release.assets || []).find((a) => /setup\.exe$/i.test(a.name)) || (release.assets || [])[0];
-    S.updateUrl = asset ? asset.browser_download_url : release.html_url;
+    const asset = pickInstallerAsset(release.assets);
+    const nextAsset = asset ? String(asset.name || "") : "";
+    const installerReady = Boolean(asset && installerMatchesAsset(S.installerPath, nextAsset));
+    let nextUrl = "";
+    if (asset) {
+      if (!validHttpsUrl(asset.browser_download_url)) throw new Error("bad update url");
+      nextUrl = asset.browser_download_url;
+    } else {
+      if (!validHttpsUrl(release.html_url)) throw new Error("bad update url");
+      nextUrl = release.html_url;
+    }
+    // Publish the release only after every field validates, so a broken
+    // release cannot partially overwrite a previously known update.
+    S.updateAsset = nextAsset;
+    if (!installerReady) S.installerPath = "";
+    S.updateUrl = nextUrl;
     S.latest = latest;
-    el("updateTitle").textContent = "RameRame v" + latest + " tersedia";
-    el("updateBody").textContent = String(release.body || "").trim() || "Catatan rilis tidak tersedia.";
     el("updateDot").hidden = false;
-    el("updateDownload").hidden = false;
-    el("linkCopy").hidden = true;
-    el("updateInstall").hidden = !S.installerPath;
-    if (manual) openPanel("updatePanel");
+    if (!S.linkOpen) {
+      el("updateTitle").textContent = "RameRame v" + latest + " tersedia";
+      el("updateBody").textContent = String(release.body || "").trim() || "Catatan rilis tidak tersedia.";
+      el("updateDownload").hidden = !asset;
+      el("updateBrowser").hidden = false;
+      el("linkCopy").hidden = true;
+      el("updateInstall").hidden = !installerReady;
+      if (manual) openPanel("updatePanel");
+    }
   } catch {
     if (manual) toast("Gagal memeriksa update — periksa koneksi internet.");
   }
@@ -85,6 +114,7 @@ export async function checkAdblock(manual = false) {
       if (manual) toast("Adblock YouTube diperbarui ke v" + version + ".");
     }
     write("ramerame.ytAdblockInfo", JSON.stringify(S.adblockInfo));
+    scheduleSave();
   } catch {
     if (manual) toast("Gagal memperbarui adblock.");
   }
@@ -100,11 +130,11 @@ export function wireUpdater() {
   el("updateBtn").addEventListener("click", () => S.latest ? openPanel("updatePanel") : checkUpdate(true));
   el("updateLater").addEventListener("click", closePanels);
   el("updateBrowser").addEventListener("click", () => {
-    if (S.updateUrl) invoke("open_external", { url: S.updateUrl }).catch(() => {});
+    if (S.updateUrl && validHttpsUrl(S.updateUrl)) invoke("open_external", { url: S.updateUrl }).catch(() => {});
     closePanels();
   });
   el("updateDownload").addEventListener("click", () => {
-    if (!S.updateUrl) return;
+    if (!S.updateUrl || !validHttpsUrl(S.updateUrl)) { toast("Tautan update tidak valid."); return; }
     const anchor = document.createElement("a");
     anchor.href = S.updateUrl;
     anchor.download = "";
@@ -119,6 +149,7 @@ export function wireUpdater() {
   el("adblockOn").addEventListener("change", () => {
     S.adblockEnabled = el("adblockOn").checked;
     write("ramerame.ytAdblock", S.adblockEnabled ? "1" : "0");
+    scheduleSave();
     invoke("set_adblock_enabled", { enabled: S.adblockEnabled }).catch(() => {});
   });
 }

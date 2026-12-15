@@ -128,7 +128,9 @@ pub fn handle_message(app: &AppHandle, state: &AppState, id: &str, text: &str) {
                 cap_notices(&mut guard.items, MAX_NOTICES);
                 out
             };
-            if outcome == NoticeOutcome::Added {
+            // Added and Replaced both need to reach the UI; a tag update
+            // replaces the existing card instead of being silently ignored.
+            if outcome != NoticeOutcome::Dropped {
                 let _ = app.emit_to(
                     "ui",
                     "notif-added",

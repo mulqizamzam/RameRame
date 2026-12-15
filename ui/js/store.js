@@ -1,4 +1,7 @@
-import { CFG_KEYS, MUTE_DEFAULTS, loadMute, validId, validUrl } from "./core.js";
+import {
+  CFG_KEYS, MUTE_DEFAULTS, iconSizeValue, loadMute, maxAliveValue, plainObject, storedServices, zoomScale,
+  stringList, validId, validUrl
+} from "./core.js";
 
 export const invoke = (name, args = {}) => window.__TAURI__.core.invoke(name, args);
 export const listen = (name, fn) => window.__TAURI__.event.listen(name, fn);
@@ -18,11 +21,11 @@ export const S = {
   muteCfg: { ...MUTE_DEFAULTS }, muteOn: false,
   maxAlive: 1, iconSize: 48, showNames: false,
   splitOn: false, splitGate: false, splitRatio: 0.5, companionId: null,
-  drawerOpen: false, linkOpen: false, appLocked: false, lockConfigured: false,
-  lockHello: false, cfgRev: 0, applying: false, zoomByService: {},
+  drawerOpen: false, linkOpen: false, appLocked: false, lockConfigured: false, lockReady: false,
+  lockHello: false, cfgRev: 0, applying: false, zoom: 1, zoomByService: {},
   downloads: [], inboxItems: [], dlSeenAt: 0, inboxSeenAt: 0,
   running: new Map(), adblockEnabled: true, adblockInfo: {},
-  updateUrl: "", installerPath: "", latest: "",
+  updateUrl: "", installerPath: "", latest: "", updateAsset: "", trayReady: false,
 };
 
 export const CATALOG = [
@@ -63,24 +66,30 @@ const DEFAULT_SERVICES = [{ id: "whatsapp", name: "WhatsApp", url: "https://web.
 let saveTimer = null;
 
 export function hydrate() {
-  S.services = readJson("ramerame.services", structuredClone(DEFAULT_SERVICES));
-  S.pinned = new Set(readJson("ramerame.pinned", []));
-  S.disabled = new Set(readJson("ramerame.disabled", []));
-  S.groups = readJson("ramerame.groups", []);
+  const stored = storedServices(readJson("ramerame.services", null));
+  S.services = stored === null ? structuredClone(DEFAULT_SERVICES) : stored;
+  const known = new Set(S.services.map((service) => service.id));
+  S.pinned = new Set(stringList(readJson("ramerame.pinned", [])).filter((id) => known.has(id)));
+  S.disabled = new Set(stringList(readJson("ramerame.disabled", [])).filter((id) => known.has(id)));
+  S.groups = stringList(readJson("ramerame.groups", []));
   S.cfgRev = Number(read("ramerame.cfgRev", "0")) || 0;
   S.muteCfg = loadMute(read("ramerame.mute", "{}"));
-  S.maxAlive = Number(read("ramerame.maxAlive", "1")) || 1;
-  S.iconSize = Number(read("ramerame.iconSize", "48")) || 48;
+  S.maxAlive = maxAliveValue(read("ramerame.maxAlive", "1"));
+  S.iconSize = iconSizeValue(read("ramerame.iconSize", "48"));
   S.showNames = read("ramerame.showNames", "0") === "1";
   S.splitRatio = Number(read("ramerame.splitRatio", "0.5")) || 0.5;
   S.splitOn = read("ramerame.splitOn", "0") === "1";
   S.companionId = read("ramerame.splitCompanion", "");
-  S.zoomByService = readJson("ramerame.zoomByService", {});
-  S.downloads = readJson("ramerame.downloads", []);
+  S.zoomByService = plainObject(readJson("ramerame.zoomByService", {}));
+  S.zoom = zoomScale(undefined, read("ramerame.zoom", "1"));
+  const storedDownloads = readJson("ramerame.downloads", []);
+  S.downloads = Array.isArray(storedDownloads)
+    ? storedDownloads.filter((item) => item && typeof item === "object" && !Array.isArray(item))
+    : [];
   S.dlSeenAt = Number(read("ramerame.dlSeenAt", "")) || Date.now();
   S.inboxSeenAt = Number(read("ramerame.notifSeenAt", "0")) || 0;
   S.adblockEnabled = read("ramerame.ytAdblock", "1") !== "0";
-  S.adblockInfo = readJson("ramerame.ytAdblockInfo", {});
+  S.adblockInfo = plainObject(readJson("ramerame.ytAdblockInfo", {}));
 }
 
 export function markOnboarded() { write("ramerame.onboarded", "1"); }
@@ -118,12 +127,22 @@ export function scheduleSave() {
 }
 
 export async function applyDiskConfig() {
+  let timedOut = false;
+  let text;
   try {
-    const text = await Promise.race([
+    text = await Promise.race([
       invoke("load_config"),
-      new Promise((resolve) => setTimeout(() => resolve(null), 800)),
+      new Promise((resolve) => setTimeout(() => { timedOut = true; resolve(null); }, 800)),
     ]);
-    if (!text) { scheduleSave(); return; }
+  } catch {
+    S.applying = false;
+    return;
+  }
+  // A slow read is not the same as an empty config. Writing local defaults
+  // here would replace a newer on-disk snapshot with a lower revision.
+  if (timedOut) return;
+  if (!text) { scheduleSave(); return; }
+  try {
     const snap = JSON.parse(text);
     if (!snap || !snap.data || !(snap.rev > S.cfgRev)) return;
     S.applying = true;
@@ -164,7 +183,7 @@ export function pushPinned() {
   for (const id of S.pinned) invoke("set_pinned", { id, pinned: true }).catch(() => {});
 }
 export function pushMaxAlive() { invoke("set_max_alive", { max: S.maxAlive }).catch(() => {}); }
-export function pushZoom(id) { invoke("set_service_zoom", { id, scale: S.zoomByService[id] || 1 }).catch(() => {}); }
+export function pushZoom(id) { invoke("set_service_zoom", { id, scale: zoomScale(S.zoomByService[id], S.zoom) }).catch(() => {}); }
 
 export function nextId(base) {
   const ids = new Set(S.services.map((s) => s.id));

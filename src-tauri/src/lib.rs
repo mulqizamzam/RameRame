@@ -65,6 +65,7 @@ pub fn run() {
                 }
             }
             let window = builder.build()?;
+            lifecycle::ensure_window_visible(&window);
             let _ = app
                 .handle()
                 .global_shortcut()
@@ -146,6 +147,7 @@ pub fn run() {
             commands::open_external,
             commands::run_installer,
             commands::alive_services,
+            commands::tray_ready,
             commands::reload_service,
             commands::reveal_file,
             commands::open_file,

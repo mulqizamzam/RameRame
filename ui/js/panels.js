@@ -11,14 +11,17 @@ export async function openPanel(id) {
   if (S.appLocked) return;
   const panel = el(id);
   if (!panel) return;
+  const dropPicking = id !== "splitPicker" && !el("splitPicker").hidden;
   if (!panel.hasAttribute("role")) panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "true");
-  seq += 1;
+  const seen = ++seq;
   lastFocus = document.activeElement;
   for (const name of PANELS) {
     const other = el(name);
     if (other && other !== panel) { other.hidden = true; }
   }
+  if (dropPicking) await call("split_set_picking", { picking: false });
+  if (seen !== seq) return;
   el("scrim").hidden = !panel.classList.contains("picker");
   const drawer = id === "inboxPanel" || id === "dlPanel" || id === "svcPanel";
   if (drawer && !S.drawerOpen) {
@@ -30,6 +33,7 @@ export async function openPanel(id) {
   } else if (!drawer) {
     await call("set_services_visible", { visible: false });
   }
+  if (seen !== seq) return;
   panel.hidden = false;
   const first = panel.querySelector("input:not([type=hidden]), button:not([disabled])");
   if (first) first.focus();
@@ -40,14 +44,18 @@ export async function closePanels() {
   const seen = seq;
   await new Promise((r) => setTimeout(r, 0));
   if (seen !== seq) return;
+  const dropPicking = !el("splitPicker").hidden;
   for (const name of PANELS) {
     const panel = el(name);
     if (panel) panel.hidden = true;
   }
+  if (dropPicking) await call("split_set_picking", { picking: false });
   el("scrim").hidden = true;
   if (S.linkOpen) {
     S.linkOpen = false;
-    invoke("close_link_popup").catch(() => {});
+    // Wait for Rust to clear link_open_flag before services become visible;
+    // otherwise set_services_visible can observe the old flag and hide them.
+    await call("close_link_popup");
   }
   if (S.drawerOpen) {
     S.drawerOpen = false;

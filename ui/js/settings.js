@@ -1,11 +1,12 @@
-import { CFG_KEYS, adblockTrusted, closeCommand, validateImport } from "./core.js";
-import { el, invoke, read, S, hydrate, saveMute, saveSplitPrefs, scheduleSave, saveServices, write } from "./store.js";
+import { CFG_KEYS, adblockTrusted, closeCommand, iconSizeValue, importRevision, validateImport } from "./core.js";
+import { el, invoke, read, S, hydrate, saveDisabled, saveMute, savePinned, saveSplitPrefs, scheduleSave, saveServices, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
-import { renderServices, openEditor, togglePin, toggleDisabled, startGroup, switchTo } from "./services.js";
+import { clearServiceSplit, renderServices, openEditor, togglePin, toggleDisabled, startGroup, switchTo } from "./services.js";
 import { paintLockSettings } from "./lock.js";
 import { applyMute } from "./mute.js";
 import { hash, pushAdblockToRust } from "./updater.js";
 import { emptyState, toast, uniqueGroups } from "./ui.js";
+import { layoutChrome, renderSplitButton } from "./split.js";
 
 let section = "layanan";
 
@@ -76,7 +77,13 @@ export function paintManage() {
     del.addEventListener("click", () => askConfirm("Hapus layanan", "Layanan " + service.name + " dihapus. Sesi login disimpan.", () => {
       invoke(closeCommand(true), { id: service.id }).catch(() => {});
       S.services = S.services.filter((s) => s.id !== service.id);
+      S.pinned.delete(service.id);
+      S.disabled.delete(service.id);
+      invoke("set_pinned", { id: service.id, pinned: false }).catch(() => {});
       saveServices();
+      savePinned();
+      saveDisabled();
+      clearServiceSplit(service.id);
       renderServices();
       paintManage();
     }));
@@ -134,7 +141,7 @@ export async function importConfig() {
       if (key in snap.data) write(key, snap.data[key]);
       else localStorage.removeItem(key);
     }
-    S.cfgRev = typeof snap.rev === "number" ? snap.rev : S.cfgRev + 1;
+    S.cfgRev = importRevision(S.cfgRev, snap.rev);
     write("ramerame.cfgRev", String(S.cfgRev));
     S.applying = false;
     hydrate();
@@ -147,19 +154,48 @@ export async function importConfig() {
       invoke("set_service_notif", { id: service.id, mode: service.notif || "allow" }).catch(() => {});
       invoke("set_service_media", { id: service.id, mode: service.media || "allow" }).catch(() => {});
     }
+    let activeUrlChanged = false;
     for (const [id, url] of oldIds) {
       const current = S.services.find((s) => s.id === id);
-      if (!current || current.url !== url) await invoke("close_webview", { id }).catch(() => {});
+      const changed = !current || S.disabled.has(id) || current.url !== url;
+      if (changed) await invoke("close_webview", { id }).catch(() => {});
+      if (id === S.activeId && current && !S.disabled.has(id) && current.url !== url) {
+        activeUrlChanged = true;
+      }
     }
-    if (S.activeId && !S.services.some((s) => s.id === S.activeId)) S.activeId = null;
-    if (S.companionId && (!S.services.some((s) => s.id === S.companionId) || S.companionId === S.activeId)) {
-      S.companionId = "";
-      saveSplitPrefs();
-      invoke("split_set_companion", { id: null, url: null }).catch(() => {});
+    const activeService = S.activeId ? S.services.find((s) => s.id === S.activeId) : null;
+    if (S.activeId && (!activeService || S.disabled.has(S.activeId))) {
+      clearServiceSplit(S.activeId);
+    } else if (activeService && activeUrlChanged) {
+      await switchTo(activeService);
     }
+    if (S.companionId && (!S.services.some((s) => s.id === S.companionId)
+      || S.disabled.has(S.companionId) || S.companionId === S.activeId)) {
+      clearServiceSplit(S.companionId);
+    }
+    if (!S.splitOn || !S.activeId || !S.splitGate) {
+      if (S.splitOn) {
+        S.splitOn = false;
+        saveSplitPrefs();
+      }
+      await invoke("split_exit").catch(() => {});
+    } else {
+      await invoke("split_enter", { ratio: S.splitRatio }).catch(() => {});
+      const companion = S.companionId
+        ? S.services.find((s) => s.id === S.companionId && s.id !== S.activeId && !S.disabled.has(s.id))
+        : null;
+      if (companion) {
+        await invoke("split_set_companion", { id: companion.id, url: companion.url }).catch(() => {});
+      } else {
+        await invoke("split_set_companion", { id: null, url: null }).catch(() => {});
+      }
+    }
+    layoutChrome();
+    renderSplitButton();
     await pushAdblockToRust();
     renderServices();
     paintSettings();
+    scheduleSave();
     toast("Konfigurasi diimpor.");
   });
 }
@@ -175,7 +211,7 @@ export function wireSettings() {
     renderServices();
   });
   el("iconSize").addEventListener("change", () => {
-    S.iconSize = Number(el("iconSize").value) || 48;
+    S.iconSize = iconSizeValue(el("iconSize").value);
     document.documentElement.style.setProperty("--svc", S.iconSize + "px");
     document.documentElement.style.setProperty("--svc-sm", Math.round(S.iconSize * 28 / 48) + "px");
     write("ramerame.iconSize", String(S.iconSize));

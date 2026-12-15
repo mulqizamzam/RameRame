@@ -1,8 +1,8 @@
 # RameRame Technical Reference
 
-Complete public contract: 53 Tauri commands, 16 events, 23 config keys, bridge protocol, data files, and constants. All counts are verified by `npm test`.
+Complete public contract: 54 Tauri commands, 16 events, 23 config keys, bridge protocol, data files, and constants. All counts are verified by `npm test`.
 
-## 1. 53 Tauri commands
+## 1. 54 Tauri commands
 
 Every command is called from the UI with `invoke(name, args)`. Argument names use Rust `snake_case`.
 
@@ -45,6 +45,7 @@ Every command is called from the UI with `invoke(name, args)`. Argument names us
 | `open_external` | `url` | Open in browser via `explorer`; http/https only |
 | `run_installer` | `path` | Run `.exe`, save window state, then `exit(0)` |
 | `alive_services` | — | List of live service WebView labels (MRU) |
+| `tray_ready` | — | Whether the tray icon was built successfully |
 | `reload_service` | — | Reload active WebView |
 | `reveal_file` | `path` | `explorer /select,"path"` |
 | `open_file` | `path` | `ShellExecuteW`, Windows only |

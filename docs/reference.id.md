@@ -1,8 +1,8 @@
 # Referensi Teknis RameRame
 
-Daftar lengkap kontrak publik: 53 perintah Tauri, 16 event, 23 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
+Daftar lengkap kontrak publik: 54 perintah Tauri, 16 event, 23 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
 
-## 1. 53 perintah Tauri
+## 1. 54 perintah Tauri
 
 Semua perintah dipanggil dari UI dengan `invoke(nama, args)`. Argumen memakai `snake_case` sesuai tanda tangan Rust.
 
@@ -45,6 +45,7 @@ Semua perintah dipanggil dari UI dengan `invoke(nama, args)`. Argumen memakai `s
 | `open_external` | `url` | Buka di browser via `explorer`; hanya http/https |
 | `run_installer` | `path` | Jalankan `.exe`, simpan window state, lalu `exit(0)` |
 | `alive_services` | — | Daftar label WebView layanan yang hidup (MRU) |
+| `tray_ready` | — | Apakah ikon tray berhasil dibuat |
 | `reload_service` | — | Muat ulang WebView aktif |
 | `reveal_file` | `path` | `explorer /select,"path"` |
 | `open_file` | `path` | `ShellExecuteW`, hanya Windows |

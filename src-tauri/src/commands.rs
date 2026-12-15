@@ -358,6 +358,14 @@ pub fn alive_services(state: State<'_, AppState>) -> Vec<String> {
 }
 
 #[tauri::command]
+pub fn tray_ready(state: State<'_, AppState>) -> bool {
+    state
+        .flags
+        .tray_ready
+        .load(std::sync::atomic::Ordering::Relaxed)
+}
+
+#[tauri::command]
 pub fn reload_service(app: AppHandle, state: State<'_, AppState>) {
     if let Some(label) = state.services.lock().unwrap().active.clone() {
         if let Some(wv) = app.get_webview(&label) {

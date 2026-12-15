@@ -48,7 +48,7 @@ The UI uses native ES modules — **no framework, no bundler**. `ui/js/core.js` 
 | `adblock/youtube.js`, `adblock/manifest.json` | Bundled script + version/hash |
 | `src-tauri/core/mod.rs` | Layout, LRU, notice dedupe, config snapshot, validation + 15 tests |
 | `src-tauri/src/state.rs` | `AppState`: Mutex/Atomic groups for services, policies, bridge, layout, notices, downloads, lock, adblock |
-| `src-tauri/src/lib.rs` | Tauri builder, plugins, setup, 53 commands, window/tray events, shutdown |
+| `src-tauri/src/lib.rs` | Tauri builder, plugins, setup, 54 commands, window/tray events, shutdown |
 | `src-tauri/src/commands.rs` | 34 thin commands: services, split, popup, files, adblock, config |
 | `src-tauri/src/lifecycle.rs` | WebView creation, LRU, link popup, tray, shutdown |
 | `src-tauri/src/layout.rs` | Applies `core::compute_layout` to native WebViews + gate |

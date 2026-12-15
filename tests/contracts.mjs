@@ -42,8 +42,10 @@ const newCommands = commands(
   ["commands.rs", "downloads.rs", "notifications.rs", "lock.rs"]
     .map((f) => readNew("src-tauri/src/" + f)).join("\n")
 );
-assert.deepEqual(newCommands, oldCommands, "public command names differ");
-assert.equal(newCommands.length, 53, "expected 53 commands");
+// Added commands are allowed; every original command must survive.
+assert.deepEqual(oldCommands.filter((name) => !newCommands.includes(name)), [],
+  "original public commands must remain available");
+assert.ok(newCommands.length > 53, "expected evolved command inventory");
 
 import { readdirSync } from "node:fs";
 const rustSources = readdirSync(newRoot + "src-tauri/src")

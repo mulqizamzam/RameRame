@@ -1,6 +1,17 @@
 use crate::core::{newer_snapshot, Snapshot};
 use crate::util::{atomic_write, backup_path};
+use std::sync::{Mutex, MutexGuard};
 use tauri::{AppHandle, Manager};
+
+// save_snapshot and write_lock_value both read-modify-write config.json.
+// Serializing them prevents one writer from dropping the other's newer field.
+static CONFIG_IO_LOCK: Mutex<()> = Mutex::new(());
+
+fn lock_config() -> MutexGuard<'static, ()> {
+    CONFIG_IO_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 /// Exact on-disk contract: config.json is { rev, data: { key: string } }.
 /// The lock credential lives under the reserved top-level key and is
@@ -106,15 +117,25 @@ pub fn apply_snapshot(local_rev: u64, incoming: &str) -> Option<Snapshot> {
 }
 
 /// UI snapshots never carry ramerame.lock; carry the existing one over.
+fn merge_snapshot_for_save(
+    mut incoming: serde_json::Value,
+    existing_lock: Option<serde_json::Value>,
+) -> Result<serde_json::Value, String> {
+    let obj = incoming.as_object_mut().ok_or("config must be an object")?;
+    obj.remove(LOCK_KEY);
+    if let Some(lock) = existing_lock {
+        obj.insert(LOCK_KEY.to_string(), lock);
+    }
+    Ok(incoming)
+}
+
+/// A save from the UI may never add or replace the lock credential.
 pub fn save_snapshot(app: &AppHandle, data: &str) -> Result<(), String> {
+    let _guard = lock_config();
     let value: serde_json::Value = serde_json::from_str(data).map_err(|e| e.to_string())?;
     let existing = load_value(app);
     let lock = existing.get(LOCK_KEY).cloned();
-    let mut out = value;
-    let obj = out.as_object_mut().ok_or("config must be an object")?;
-    if let Some(lock) = lock {
-        obj.insert(LOCK_KEY.to_string(), lock);
-    }
+    let out = merge_snapshot_for_save(value, lock)?;
     let text = serde_json::to_string(&out).map_err(|e| e.to_string())?;
     let target = path(app).ok_or("app data dir unavailable")?;
     backup_existing(&target);
@@ -126,6 +147,7 @@ pub fn lock_value(app: &AppHandle) -> Option<serde_json::Value> {
 }
 
 pub fn write_lock_value(app: &AppHandle, value: Option<serde_json::Value>) -> Result<(), String> {
+    let _guard = lock_config();
     let mut cfg = load_value(app);
     if !cfg.is_object() {
         cfg = serde_json::json!({});
@@ -143,4 +165,27 @@ pub fn write_lock_value(app: &AppHandle, value: Option<serde_json::Value>) -> Re
     let target = path(app).ok_or("app data dir unavailable")?;
     backup_existing(&target);
     atomic_write(&target, &text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ui_save_cannot_add_or_replace_the_lock() {
+        let existing = serde_json::json!({"rev": 1, "kind": "dpapi"});
+        let incoming = serde_json::json!({"rev": 2, "data": {"ramerame.lock": "evil"}});
+        let saved = merge_snapshot_for_save(incoming.clone(), Some(existing.clone())).unwrap();
+        assert_eq!(saved[LOCK_KEY], existing, "existing lock must win");
+        assert_eq!(
+            saved["data"][LOCK_KEY], "evil",
+            "data payload is left to validation"
+        );
+
+        let saved = merge_snapshot_for_save(incoming, None).unwrap();
+        assert!(
+            saved.get(LOCK_KEY).is_none(),
+            "a UI save must not invent a lock"
+        );
+    }
 }

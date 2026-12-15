@@ -20,7 +20,7 @@ Jika folder itu tidak ada, tes kontrak tidak bisa berjalan. Solusinya:
 Perintah yang lulus di host pengembangan:
 
 ```
-ok - 53 commands, 16 events, 23 config keys and bridge reports match the original
+ok - 54 commands, 16 events, 23 config keys and bridge reports match the original
 test result: ok. 15 passed; 0 failed
 test result: ok. 3 passed; 0 failed
 ```
@@ -31,7 +31,7 @@ Tauri membutuhkan backend GTK untuk build Linux. RameRame menargetkan **Windows/
 
 ### `npm install` gagal atau versi berubah-ubah
 
-Tidak ada `package-lock.json`. Dependensi mengikuti rentang `^` di `package.json` (`@tauri-apps/cli` ^2, `typescript` ^5). Jika membutuhkan reproducibility, kunci versi sendiri di lingkungan Anda.
+`package-lock.json` mengunci pohon dependensi. Jalankan `npm ci` untuk memasang ulang versi yang persis sama, atau hapus `node_modules` dan lockfile lalu jalankan `npm install` hanya bila memang ingin menyelesaikan versi baru. CI memakai `npm ci`.
 
 ## 2. Masalah menjalankan aplikasi
 

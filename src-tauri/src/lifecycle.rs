@@ -41,6 +41,39 @@ pub fn load_window_state(app: &AppHandle) -> Option<WindowState> {
     Some(saved)
 }
 
+/// A saved monitor layout may no longer exist (monitor unplugged or
+/// changed). Center the window when too little of it is reachable.
+pub fn ensure_window_visible(window: &Window) {
+    let (Ok(pos), Ok(size), Ok(monitors)) = (
+        window.outer_position(),
+        window.outer_size(),
+        window.available_monitors(),
+    ) else {
+        return;
+    };
+    let rects: Vec<(f64, f64, f64, f64)> = monitors
+        .iter()
+        .map(|m| {
+            let p = m.position();
+            let s = m.size();
+            (p.x as f64, p.y as f64, s.width as f64, s.height as f64)
+        })
+        .collect();
+    if rects.is_empty() {
+        return;
+    }
+    if !crate::core::window_intersects_monitors(
+        pos.x as f64,
+        pos.y as f64,
+        size.width as f64,
+        size.height as f64,
+        &rects,
+    ) {
+        let _ = window.center();
+        crate::util::log("WARN", "window-state-recentered");
+    }
+}
+
 pub fn save_window_state(app: &AppHandle, window: &Window) {
     let (Ok(size), Ok(pos)) = (window.inner_size(), window.outer_position()) else {
         return;
@@ -169,6 +202,14 @@ pub fn switch_evict(app: &AppHandle, state: &AppState) {
 }
 
 fn evict(app: &AppHandle, state: &AppState) {
+    evict_with_reserve(app, state, false);
+}
+
+fn evict_before_create(app: &AppHandle, state: &AppState) {
+    evict_with_reserve(app, state, true);
+}
+
+fn evict_with_reserve(app: &AppHandle, state: &AppState, reserve_slot: bool) {
     loop {
         let victim = {
             // Readers use one lock order (layout -> services, as in
@@ -200,7 +241,17 @@ fn evict(app: &AppHandle, state: &AppState) {
                 .values()
                 .map(|e| label_for(&e.source))
                 .collect();
-            eviction_victim(&mru, &pinned, &protected, &downloading, max_alive)
+            if reserve_slot {
+                crate::core::eviction_victim_before_create(
+                    &mru,
+                    &pinned,
+                    &protected,
+                    &downloading,
+                    max_alive,
+                )
+            } else {
+                eviction_victim(&mru, &pinned, &protected, &downloading, max_alive)
+            }
         };
         let Some(victim) = victim else { break };
         if let Some(wv) = app.get_webview(&victim) {
@@ -231,17 +282,10 @@ pub fn switch(app: &AppHandle, state: &AppState, id: &str, url: &str) -> Result<
     if app.get_webview(&label).is_none() {
         let make_room = !state.services.lock().unwrap().pinned.contains(id);
         if make_room {
-            let max = state.services.lock().unwrap().max_alive;
-            if max > 0 {
-                // Evict down to max-1 before creation so peak RAM stays
-                // within the configured limit.
-                let mut guard = state.services.lock().unwrap();
-                let old = guard.max_alive;
-                guard.max_alive = max - 1;
-                drop(guard);
-                evict(app, state);
-                state.services.lock().unwrap().max_alive = old;
-            }
+            // Reserve one slot before creation so peak RAM stays within the
+            // configured limit, including the limit of one where max - 1
+            // must mean zero existing services rather than "unlimited".
+            evict_before_create(app, state);
         }
         create_service(app, state, &window, id, url)?;
     }
@@ -295,6 +339,10 @@ pub fn start_hidden(app: &AppHandle, state: &AppState, id: &str, url: &str) -> R
         let _ = wv.set_zoom(zoom);
     }
     state.services.lock().unwrap().alive_mru.push(label);
+    // A hidden preload still consumes a WebView slot. Enforce the configured
+    // limit here as well so group starts cannot leave unbounded views alive
+    // when no later switch happens to run eviction.
+    evict(app, state);
     layout::apply(app, state);
     Ok(())
 }
@@ -513,6 +561,9 @@ pub fn shutdown(app: &AppHandle) {
         .swap(true, std::sync::atomic::Ordering::SeqCst)
     {
         return;
+    }
+    if let Some(window) = app.get_window("main") {
+        save_window_state(app, &window);
     }
     crate::util::log("INFO", "shutdown-requested");
     crate::notifications::flush(app, &state);

@@ -1,4 +1,5 @@
 import { el, invoke, listen, S, scheduleSave, write } from "./store.js";
+import { mergeNotice, mergeNoticeLists } from "./core.js";
 import { closePanels } from "./panels.js";
 import { emptyState, toast } from "./ui.js";
 import { renderServices } from "./services.js";
@@ -66,6 +67,7 @@ export function renderInbox() {
 export async function openInbox() {
   S.inboxSeenAt = Date.now();
   write("ramerame.notifSeenAt", String(S.inboxSeenAt));
+  scheduleSave();
   renderInbox();
   renderInboxBadge(false);
   const { openPanel } = await import("./panels.js");
@@ -77,6 +79,7 @@ export async function clearInbox() {
   S.inboxItems = [];
   S.inboxSeenAt = Date.now();
   write("ramerame.notifSeenAt", String(S.inboxSeenAt));
+  scheduleSave();
   renderInbox();
   renderInboxBadge(false);
   toast("Riwayat notifikasi dihapus.");
@@ -93,11 +96,11 @@ export function wireNotifications() {
   listen("notif-added", (event) => {
     const note = event.payload;
     if (!note || typeof note.at_ms !== "number") return;
-    S.inboxItems.unshift(note);
-    if (S.inboxItems.length > 200) S.inboxItems.length = 200;
+    S.inboxItems = mergeNotice(S.inboxItems, note);
     if (!el("inboxPanel").hidden) {
       S.inboxSeenAt = Math.max(S.inboxSeenAt, note.at_ms);
       write("ramerame.notifSeenAt", String(S.inboxSeenAt));
+      scheduleSave();
       renderInbox();
     }
     renderInboxBadge(true);
@@ -106,7 +109,7 @@ export function wireNotifications() {
     if (S.drawerOpen) closePanels();
   });
   invoke("notifications_list").then((list) => {
-    S.inboxItems = Array.isArray(list) ? list : [];
+    S.inboxItems = mergeNoticeLists(list, S.inboxItems);
     renderInboxBadge(false);
   }).catch(() => {});
   invoke("set_drawer_open", { open: false }).catch(() => {});

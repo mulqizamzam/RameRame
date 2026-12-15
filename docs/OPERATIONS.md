@@ -78,7 +78,7 @@ flush window. Closing the main window hides to tray instead.
 - Installer is unsigned; SmartScreen may require More info → Run anyway.
 - No application auto-updater for the binary; the in-app updater installs a release
   after the user downloads it.
-- `package-lock.json` is absent; npm dependencies resolve within declared `^` ranges.
+- `package-lock.json` pins npm dependencies; CI and release builds install with `npm ci`.
 
 Verification performed for this snapshot: `npm test`, `npm run lint`, `npm run typecheck`,
 `npm run check:build`, `npm run bench` — all pass locally. No deployment or release was
