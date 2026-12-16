@@ -15,6 +15,36 @@ pub fn log_path(dir: &Path) -> PathBuf {
 pub fn backup_path(path: &Path) -> PathBuf {
     path.with_extension("bak.json")
 }
+/// Recursive byte size of a profile directory; symlinks are skipped so a
+/// profile entry cannot make the report traverse outside the profile tree.
+pub fn directory_size(path: &Path) -> u64 {
+    fn walk(dir: &Path) -> u64 {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return 0;
+        };
+        let mut total = 0u64;
+        for entry in entries.flatten() {
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_symlink() {
+                continue;
+            }
+            if kind.is_dir() {
+                total = total.saturating_add(walk(&entry.path()));
+            } else if kind.is_file() {
+                if let Ok(meta) = entry.metadata() {
+                    total = total.saturating_add(meta.len());
+                }
+            }
+        }
+        total
+    }
+    if !path.is_dir() {
+        return 0;
+    }
+    walk(path)
+}
 pub fn should_rotate(bytes: u64) -> bool {
     bytes > MAX_LOG_BYTES
 }
@@ -334,5 +364,25 @@ mod tests {
             "a second debouncer must not cancel the first stream's job"
         );
         assert_eq!(second_hits.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn directory_size_counts_only_nested_regular_files() {
+        let dir = std::env::temp_dir().join(format!(
+            "ramerame-dir-size-{}-{}",
+            std::process::id(),
+            now_ms()
+        ));
+        std::fs::create_dir_all(dir.join("nested")).unwrap();
+        std::fs::write(dir.join("a.bin"), b"hello").unwrap();
+        std::fs::write(dir.join("nested").join("b.bin"), b"1234567").unwrap();
+        #[cfg(unix)]
+        {
+            let link = dir.join("link.bin");
+            let _ = std::os::unix::fs::symlink(dir.join("a.bin"), &link);
+        }
+        assert_eq!(directory_size(&dir), 12);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(directory_size(&dir), 0);
     }
 }

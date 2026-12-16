@@ -1232,3 +1232,10 @@ assert.match(readFileSync(new URL("../ui/js/downloads.js", import.meta.url), "ut
 assert.match(readFileSync(new URL("../ui/js/services.js", import.meta.url), "utf8"),
   /export async function reloadActiveService\(\)[\s\S]{0,400}invoke\("reload_service"\)[\s\S]{0,350}Gagal memuat ulang layanan/,
   "reload helper must report command failures");
+
+assert.match(readFileSync(new URL("../ui/js/services.js", import.meta.url), "utf8"),
+  /invoke\("profile_size", \{ id: service\.id \}\)[\s\S]{0,500}Ukuran profil sesi/,
+  "service editor must display the shell-computed profile size");
+assert.match(readFileSync(new URL("../src-tauri/src/commands.rs", import.meta.url), "utf8"),
+  /pub fn profile_size\(app: AppHandle, id: String\)[\s\S]{0,700}directory_size\(&profile\)/,
+  "profile_size must validate the id and sum the bounded profile directory");

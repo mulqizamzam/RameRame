@@ -167,6 +167,7 @@ pub fn run() {
             commands::import_config,
             commands::read_config_backup,
             commands::open_data_dir,
+            commands::profile_size,
             commands::autostart_status,
             commands::set_autostart,
             notifications::notifications_list,

@@ -1,4 +1,4 @@
-import { closeCommand, copyTextWithFallback, duplicateName, duplicateUrlService, hostOf, sameGroupName, serviceAriaLabel, validServiceGroup, validServiceName, validServiceUrl, zoomScale } from "./core.js";
+import { closeCommand, copyTextWithFallback, duplicateName, duplicateUrlService, formatBytes, hostOf, sameGroupName, serviceAriaLabel, validServiceGroup, validServiceName, validServiceUrl, zoomScale } from "./core.js";
 import { el, invoke, markOnboarded, nextId, read, S, saveDisabled, saveGroups, savePinned, saveServices, saveSplitPrefs, scheduleSave, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
 import { emptyState, iconVisual, tile, toast, toastUndo, uniqueGroups } from "./ui.js";
@@ -237,6 +237,17 @@ export function openEditor(service) {
     option.value = name;
     el("groupList").appendChild(option);
   }
+  const sizeLabel = el("editProfileSize");
+  if (sizeLabel) sizeLabel.textContent = "Menghitung ukuran profil…";
+  invoke("profile_size", { id: service.id }).then((bytes) => {
+    if (editing !== service) return;
+    const total = Number(bytes) || 0;
+    if (sizeLabel) sizeLabel.textContent = total > 0
+      ? "Ukuran profil sesi: " + formatBytes(total)
+      : "Belum ada data profil sesi.";
+  }).catch(() => {
+    if (editing === service && sizeLabel) sizeLabel.textContent = "Ukuran profil tidak tersedia.";
+  });
   openPanel("editPanel");
 }
 

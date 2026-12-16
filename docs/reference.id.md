@@ -1,8 +1,8 @@
 # Referensi Teknis RameRame
 
-Daftar lengkap kontrak publik: 59 perintah Tauri, 16 event, 24 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
+Daftar lengkap kontrak publik: 60 perintah Tauri, 16 event, 24 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
 
-## 1. 59 perintah Tauri
+## 1. 60 perintah Tauri
 
 Semua perintah dipanggil dari UI dengan `invoke(nama, args)`. Argumen memakai `snake_case` sesuai tanda tangan Rust.
 
@@ -74,6 +74,7 @@ Semua perintah dipanggil dari UI dengan `invoke(nama, args)`. Argumen memakai `s
 | `import_config` | — | Dialog open; maks 16 MB; mengembalikan teks |
 | `read_config_backup` | — | Baca dan validasi `config.bak.json`; mengembalikan teks atau `null` |
 | `open_data_dir` | — | Buka folder data aplikasi di Explorer (Windows) atau xdg-open |
+| `profile_size` | `{ id }` | Ukuran profil sesi layanan (byte); id tidak valid ditolak |
 | `autostart_status` | — | Baca status autostart Registry Run Windows; false di non-Windows |
 | `set_autostart` | `enabled` | Tambah atau hapus entri Registry Run untuk executable ini |
 

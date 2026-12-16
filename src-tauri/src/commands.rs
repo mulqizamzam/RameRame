@@ -581,6 +581,22 @@ pub fn open_data_dir(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn profile_size(app: AppHandle, id: String) -> Result<u64, String> {
+    if !valid_id(&id) {
+        return Err("Id layanan tidak valid.".to_string());
+    }
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|_| "Folder data aplikasi tidak tersedia.".to_string())?;
+    let profile = dir.join("profiles").join(&id);
+    if !profile.is_dir() {
+        return Ok(0);
+    }
+    Ok(crate::util::directory_size(&profile))
+}
+
+#[tauri::command]
 pub fn app_health(app: AppHandle, state: State<'_, AppState>) -> crate::health::HealthSnapshot {
     crate::health::snapshot(&app, &state)
 }

@@ -78,6 +78,7 @@ def mock_script():
     if (name === 'notifications_list') return [];
     if (name === 'load_config') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.loadConfig : null;
     if (name === 'import_config') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.importText : null;
+    if (name === 'profile_size') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.profileSize : 0;
     if (name === 'read_config_backup') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.configBackup : null;
     if (name === 'get_effective_split_ratio') return 0.5;
     return null;
@@ -87,6 +88,7 @@ def mock_script():
     configBackup: null,
     loadConfig: null,
     importText: null,
+    profileSize: 0,
     failReload: false,
     setSaveFailures(n) { saveFailures = n; },
     emit(name, payload) {
@@ -1023,6 +1025,23 @@ def test_manager_bulk_actions(browser, base):
     print("ok - service manager bulk enable/disable and pin/unpin act on the filtered set")
 
 
+def test_editor_shows_profile_size(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          window.__RAME_MOCK__.profileSize = 2048;
+          return import('./js/settings.js').then((m) => m.openSettings('layanan'));
+        })""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.locator("#manageList .manageRow button[data-action='edit']").first.click()
+        page.wait_for_selector("#editPanel:not([hidden])")
+        page.wait_for_function(
+            "document.getElementById('editProfileSize').textContent.includes('2 KB')", timeout=3000)
+    finally:
+        context.close()
+    print("ok - service editor shows profile size")
+
+
 def test_manager_controls(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -1111,6 +1130,7 @@ def main():
             test_diagnostic_autorefresh(browser, base)
             test_download_row_delete_undo(browser, base)
             test_manager_bulk_actions(browser, base)
+            test_editor_shows_profile_size(browser, base)
             test_manager_controls(browser, base)
             test_manager_group_filter(browser, base)
             browser.close()
