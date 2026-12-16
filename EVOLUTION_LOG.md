@@ -1,0 +1,51 @@
+# RameRame Evolution Log — Autonomous Feature Loop (N = 20)
+
+## Baseline — 2026-12-16
+- Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.
+- Baseline checks:
+  - `npm test` — passed: 53 original/new command contract, 16 events, 23 config keys, parity, imports, config flow, Rust core 18/18, Rust util 5/5.
+  - `npm run lint` — passed (74 files).
+  - `npm run typecheck` — passed.
+  - `npm run check:build` — passed.
+  - `npm run test:ui` — previous verified baseline: 7 Playwright tests passed against Chromium.
+  - `cargo test --manifest-path src-tauri/Cargo.toml --offline --locked --lib` — 28/28 passed (measured in prior validation; rerun for final verification).
+- Repo constraints: Tauri 2, no UI framework/bundler, no public contract expansion unless additive; existing pre-existing changes are clean at start.
+
+## Candidate backlog (initial, >= 2N)
+1. Add copy action for individual diagnostics steps.
+2. Add keyboard focus-visible hints for quick palette on empty state.
+3. Add service count / active-service summary to status rail.
+4. Add explicit manual update-check result timestamp to diagnostics.
+5. Add clear-filter action for downloads, notifications, managed services.
+6. Add keyboard shortcut hints in quick palette footer.
+7. Add copy service URL action in service manager.
+8. Add service manager status counts for visible/all rows.
+9. Add stale-download path re-check before rendering.
+10. Add download filter reset when opening panel.
+11. Add update-check failure cooldown to avoid repeated network calls.
+12. Add health report generation timestamp in copied report footer.
+13. Add safe URL copy for popup link action with feedback.
+14. Add disabled-service explanation in diagnostics service rows.
+15. Add quick palette command for opening Data/settings import.
+16. Add quick palette command for toggling split when available.
+17. Add `Escape` handling to close quick empty state without panel churn.
+18. Add path sanitization helper for copied diagnostics/log paths.
+19. Add deterministic ordering for health service rows.
+20. Add regression tests for new UI actions and pure helpers.
+21. Add settings reset search/empty-result affordance.
+22. Add notification unread count to inbox heading.
+23. Add download status count pill to drawer heading.
+24. Add safe clipboard fallback helper shared by diagnostics/link copy.
+25. Add service manager filter keyboard shortcut `/` when focused.
+26. Add duplicate-URL summary count to settings manager.
+27. Add local storage recovery hint in diagnostics when write fails.
+28. Add documentation links from diagnostics panel.
+29. Add config import/export preview action in quick palette.
+30. Add focus restoration test for opening quick palette from settings.
+
+## Iteration 1/20 — <pending>
+- Status : pending
+- Tujuan : <not selected>
+- Perubahan : <none>
+- Bukti : <none>
+- Catatan : <none>
