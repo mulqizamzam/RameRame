@@ -1,5 +1,5 @@
 import { el, invoke, invokeSafe, listen, S, scheduleSave, write } from "./store.js";
-import { filterNotices, mergeNotice, mergeNoticeLists } from "./core.js";
+import { copyTextWithFallback, filterNotices, mergeNotice, mergeNoticeLists } from "./core.js";
 import { closeActionMenus, closePanels } from "./panels.js";
 import { emptyState, toast } from "./ui.js";
 import { renderServices } from "./services.js";
@@ -62,6 +62,17 @@ export function renderInbox() {
     card.setAttribute("role", "button");
     card.setAttribute("aria-label", "Buka " + (service ? service.name : note.service_id)
       + ": " + (note.title || "notifikasi"));
+    const copyButton = document.createElement("button");
+    copyButton.className = "subtle";
+    copyButton.textContent = "Salin teks";
+    copyButton.setAttribute("aria-label", "Salin teks notifikasi " + (note.title || "tanpa judul"));
+    copyButton.addEventListener("click", async (event) => {
+      event.stopPropagation();
+      const text = [note.title, note.body].filter(Boolean).join("\n");
+      const copied = await copyTextWithFallback(text);
+      toast(copied ? "Teks notifikasi disalin." : "Gagal menyalin teks notifikasi.");
+    });
+    card.appendChild(copyButton);
     const open = async () => {
       const target = S.services.find((s) => s.id === note.service_id);
       await closePanels();

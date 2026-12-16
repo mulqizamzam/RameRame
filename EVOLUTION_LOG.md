@@ -49,7 +49,15 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 7/20 — Placeholder
+## Iterasi 7/20 — Salin teks notifikasi per-kartu
+- Feature/Change: setiap kartu notifikasi punya tombol "Salin teks" (judul + isi) dengan umpan balik gagal/berhasil.
+- Rationale: notifikasi sering dipakai sebagai catatan/papan tempel; salin tanpa membuka layanannya lebih cepat.
+- Files touched: `ui/js/notifications.js`, `EVOLUTION_LOG.md`.
+- Approach: tombol di dalam kartu, stopPropagation agar tidak memicu aksi "buka layanan"; memakai helper clipboard bersama.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 8/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.
