@@ -133,3 +133,10 @@
 - Perubahan : `ui/js/settings.js` (aria-label berisi nama layanan), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Tombol panah atas/bawah sudah memiliki aria-label sejak sebelumnya; kini seluruh aksi baris konsisten.
+
+## Iteration 14/20 — Umpan balik kegagalan startup
+- Status : success
+- Tujuan : Menampilkan pesan kesalahan bila `boot()` gagal, alih-alih membiarkan unhandled rejection tanpa UI.
+- Perubahan : `ui/js/main.js` (`boot().catch(...)`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Toast hanya muncul jika inisialisasi awal melempar error; jalur normal tidak berubah.

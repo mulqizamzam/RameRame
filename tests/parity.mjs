@@ -896,6 +896,9 @@ assert.match(html, /id="editCopyUrl"[\s\S]{0,160}id="editSave"/,
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
   /edit\.setAttribute\("aria-label", "Edit " \+ service\.name\)[\s\S]{0,900}del\.setAttribute\("aria-label", "Hapus " \+ service\.name\)/,
   "managed service row actions must include the service name in their accessible labels");
+assert.match(readFileSync(new URL("../ui/js/main.js", import.meta.url), "utf8"),
+  /boot\(\)\.catch\(\(error\) => \{\s*const detail = String\(\(error && error\.message\) \|\| error \|\| "tidak diketahui"\);\s*toast\("Aplikasi gagal dimuat sepenuhnya: " \+ detail, "Kesalahan"\);\s*\}\);/,
+  "startup must surface a boot failure instead of leaving an unhandled rejection");
 assert.match(panelsSrc, /const open = PANELS\.some[\s\S]{0,180}if \(!open\) lastFocus = document\.activeElement;/,
   "opening a replacement panel must keep the original focus trigger");
 assert.match(panelsSrc, /const focusTarget = lastFocus;\s*lastFocus = null;[\s\S]{0,1600}focusTarget\.focus\(\)/,

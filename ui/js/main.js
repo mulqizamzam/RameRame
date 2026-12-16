@@ -329,4 +329,7 @@ async function boot() {
   paintSettings();
 }
 
-boot();
+boot().catch((error) => {
+  const detail = String((error && error.message) || error || "tidak diketahui");
+  toast("Aplikasi gagal dimuat sepenuhnya: " + detail, "Kesalahan");
+});
