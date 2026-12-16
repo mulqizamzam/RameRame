@@ -154,8 +154,8 @@ Di Pengaturan → **Data**:
 
 - **Ekspor konfigurasi** menyimpan `ramerame-config.json` berisi `{ rev, data }` dengan hanya 24 kunci yang dikelola. Kunci `ramerame.lock` dan backup impor tidak ikut.
 - Status penyimpanan di bagian **Data** menampilkan revisi dan error simpan; tombol **Coba simpan sekarang** muncul saat ada perubahan tertunda atau error simpan.
-- **Impor konfigurasi** membaca berkas maks. **16 MB**, memvalidasi bentuknya, lalu menampilkan ringkasan perubahan (layanan ditambah/dihapus/diubah dan jumlah pengaturan lain yang berubah) sebelum mengganti seluruh pengaturan lokal. Sebelum impor, salinan `ramerame.preImportBackup` disimpan di localStorage (tidak diekspor).
-- **Pulihkan cadangan sebelum impor** dan **Pulihkan cadangan otomatis** memulihkan pengaturan dari salinan yang dipilih; kedua jalur menyimpan konfigurasi saat ini ke `ramerame.preImportBackup` lebih dulu sehingga pemulihan terakhir tetap bisa diurungkan. Pemulihan memakai jalur rekonsiliasi yang sama dengan impor.
+- **Impor konfigurasi** membaca berkas maks. **16 MB**, memvalidasi bentuknya, lalu menampilkan ringkasan perubahan (layanan ditambah/dihapus/diubah dan jumlah pengaturan lain yang berubah) sebelum mengganti seluruh pengaturan lokal. Sebelum impor atau pemulihan berikutnya, salinan `ramerame.preImportBackup` disimpan di localStorage (tidak diekspor).
+- **Pulihkan cadangan pemulihan terakhir** dan **Pulihkan cadangan otomatis** memulihkan pengaturan dari salinan yang dipilih; kedua jalur menyimpan konfigurasi saat ini ke `ramerame.preImportBackup` lebih dulu sehingga pemulihan terakhir tetap bisa diurungkan. Pemulihan memakai jalur rekonsiliasi yang sama dengan impor.
 - Validasi impor menolak: lebih dari **200 layanan**, nama/grup lebih dari **80 karakter**, URL lebih dari **2048 karakter**, id layanan bukan `[a-z0-9-]{1,64}`, atau URL bukan http/https. Warna yang tidak valid diganti `#262a33`.
 - Profil login per layanan **tidak** dihapus saat impor.
 

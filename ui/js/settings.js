@@ -67,12 +67,12 @@ export function paintSettings() {
   const restoreBackupButton = el("restoreBackup");
   if (backup) {
     const when = backup.at ? new Date(backup.at).toLocaleString("id-ID") : "waktu tidak diketahui";
-    backupInfo.textContent = "Cadangan tersedia dari " + when + " (" + backup.serviceCount + " layanan).";
+    backupInfo.textContent = "Cadangan pemulihan tersedia dari " + when + " (" + backup.serviceCount + " layanan).";
     restoreBackupButton.hidden = false;
     const clearBackupButton = el("clearBackup");
     if (clearBackupButton) clearBackupButton.hidden = false;
   } else {
-    backupInfo.textContent = "Belum ada cadangan sebelum impor.";
+    backupInfo.textContent = "Belum ada cadangan pemulihan.";
     restoreBackupButton.hidden = true;
     const clearBackupButton = el("clearBackup");
     if (clearBackupButton) clearBackupButton.hidden = true;
@@ -477,7 +477,7 @@ export async function restoreBackup() {
   const backup = parseImportBackup(read("ramerame.preImportBackup", ""));
   if (!backup) {
     paintSettings();
-    toast("Cadangan sebelum impor tidak tersedia atau tidak valid.");
+    toast("Cadangan pemulihan terakhir tidak tersedia atau tidak valid.");
     return;
   }
   const when = backup.at ? new Date(backup.at).toLocaleString("id-ID") : "waktu tidak diketahui";
@@ -491,7 +491,7 @@ export async function restoreBackup() {
       await applySnapshotState(backup.snap);
       paintSettings();
       scheduleSave();
-      toast("Cadangan sebelum impor dipulihkan.");
+      toast("Cadangan pemulihan terakhir dipulihkan.");
     });
 }
 
@@ -548,11 +548,11 @@ export async function restoreAutoBackup() {
 
 export function clearImportBackup() {
   if (!parseImportBackup(read("ramerame.preImportBackup", ""))) { paintSettings(); return; }
-  askConfirm("Hapus cadangan sebelum impor",
+  askConfirm("Hapus cadangan pemulihan",
     "Cadangan pemulihan terakhir akan dihapus dari penyimpanan lokal. Konfigurasi saat ini tidak berubah.", () => {
       try { localStorage.removeItem("ramerame.preImportBackup"); } catch {}
       paintSettings();
-      toast("Cadangan sebelum impor dihapus.");
+      toast("Cadangan pemulihan terakhir dihapus.");
     });
 }
 

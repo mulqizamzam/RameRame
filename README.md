@@ -41,7 +41,7 @@ RameRame membuka banyak layanan web (WhatsApp, Telegram, YouTube, Gmail, dan 27 
 | Kunci aplikasi | PIN 4–6 digit (DPAPI) + opsional Windows Hello; bukan enkripsi data |
 | Adblock YouTube | Skrip bawaan + pembaruan yang Divalidasi dengan SHA-256 |
 | Pembaruan aplikasi | Cek rilis GitHub, unduh installer, pasang via tombol |
-| Impor/ekspor | Snapshot JSON maks. 16 MB dengan backup sebelum impor dan pemulihan satu klik |
+| Impor/ekspor | Snapshot JSON maks. 16 MB dengan cadangan pemulihan sebelum impor/pemulihan dan pemulihan satu klik |
 | Shortcut | `Ctrl+1..9`, `Alt+Space`, `Ctrl+,`, `Alt+Shift+L` |
 | Tray | Buka, Mode Senyap, Kunci, Keluar; tombol close menyembunyikan ke tray |
 

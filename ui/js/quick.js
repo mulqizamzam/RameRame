@@ -135,7 +135,7 @@ export function commands() {
   });
   push("export", "Ekspor konfigurasi…", "ekspor cadangan", async () => { closePanels(); exportConfig(); });
   push("import", "Impor konfigurasi…", "impor pulihkan", async () => { closePanels(); importConfig(); });
-  if (restoreBackupAvailable()) push("restore-backup", "Pulihkan cadangan sebelum impor…",
+  if (restoreBackupAvailable()) push("restore-backup", "Pulihkan cadangan pemulihan terakhir…",
     "pulihkan cadangan restore backup", async () => {
       closePanels();
       const { restoreBackup } = await import("./settings.js");

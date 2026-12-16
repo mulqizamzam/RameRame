@@ -774,6 +774,30 @@ def test_import_rejects_empty_services(browser, base):
     print("ok - manual import rejects an empty service list")
 
 
+def test_recovery_snapshot_uses_accurate_label(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then(async (store) => {
+          localStorage.setItem('ramerame.preImportBackup', JSON.stringify({
+            rev: 1,
+            at: 1700000000000,
+            data: { 'ramerame.services': JSON.stringify([
+              { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+            ]) },
+          }));
+          return import('./js/settings.js').then((m) => m.openSettings('data'));
+        })""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.wait_for_selector("#restoreBackup:not([hidden])")
+        assert "pemulihan" in (page.locator("#backupInfo").text_content() or "").lower(), \
+            "backup info names the recovery snapshot"
+        assert_eq(page.locator("#restoreBackup").text_content(), "Pulihkan cadangan pemulihan terakhir",
+                  "restore button reflects import and restore snapshots")
+    finally:
+        context.close()
+    print("ok - recovery snapshot labels reflect both import and restore use")
+
+
 def test_restore_auto_config_backup(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -1272,6 +1296,7 @@ def main():
             test_diagnostics_retry_save(browser, base)
             test_diagnostics_open_data_folder(browser, base)
             test_import_rejects_empty_services(browser, base)
+            test_recovery_snapshot_uses_accurate_label(browser, base)
             test_restore_auto_config_backup(browser, base)
             test_default_zoom_setting(browser, base)
             test_editor_clear_session(browser, base)

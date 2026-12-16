@@ -417,7 +417,7 @@ assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8")
   /push\("reset-zoom", "Reset zoom layanan aktif"[\s\S]{0,420}S\.zoomByService\[activeService\.id\] = 1[\s\S]{0,360}set_service_zoom[\s\S]{0,160}scale: 1/,
   "quick palette must reset the active service zoom and notify the shell");
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
-  /restoreBackupAvailable\(\)[\s\S]{0,400}push\("restore-backup", "Pulihkan cadangan sebelum impor…"/,
+  /restoreBackupAvailable\(\)[\s\S]{0,400}push\("restore-backup", "Pulihkan cadangan pemulihan terakhir…"/,
   "quick palette must expose a restore-backup command only when a valid snapshot exists");
 assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),
   /export async function copyDiagnosticsReport\(\)[\s\S]{0,400}formatHealthReport\(lastReport\)/,
@@ -1275,3 +1275,8 @@ assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
   /el\("dataRetrySave"\)\?\.addEventListener\("click"[\s\S]{0,220}retrySaveNow\(\)/,
   "Data retry-save must reuse the diagnostics retry flow");
+
+assert.doesNotMatch(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /cadangan sebelum impor/i, "recovery UI must describe the snapshot accurately");
+assert.doesNotMatch(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /cadangan sebelum impor/i, "recovery toasts and labels must describe the snapshot accurately");
