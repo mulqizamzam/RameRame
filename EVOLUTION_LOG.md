@@ -35,7 +35,14 @@
 - Verification: test PASS (3 assert baru), lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 5/20 — Placeholder
+## Iterasi 5/20 — Jumlah unduhan di kepala drawer
+- Feature/Change: drawer Unduhan menampilkan "N unduhan" / "Menampilkan X dari N unduhan" saat filter aktif, memakai label yang sama dengan pengelola layanan.
+- Rationale: paritas UX dengan drawer lainnya; pengguna tahu berapa banyak entri yang tersembunyi oleh filter.
+- Files touched: `ui/index.html`, `ui/js/downloads.js`, `EVOLUTION_LOG.md`.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 6/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

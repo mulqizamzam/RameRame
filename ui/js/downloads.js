@@ -1,7 +1,7 @@
 import { el, invoke, listen, S, saveDownloads, scheduleSave, write } from "./store.js";
 import { closePanels, openPanel } from "./panels.js";
 import { emptyState, toast } from "./ui.js";
-import { baseName, copyTextWithFallback, filterDownloads, formatBytes, installerMatchesAsset } from "./core.js";
+import { baseName, copyTextWithFallback, filterDownloads, formatBytes, installerMatchesAsset, manageCountLabel } from "./core.js";
 
 let stalePaths = new Set();
 
@@ -59,7 +59,10 @@ export function renderDownloads() {
   const statusValue = el("dlStatus") ? el("dlStatus").value : "all";
   const clear = el("dlClearFilter");
   if (clear) clear.hidden = !String(filterValue || "").trim() && statusValue === "all";
+  const filtered = Boolean(String(filterValue || "").trim()) || statusValue !== "all";
   const visible = filterDownloads(rows, filterValue, statusValue, (row) => nameOf(row.source));
+  const dlCount = el("dlCount");
+  if (dlCount) dlCount.textContent = manageCountLabel(visible.length, rows.length, filtered);
   let lastDay = "";
   for (const row of visible) {
     if (!row.id && row.time) {
