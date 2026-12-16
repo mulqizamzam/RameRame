@@ -412,6 +412,35 @@ def test_skip_update_version(browser, base):
     print("ok - update panel skips a version and persists the decision")
 
 
+def test_notification_per_item_read(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+          ];
+          store.S.inboxItems = [
+            { service_id: 'one', title: 'First', body: 'A', at_ms: 1000 },
+            { service_id: 'one', title: 'Second', body: 'B', at_ms: 2000 },
+          ];
+          store.S.inboxSeenAt = 0;
+          store.S.noticeReadKeys = new Set();
+          store.S.noticeUnreadKeys = new Set();
+          return import('./js/notifications.js').then((m) => m.openInbox());
+        })""")
+        page.wait_for_selector("#inboxPanel:not([hidden])")
+        assert_eq(page.locator("#inboxCount").text_content(), "2 belum dibaca", "both notes start unread")
+        page.get_by_role("button", name="Tandai dibaca notifikasi First").click()
+        assert_eq(page.locator("#inboxCount").text_content(), "1 belum dibaca", "one note becomes read")
+        assert_eq(page.evaluate("JSON.parse(localStorage.getItem('ramerame.noticeReadKeys')).length"), 1,
+                  "per-item read key is persisted")
+        page.get_by_role("button", name="Tandai belum dibaca notifikasi First").click()
+        assert_eq(page.locator("#inboxCount").text_content(), "2 belum dibaca", "note can be marked unread again")
+    finally:
+        context.close()
+    print("ok - notifications support per-item read and unread state")
+
+
 def test_diagnostics_reload_config(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -843,6 +872,7 @@ def main():
             test_panel_focus_restoration(browser, base)
             test_autostart_setting(browser, base)
             test_skip_update_version(browser, base)
+            test_notification_per_item_read(browser, base)
             test_diagnostics_reload_config(browser, base)
             test_diagnostics_open_data_folder(browser, base)
             test_restore_auto_config_backup(browser, base)

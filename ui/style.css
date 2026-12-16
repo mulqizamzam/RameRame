@@ -108,6 +108,7 @@ label input,label select{display:block;margin-top:4px;color:var(--text)}
 .drawerHead h2{flex:1;margin:0;font-size:16px}
 .drawerList{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
 .card{background:var(--raised);border:1px solid var(--border-strong);border-radius:var(--radius-m);padding:10px}
+.card.unread{border-left:3px solid var(--accent-line)}
 .card .meta{color:var(--muted);font-size:11px;margin-top:4px}
 .bar{height:5px;background:var(--field-2);border-radius:var(--radius-pill);overflow:hidden;margin-top:7px}
 .bar i{display:block;height:100%;background:var(--accent)}

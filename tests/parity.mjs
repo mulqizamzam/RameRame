@@ -5,7 +5,7 @@ import {
   ADBLOCK_SHA256, ADBLOCK_VERSION, adblockReportTrusted, adblockTrusted, closeCommand, computeMute, filterDownloads, filterNotices,
   CFG_KEYS, SETTING_LABELS, baseName, capDownloadHistory, compareVersions, copyTextWithFallback, describeImportSummary, duplicateName, duplicateUrlService, formatBytes, hostOf, iconSizeValue, importRevision, installerMatchesAsset, listNavigationIndex, loadMute, manageCountLabel,
   lockIdleMinutes, maxAliveValue,
-  manualMuteUntil, mergeNotice, mergeNoticeLists, movedServiceOrder, normalizePin, notifModeOf, pickInstallerAsset, plainObject,
+  manualMuteUntil, mergeNotice, mergeNoticeLists, movedServiceOrder, normalizePin, noticeKey, notifModeOf, pickInstallerAsset, plainObject,
   filterManagedServices, parseImportBackup, quickMatchScore, safeColor, sameGroupName, saveRetryDelay, serviceAriaLabel, splitRatioForKey, splitRatioValue, summarizeImport, themeModeValue, validHttpsUrl, validPinText, validServiceGroup, validServiceName, validServiceUrl, zoomScale,
   validUrl, validateImport, stringList, storedServices
 } from "../ui/js/core.js";
@@ -748,16 +748,27 @@ assert.match(notifRs, /pub fn notifications_clear[\s\S]{0,300}remove_file\(backu
 assert.match(readFileSync(new URL("../ui/js/notifications.js", import.meta.url), "utf8"),
   /mergeNotice\(S\.inboxItems, note\)/, "UI must merge notification updates by tag");
 const notifSrc = readFileSync(new URL("../ui/js/notifications.js", import.meta.url), "utf8");
-assert.match(notifSrc, /S\.inboxSeenAt = Math\.max[\s\S]{0,160}scheduleSave\(\)/, "live seen updates must persist");
-assert.match(notifSrc, /export async function openInbox\(\)[\s\S]{0,300}scheduleSave\(\)/,
-  "opening the inbox must persist the seen timestamp");
-assert.match(notifSrc, /export async function clearInbox\(\)[\s\S]{0,300}scheduleSave\(\)/,
+assert.match(notifSrc, /if \(!el\("inboxPanel"\)\.hidden\) \{[\s\S]{0,120}setNoticeRead\(note, true\)/,
+  "live notifications visible in the open inbox must be marked read");
+assert.match(notifSrc, /export async function openInbox\(\)[\s\S]{0,260}renderInbox\(\)[\s\S]{0,180}openPanel\("inboxPanel"\)/,
+  "opening the inbox must render per-item read state without bulk-clearing it");
+assert.match(notifSrc, /export function setNoticeRead\(note, read\)[\s\S]{0,500}S\.noticeReadKeys\.add\(key\)[\s\S]{0,200}S\.noticeUnreadKeys\.add\(key\)/,
+  "per-item read/unread overrides must be persisted");
+assert.equal(noticeKey({ service_id: "s", tag: "t", at_ms: 1 }), "s\u0000tag\u0000t");
+assert.notEqual(noticeKey({ service_id: "s", tag: "", at_ms: 1, title: "a", body: "b" }),
+  noticeKey({ service_id: "s", tag: "", at_ms: 2, title: "a", body: "b" }));
+assert.match(notifSrc, /toggleButton\.textContent = read \? "Tandai belum dibaca" : "Tandai dibaca"/,
+  "notification cards must expose a per-item read toggle");
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /id="inboxMarkRead"[^>]*>Tandai semua dibaca</,
+  "inbox must retain the explicit mark-all-read control");
+assert.match(notifSrc, /export async function clearInbox\(\)[\s\S]{0,900}write\("ramerame\.notifSeenAt"[\s\S]{0,300}scheduleSave\(\)/,
   "clearing the inbox must persist the seen timestamp");
 assert.match(notifSrc, /mergeNoticeLists\(list, S\.inboxItems\)/,
   "initial inbox load must merge with live events");
 assert.match(notifSrc, /filterNotices\(S\.inboxItems, query/,
   "notification drawer must filter rendered cards by the search query");
-assert.match(notifSrc, /card\.tabIndex = 0;[\s\S]{0,220}setAttribute\("role", "button"\)[\s\S]{0,1200}event\.key !== "Enter" && event\.key !== " "/,
+assert.match(notifSrc, /card\.tabIndex = 0;[\s\S]{0,220}setAttribute\("role", "button"\)[\s\S]{0,2200}event\.key !== "Enter" && event\.key !== " "/,
   "notification cards must be keyboard-operable buttons");
 const updaterSrc = readFileSync(new URL("../ui/js/updater.js", import.meta.url), "utf8");
 assert.match(updaterSrc, /async function fetchWithTimeout[\s\S]{0,500}controller\.abort\(\)[\s\S]{0,300}fetch\(url/,

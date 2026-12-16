@@ -1,12 +1,44 @@
 import { el, invoke, invokeSafe, listen, S, scheduleSave, write } from "./store.js";
-import { copyTextWithFallback, filterNotices, mergeNotice, mergeNoticeLists } from "./core.js";
+import { copyTextWithFallback, filterNotices, mergeNotice, mergeNoticeLists, noticeKey } from "./core.js";
 import { closeActionMenus, closePanels } from "./panels.js";
 import { emptyState, toast } from "./ui.js";
 import { renderServices } from "./services.js";
 
+function isRead(note) {
+  const key = noticeKey(note);
+  if (S.noticeUnreadKeys.has(key)) return false;
+  if (S.noticeReadKeys.has(key)) return true;
+  return Number(note.at_ms) <= S.inboxSeenAt;
+}
+
+function persistNoticeReadState() {
+  const current = new Set(S.inboxItems.map(noticeKey).filter(Boolean));
+  const read = [...S.noticeReadKeys].filter((key) => current.has(key)).slice(-200);
+  const unread = [...S.noticeUnreadKeys].filter((key) => current.has(key)).slice(-200);
+  S.noticeReadKeys = new Set(read);
+  S.noticeUnreadKeys = new Set(unread);
+  write("ramerame.noticeReadKeys", JSON.stringify(read));
+  write("ramerame.noticeUnreadKeys", JSON.stringify(unread));
+}
+
+export function setNoticeRead(note, read) {
+  const key = noticeKey(note);
+  if (!key) return;
+  if (read) {
+    S.noticeReadKeys.add(key);
+    S.noticeUnreadKeys.delete(key);
+  } else {
+    S.noticeUnreadKeys.add(key);
+    S.noticeReadKeys.delete(key);
+  }
+  persistNoticeReadState();
+  renderInbox();
+  renderInboxBadge(false);
+}
+
 function unreadCount() {
   if (S.muteOn) return 0;
-  return S.inboxItems.filter((note) => note.at_ms > S.inboxSeenAt).length;
+  return S.inboxItems.filter((note) => !isRead(note)).length;
 }
 
 export function renderInboxBadge(pop = false) {
@@ -48,7 +80,8 @@ export function renderInbox() {
       lastDay = day;
     }
     const card = document.createElement("div");
-    card.className = "card";
+    const read = isRead(note);
+    card.className = "card" + (read ? "" : " unread");
     const title = document.createElement("strong");
     title.textContent = note.title || "(tanpa judul)";
     const body = document.createElement("div");
@@ -72,9 +105,19 @@ export function renderInbox() {
       const copied = await copyTextWithFallback(text);
       toast(copied ? "Teks notifikasi disalin." : "Gagal menyalin teks notifikasi.");
     });
+    const toggleButton = document.createElement("button");
+    toggleButton.className = "subtle";
+    toggleButton.textContent = read ? "Tandai belum dibaca" : "Tandai dibaca";
+    toggleButton.setAttribute("aria-label", toggleButton.textContent + " notifikasi " + (note.title || "tanpa judul"));
+    toggleButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setNoticeRead(note, !isRead(note));
+    });
+    card.appendChild(toggleButton);
     card.appendChild(copyButton);
     const open = async () => {
       const target = S.services.find((s) => s.id === note.service_id);
+      if (!isRead(note)) setNoticeRead(note, true);
       await closePanels();
       if (target) {
         const { switchTo } = await import("./services.js");
@@ -100,9 +143,6 @@ export function renderInbox() {
 }
 
 export async function openInbox() {
-  S.inboxSeenAt = Date.now();
-  write("ramerame.notifSeenAt", String(S.inboxSeenAt));
-  scheduleSave();
   if (el("inboxFilter")) el("inboxFilter").value = "";
   renderInbox();
   renderInboxBadge(false);
@@ -115,7 +155,11 @@ export async function clearInbox() {
   if (error) return false;
   S.inboxItems = [];
   S.inboxSeenAt = Date.now();
+  S.noticeReadKeys.clear();
+  S.noticeUnreadKeys.clear();
   write("ramerame.notifSeenAt", String(S.inboxSeenAt));
+  write("ramerame.noticeReadKeys", "[]");
+  write("ramerame.noticeUnreadKeys", "[]");
   scheduleSave();
   renderInbox();
   renderInboxBadge(false);
@@ -126,7 +170,9 @@ export async function clearInbox() {
 export function markAllRead() {
   closeActionMenus();
   S.inboxSeenAt = Date.now();
+  S.noticeUnreadKeys.clear();
   write("ramerame.notifSeenAt", String(S.inboxSeenAt));
+  persistNoticeReadState();
   scheduleSave();
   renderInbox();
   renderInboxBadge(false);
@@ -148,10 +194,7 @@ export function wireNotifications() {
     if (!note || typeof note.at_ms !== "number") return;
     S.inboxItems = mergeNotice(S.inboxItems, note);
     if (!el("inboxPanel").hidden) {
-      S.inboxSeenAt = Math.max(S.inboxSeenAt, note.at_ms);
-      write("ramerame.notifSeenAt", String(S.inboxSeenAt));
-      scheduleSave();
-      renderInbox();
+      setNoticeRead(note, true);
     }
     renderInboxBadge(true);
   });

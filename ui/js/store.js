@@ -40,6 +40,7 @@ export const S = {
   drawerOpen: false, linkOpen: false, appLocked: false, lockConfigured: false, lockReady: false,
   lockHello: false, cfgRev: 0, applying: false, zoom: 1, zoomByService: {},
   downloads: [], inboxItems: [], dlSeenAt: 0, inboxSeenAt: 0,
+  noticeReadKeys: new Set(), noticeUnreadKeys: new Set(),
   running: new Map(), adblockEnabled: true, adblockInfo: {},
   updateUrl: "", installerPath: "", latest: "", updateAsset: "", trayReady: false,
   skippedUpdateVersion: "",
@@ -115,6 +116,8 @@ export function hydrate() {
   S.downloads = capDownloadHistory(storedDownloads, 50);
   S.dlSeenAt = Number(read("ramerame.dlSeenAt", "")) || Date.now();
   S.inboxSeenAt = Number(read("ramerame.notifSeenAt", "0")) || 0;
+  S.noticeReadKeys = new Set(stringList(readJson("ramerame.noticeReadKeys", [])));
+  S.noticeUnreadKeys = new Set(stringList(readJson("ramerame.noticeUnreadKeys", [])));
   S.adblockEnabled = read("ramerame.ytAdblock", "1") !== "0";
   S.adblockInfo = plainObject(readJson("ramerame.ytAdblockInfo", {}));
   S.skippedUpdateVersion = read("ramerame.skippedUpdateVersion", "");

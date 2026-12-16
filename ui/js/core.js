@@ -226,6 +226,13 @@ export function mergeNotice(list, note, max = 200) {
   out.unshift(note);
   return out.slice(0, max);
 }
+/** @param {any} note */
+export function noticeKey(note) {
+  if (!note || typeof note !== "object") return "";
+  return note.tag
+    ? `${note.service_id}\u0000tag\u0000${note.tag}`
+    : `${note.service_id}\u0000${note.at_ms}\u0000${note.title}\u0000${note.body}`;
+}
 /** @param {any[]} stored @param {any[]} live @param {number} [max] */
 export function mergeNoticeLists(stored, live, max = 200) {
   const out = [];
@@ -233,9 +240,7 @@ export function mergeNoticeLists(stored, live, max = 200) {
   const incoming = [...(Array.isArray(live) ? live : []), ...(Array.isArray(stored) ? stored : [])];
   for (const note of incoming) {
     if (!note || typeof note !== "object") continue;
-    const key = note.tag
-      ? `${note.service_id}\u0000tag\u0000${note.tag}`
-      : `${note.service_id}\u0000${note.at_ms}\u0000${note.title}\u0000${note.body}`;
+    const key = noticeKey(note);
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(note);
