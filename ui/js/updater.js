@@ -56,6 +56,8 @@ export async function checkUpdate(manual = false) {
       el("updateDot").hidden = true;
       el("updateInstall").hidden = true;
       el("updateDownload").hidden = true;
+      el("updateSkip").hidden = true;
+      el("updateSkipNote").hidden = true;
       if (!S.linkOpen) {
         S.updateUrl = "";
         el("updateTitle").textContent = "Pembaruan";
@@ -83,8 +85,9 @@ export async function checkUpdate(manual = false) {
     if (!installerReady) S.installerPath = "";
     S.updateUrl = nextUrl;
     S.latest = latest;
-    recordUpdateCheck(true, "Pembaruan tersedia: v" + latest);
-    el("updateDot").hidden = false;
+    const skipped = !manual && S.skippedUpdateVersion === latest;
+    recordUpdateCheck(true, skipped ? "Pembaruan tersedia (dilewati): v" + latest : "Pembaruan tersedia: v" + latest);
+    el("updateDot").hidden = skipped;
     if (!S.linkOpen) {
       el("updateTitle").textContent = "RameRame v" + latest + " tersedia";
       el("updateBody").textContent = String(release.body || "").trim() || "Catatan rilis tidak tersedia.";
@@ -92,12 +95,24 @@ export async function checkUpdate(manual = false) {
       el("updateBrowser").hidden = false;
       el("linkCopy").hidden = true;
       el("updateInstall").hidden = !installerReady;
+      el("updateSkip").hidden = false;
+      el("updateSkipNote").hidden = !skipped;
       if (manual) openPanel("updatePanel");
     }
   } catch (error) {
     recordUpdateCheck(false, (error && error.message) || "tidak diketahui");
     if (manual) toast("Gagal memeriksa update — periksa koneksi internet.");
   }
+}
+
+export function skipUpdateVersion() {
+  if (!S.latest) return;
+  S.skippedUpdateVersion = S.latest;
+  write("ramerame.skippedUpdateVersion", S.latest);
+  el("updateDot").hidden = true;
+  el("updateSkipNote").hidden = false;
+  closePanels();
+  toast("Versi v" + S.latest + " dilewati. Pemeriksaan manual tetap menampilkannya.");
 }
 
 export function scheduleUpdateChecks() {
@@ -161,6 +176,7 @@ export function scheduleAdblockCheck() {
 export function wireUpdater() {
   el("updateBtn").addEventListener("click", () => S.latest ? openPanel("updatePanel") : checkUpdate(true));
   el("updateLater").addEventListener("click", closePanels);
+  el("updateSkip").addEventListener("click", skipUpdateVersion);
   el("updateBrowser").addEventListener("click", () => {
     if (S.updateUrl && validHttpsUrl(S.updateUrl)) invoke("open_external", { url: S.updateUrl }).catch(() => {});
     closePanels();

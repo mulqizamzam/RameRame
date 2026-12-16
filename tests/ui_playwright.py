@@ -371,6 +371,25 @@ def test_manager_group_filter(browser, base):
     print("ok - service manager filters by group and clears it with the other filters")
 
 
+def test_skip_update_version(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.latest = '9.9.9';
+          document.getElementById('updateDot').hidden = false;
+          return import('./js/panels.js').then((panels) => panels.openPanel('updatePanel'));
+        })""")
+        page.wait_for_selector("#updatePanel:not([hidden])")
+        page.locator("#updateSkip").click()
+        assert_eq(page.evaluate("localStorage.getItem('ramerame.skippedUpdateVersion')"), "9.9.9",
+                  "skipped version is persisted locally")
+        assert_eq(page.locator("#updateDot").is_hidden(), True, "background update dot is hidden")
+        assert_eq(page.locator("#updatePanel").is_hidden(), True, "update panel closes after skipping")
+    finally:
+        context.close()
+    print("ok - update panel skips a version and persists the decision")
+
+
 def test_diagnostics_open_data_folder(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -772,6 +791,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_skip_update_version(browser, base)
             test_diagnostics_open_data_folder(browser, base)
             test_restore_auto_config_backup(browser, base)
             test_default_zoom_setting(browser, base)

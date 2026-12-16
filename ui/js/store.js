@@ -42,6 +42,7 @@ export const S = {
   downloads: [], inboxItems: [], dlSeenAt: 0, inboxSeenAt: 0,
   running: new Map(), adblockEnabled: true, adblockInfo: {},
   updateUrl: "", installerPath: "", latest: "", updateAsset: "", trayReady: false,
+  skippedUpdateVersion: "",
   updateCheck: { at: 0, ok: true, message: "" },
   errors: [],
   storage: {
@@ -116,6 +117,7 @@ export function hydrate() {
   S.inboxSeenAt = Number(read("ramerame.notifSeenAt", "0")) || 0;
   S.adblockEnabled = read("ramerame.ytAdblock", "1") !== "0";
   S.adblockInfo = plainObject(readJson("ramerame.ytAdblockInfo", {}));
+  S.skippedUpdateVersion = read("ramerame.skippedUpdateVersion", "");
 }
 
 export function markOnboarded() { write("ramerame.onboarded", "1"); }
