@@ -517,3 +517,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tidak ada.
 - Candidate rejected this round: menambah field snapshot shell baru untuk adblock; data sudah tersedia di UI state.
+
+## Iteration 17/20 — Filter URL duplikat di pengelola layanan
+- Feature/Change: opsi status **URL duplikat** ditambahkan pada filter Pengelola layanan; helper `filterManagedServices` kini menerima status `duplicate` dan mengembalikan layanan yang URL ternormalisasinya dimiliki layanan lain.
+- Rationale: pengelola sudah menghitung dan menampilkan jumlah URL duplikat, tetapi pengguna tidak bisa langsung menyaring baris bermasalah untuk diperbaiki/dihapus.
+- Files touched: `ui/js/core.js`, `ui/index.html`, `tests/parity.mjs`, `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Approach: memakai `duplicateUrlService` yang sudah ada untuk normalisasi URL (case-insensitive host); opsi select baru dengan label Indonesia; Hapus filter kembali ke semua.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS, `npm run test:ui` PASS (19 tes Playwright).
+- Status: DONE.
+- Follow-up: tidak ada.
+- Candidate rejected this round: menghapus duplikat otomatis; berisiko menghapus data tanpa persetujuan per item.

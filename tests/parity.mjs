@@ -170,6 +170,14 @@ assert.deepEqual(filterManagedServices(managed, "", "all", pinned, disabled, "vi
 assert.deepEqual(filterManagedServices(managed, "", "all", pinned, disabled, "VIDEO").map((s) => s.id), ["yt"],
   "group filter is case-insensitive");
 assert.equal(filterManagedServices(managed, "", "all", pinned, disabled, "all").length, 3);
+const duplicatedManaged = [
+  { id: "a", name: "A", url: "https://example.test/", group: "" },
+  { id: "b", name: "B", url: "https://EXAMPLE.test/", group: "" },
+  { id: "c", name: "C", url: "https://other.test/", group: "" },
+];
+assert.deepEqual(filterManagedServices(duplicatedManaged, "", "duplicate").map((s) => s.id), ["a", "b"],
+  "duplicate status filter must find both services sharing one normalized URL");
+assert.deepEqual(filterManagedServices(duplicatedManaged, "", "all").map((s) => s.id), ["a", "b", "c"]);
 assert.equal(filterManagedServices(null, "x").length, 0);
 assert.equal(saveRetryDelay(0), 1000);
 assert.equal(saveRetryDelay(1), 2000);

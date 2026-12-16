@@ -369,6 +369,29 @@ def test_manager_group_filter(browser, base):
     print("ok - service manager filters by group and clears it with the other filters")
 
 
+def test_manager_duplicate_filter(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://same.test/', color: '#111111', iconColor: '#ffffff' },
+            { id: 'two', name: 'Two', url: 'https://SAME.test/', color: '#222222', iconColor: '#ffffff' },
+            { id: 'three', name: 'Three', url: 'https://other.test/', color: '#333333', iconColor: '#ffffff' },
+          ];
+          return import('./js/settings.js').then((m) => m.openSettings('layanan'));
+        })""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.select_option("#manageStatus", "duplicate")
+        page.wait_for_function("document.querySelectorAll('#manageList .manageRow').length === 2", timeout=3000)
+        assert_eq(page.locator("#manageCount").text_content(), "Menampilkan 2 dari 3 layanan",
+                  "duplicate filter explains the subset")
+        page.locator("#manageClearFilter").click()
+        page.wait_for_function("document.querySelectorAll('#manageList .manageRow').length === 3", timeout=3000)
+    finally:
+        context.close()
+    print("ok - service manager can filter to duplicate-URL services")
+
+
 def test_manager_open_service(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -576,6 +599,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_manager_duplicate_filter(browser, base)
             test_manager_open_service(browser, base)
             test_quick_edit_active_service(browser, base)
             test_help_docs_links(browser, base)

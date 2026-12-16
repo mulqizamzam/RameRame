@@ -460,7 +460,7 @@ export function filterManagedServices(services, query = "", status = "all",
   pinned = new Set(), disabled = new Set(), group = "all") {
   const q = String(query || "").trim().toLowerCase();
   const statusKey = String(status || "all");
-  const wanted = ["all", "active", "disabled", "pinned"].includes(statusKey) ? statusKey : "all";
+  const wanted = ["all", "active", "disabled", "pinned", "duplicate"].includes(statusKey) ? statusKey : "all";
   const groupKey = String(group || "all").trim().toLowerCase();
   const wantedGroup = groupKey === "all" ? "" : groupKey;
   if (!Array.isArray(services)) return [];
@@ -471,6 +471,7 @@ export function filterManagedServices(services, query = "", status = "all",
     if (wanted === "active" && isDisabled) return false;
     if (wanted === "disabled" && !isDisabled) return false;
     if (wanted === "pinned" && !isPinned) return false;
+    if (wanted === "duplicate" && !duplicateUrlService(services, service.url, service.id)) return false;
     if (wantedGroup && String(service.group || "").trim().toLowerCase() !== wantedGroup) return false;
     if (!q) return true;
     return [service.name, service.url, service.group]
