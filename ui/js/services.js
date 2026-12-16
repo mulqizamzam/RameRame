@@ -298,6 +298,8 @@ export function renderServiceList(filter = "") {
   if (!list) return;
   list.innerHTML = "";
   const query = String(filter || "").trim().toLowerCase();
+  const clear = el("svcClearFilter");
+  if (clear) clear.hidden = !query;
   const items = S.services.filter((service) => serviceListMatches(service, query));
   let lastGroup = null;
   for (const service of items) {

@@ -69,6 +69,11 @@ function wireChrome() {
   el("addBtn").addEventListener("click", () => { renderPicker(""); openPanel("pickerPanel"); });
   el("svcBtn").addEventListener("click", () => { if (el("svcPanel").hidden) openServiceList(); else closePanels(); });
   el("svcFilter").addEventListener("input", () => renderServiceList(el("svcFilter").value));
+  el("svcClearFilter").addEventListener("click", () => {
+    el("svcFilter").value = "";
+    renderServiceList("");
+    el("svcFilter").focus();
+  });
   el("svcAdd").addEventListener("click", () => { renderPicker(""); openPanel("pickerPanel"); });
   el("svcManage").addEventListener("click", () => { import("./settings.js").then((mod) => mod.openSettings("layanan")); });
   el("svcMenuBtn").addEventListener("click", () => openSettings("layanan"));

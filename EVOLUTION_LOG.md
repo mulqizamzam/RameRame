@@ -43,6 +43,8 @@
 29. Add config import/export preview action in quick palette.
 30. Add focus restoration test for opening quick palette from settings.
 
+Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal adalah 5, 7, 8, 9, 13, 24, dan 20 (regresi UI). Kandidat lain belum dikerjakan. Iterasi 3, 6, 10, 11, 12, 14, 15, 16, 18, dan 19 menangani temuan baru di luar daftar awal.
+
 ## Iteration 1/20 — Shared clipboard fallback helper
 - Status : success
 - Tujuan : Menghilangkan duplikasi fallback clipboard dan membuat jalur salin dapat diuji sebagai helper murni.
@@ -175,3 +177,16 @@
 - Perubahan : `ui/js/downloads.js` (tombol “Salin path” + helper clipboard), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Tombol muncul bila `row.path` ada, terlepas dari status selesai atau gagal.
+
+## Iteration 20/20 — Reset filter di drawer layanan
+- Status : success
+- Tujuan : Melengkapi konsistensi filter: drawer layanan kini punya tombol hapus filter yang muncul saat pencarian aktif dan mengembalikan fokus.
+- Perubahan : `ui/index.html`, `ui/js/main.js` (wiring reset), `ui/js/services.js` (toggle visibilitas), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Sama seperti drawer unduhan/notifikasi; tidak mengubah daftar layanan atau kontrak.
+
+## Verifikasi akhir loop
+- Status : success (20/20 iterasi)
+- Perintah : `npm test`; `npm run lint`; `npm run typecheck`; `npm run check:build`; `PYTHONDONTWRITEBYTECODE=1 npm run test:ui`; `cargo test --manifest-path src-tauri/Cargo.toml --offline --locked --lib`.
+- Hasil : kontrak 53 perintah/16 event/23 kunci config utuh; 285 import UI valid; 18 tes core + 5 tes util Rust lulus; 8 tes Playwright lulus; 28 tes lib Rust lulus.
+- Catatan : Semua perubahan hanya lokal; tidak ada push, PR, perubahan dependensi, CI, atau dokumen legal.

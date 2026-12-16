@@ -902,6 +902,9 @@ assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf
 assert.match(readFileSync(new URL("../ui/js/main.js", import.meta.url), "utf8"),
   /boot\(\)\.catch\(\(error\) => \{\s*const detail = String\(\(error && error\.message\) \|\| error \|\| "tidak diketahui"\);\s*toast\("Aplikasi gagal dimuat sepenuhnya: " \+ detail, "Kesalahan"\);\s*\}\);/,
   "startup must surface a boot failure instead of leaving an unhandled rejection");
+assert.match(readFileSync(new URL("../ui/js/main.js", import.meta.url), "utf8"),
+  /el\("svcClearFilter"\)\.addEventListener\("click", \(\) => \{\s*el\("svcFilter"\)\.value = "";\s*renderServiceList\(""\);\s*el\("svcFilter"\)\.focus\(\);/,
+  "service drawer search must have a one-click reset that returns focus");
 assert.match(downloadsSrcForStale,
   /el\("dlClearFilter"\)\?\.addEventListener\("click",[\s\S]{0,260}el\("dlStatus"\)\.value = "all"[\s\S]{0,120}el\("dlFilter"\)\?\.focus\(\)/,
   "download filters must have a one-click reset that returns focus");
