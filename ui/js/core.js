@@ -178,6 +178,13 @@ export function splitRatioForKey(key, current) {
   return null;
 }
 
+/** @param {unknown} raw */
+export function splitRatioValue(raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 0.5;
+  return Math.min(0.95, Math.max(0.05, n));
+}
+
 /** @param {unknown} url */
 export function hostOf(url) {
   try { return new URL(String(url)).hostname.replace(/^www\./, ""); } catch { return ""; }

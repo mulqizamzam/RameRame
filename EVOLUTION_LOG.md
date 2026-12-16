@@ -119,3 +119,10 @@
 - Perubahan : `ui/index.html`, `ui/js/services.js` (`copyEditorUrl`), `ui/js/main.js` (wiring), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Memakai helper `copyTextWithFallback` dari iterasi 1; tidak ada perubahan kontrak perintah/event/config.
+
+## Iteration 12/20 — Normalisasi rasio split saat hidrasi
+- Status : success
+- Tujuan : Mencegah nilai `ramerame.splitRatio` yang rusak/ekstrem menghasilkan aria-valuenow di luar 5–95 dan tata letak aneh.
+- Perubahan : `ui/js/core.js` (`splitRatioValue` clamp 0.05–0.95), `ui/js/store.js` (dipakai di `hydrate`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Nilai non-numerik kembali ke 0.5; nilai valid di dalam rentang tidak berubah.

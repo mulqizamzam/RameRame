@@ -6,7 +6,7 @@ import {
   CFG_KEYS, SETTING_LABELS, baseName, capDownloadHistory, compareVersions, copyTextWithFallback, describeImportSummary, duplicateName, duplicateUrlService, formatBytes, hostOf, iconSizeValue, importRevision, installerMatchesAsset, listNavigationIndex, loadMute, manageCountLabel,
   lockIdleMinutes, maxAliveValue,
   mergeNotice, mergeNoticeLists, movedServiceOrder, normalizePin, notifModeOf, pickInstallerAsset, plainObject,
-  filterManagedServices, parseImportBackup, quickMatchScore, safeColor, sameGroupName, saveRetryDelay, serviceAriaLabel, splitRatioForKey, summarizeImport, themeModeValue, validHttpsUrl, validPinText, validServiceGroup, validServiceName, validServiceUrl, zoomScale,
+  filterManagedServices, parseImportBackup, quickMatchScore, safeColor, sameGroupName, saveRetryDelay, serviceAriaLabel, splitRatioForKey, splitRatioValue, summarizeImport, themeModeValue, validHttpsUrl, validPinText, validServiceGroup, validServiceName, validServiceUrl, zoomScale,
   validUrl, validateImport, stringList, storedServices
 } from "../ui/js/core.js";
 import { CATALOG } from "../ui/js/store.js";
@@ -263,6 +263,11 @@ assert.equal(formatBytes(2048), "2 KB");
 assert.equal(formatBytes(1572864), "1.5 MB");
 assert.equal(formatBytes(-1), "?");
 assert.equal(formatBytes(undefined), "?");
+assert.equal(splitRatioValue("abc"), 0.5);
+assert.equal(splitRatioValue(0), 0.05);
+assert.equal(splitRatioValue(5), 0.95);
+assert.equal(splitRatioValue(0.42), 0.42);
+assert.equal(splitRatioValue(undefined), 0.5);
 assert.equal(manageCountLabel(0, 0, false), "Belum ada layanan");
 assert.equal(manageCountLabel(3, 3, false), "3 layanan");
 assert.equal(manageCountLabel(1, 3, true), "Menampilkan 1 dari 3 layanan");

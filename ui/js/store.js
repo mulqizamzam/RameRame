@@ -1,5 +1,5 @@
 import {
-  CFG_KEYS, MUTE_DEFAULTS, capDownloadHistory, iconSizeValue, loadMute, maxAliveValue, plainObject, saveRetryDelay, storedServices, zoomScale,
+  CFG_KEYS, MUTE_DEFAULTS, capDownloadHistory, iconSizeValue, loadMute, maxAliveValue, plainObject, saveRetryDelay, splitRatioValue, storedServices, zoomScale,
   stringList, themeModeValue, validId, validUrl
 } from "./core.js";
 
@@ -104,7 +104,7 @@ export function hydrate() {
   S.iconSize = iconSizeValue(read("ramerame.iconSize", "48"));
   S.showNames = read("ramerame.showNames", "0") === "1";
   S.themeMode = themeModeValue(read("ramerame.theme", "auto"));
-  S.splitRatio = Number(read("ramerame.splitRatio", "0.5")) || 0.5;
+  S.splitRatio = splitRatioValue(read("ramerame.splitRatio", "0.5"));
   S.splitOn = read("ramerame.splitOn", "0") === "1";
   S.companionId = read("ramerame.splitCompanion", "");
   S.zoomByService = plainObject(readJson("ramerame.zoomByService", {}));
