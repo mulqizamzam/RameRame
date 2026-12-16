@@ -1,8 +1,8 @@
 # Referensi Teknis RameRame
 
-Daftar lengkap kontrak publik: 55 perintah Tauri, 16 event, 24 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
+Daftar lengkap kontrak publik: 56 perintah Tauri, 16 event, 24 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
 
-## 1. 55 perintah Tauri
+## 1. 56 perintah Tauri
 
 Semua perintah dipanggil dari UI dengan `invoke(nama, args)`. Argumen memakai `snake_case` sesuai tanda tangan Rust.
 
@@ -72,6 +72,7 @@ Semua perintah dipanggil dari UI dengan `invoke(nama, args)`. Argumen memakai `s
 | `save_config` | `data` | JSON `{rev,data}`; lock key dipertahankan |
 | `export_config` | `data` | Dialog Save As; mengembalikan `bool` |
 | `import_config` | — | Dialog open; maks 16 MB; mengembalikan teks |
+| `read_config_backup` | — | Baca dan validasi `config.bak.json`; mengembalikan teks atau `null` |
 
 ### Notifikasi (2)
 

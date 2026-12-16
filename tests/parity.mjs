@@ -1027,6 +1027,11 @@ assert.match(settingsSrc, /const storedSection = read\(SECTION_KEY, "layanan"\)[
 assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
   /id="zoomReset"[^>]*>Reset semua ukuran teks ke 100%/,
   "appearance settings must expose a reset-all zoom control");
+assert.match(html, /id="restoreAutoBackup"[^>]*>Pulihkan cadangan otomatis \(config\.bak\.json\)/,
+  "data settings must expose automatic config backup restore");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /export async function restoreAutoBackup\(\)[\s\S]{0,900}invoke\("read_config_backup"\)[\s\S]{0,800}validateImport\(snap\)[\s\S]{0,600}askConfirm\("Pulihkan cadangan otomatis"[\s\S]{0,800}applySnapshotState\(snap\)[\s\S]{0,300}scheduleSave\(\)/,
+  "automatic backup restore must read, validate, confirm, apply, and save");
 assert.match(html, /id="zoomDefault"[\s\S]{0,900}id="zoomReset"/,
   "appearance settings must expose the default zoom control");
 assert.match(settingsSrc, /el\("zoomDefault"\)\?\.addEventListener\("change"[\s\S]{0,500}S\.zoom = scale[\s\S]{0,300}write\("ramerame\.zoom", String\(scale\)\)[\s\S]{0,500}set_service_zoom/,

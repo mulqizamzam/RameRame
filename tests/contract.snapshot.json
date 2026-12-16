@@ -29,6 +29,7 @@
     "open_external",
     "open_file",
     "open_link_popup",
+    "read_config_backup",
     "reload_service",
     "reveal_file",
     "run_installer",

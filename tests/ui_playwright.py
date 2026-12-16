@@ -73,11 +73,13 @@ def mock_script():
     if (name === 'download_live_ids') return [];
     if (name === 'notifications_list') return [];
     if (name === 'load_config') return null;
+    if (name === 'read_config_backup') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.configBackup : null;
     if (name === 'get_effective_split_ratio') return 0.5;
     return null;
   };
   window.__RAME_MOCK__ = {
     calls,
+    configBackup: null,
     setSaveFailures(n) { saveFailures = n; },
     emit(name, payload) {
       const handlers = listeners.get(name) || [];
@@ -367,6 +369,38 @@ def test_manager_group_filter(browser, base):
     finally:
         context.close()
     print("ok - service manager filters by group and clears it with the other filters")
+
+
+def test_restore_auto_config_backup(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+          ];
+          window.__RAME_MOCK__.configBackup = JSON.stringify({
+            rev: 9,
+            data: {
+              'ramerame.services': JSON.stringify([
+                { id: 'two', name: 'Two', url: 'https://two.test/', color: '#222222', iconColor: '#ffffff' },
+              ]),
+              'ramerame.cfgRev': '9',
+            },
+          });
+          return import('./js/settings.js').then((m) => m.openSettings('data'));
+        })""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.locator("#restoreAutoBackup").click()
+        page.wait_for_selector("#confirmPanel:not([hidden])")
+        page.locator("#confirmOk").click()
+        page.wait_for_function(
+            "import('./js/store.js').then((m) => m.S.services.length === 1 && m.S.services[0].id === 'two')",
+            timeout=3000)
+        assert_eq(page.evaluate("localStorage.getItem('ramerame.cfgRev')"), "9",
+                  "restored backup revision is applied")
+    finally:
+        context.close()
+    print("ok - automatic config backup restores a validated snapshot after confirmation")
 
 
 def test_default_zoom_setting(browser, base):
@@ -721,6 +755,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_restore_auto_config_backup(browser, base)
             test_default_zoom_setting(browser, base)
             test_editor_clear_session(browser, base)
             test_quick_reset_active_zoom(browser, base)

@@ -1,8 +1,8 @@
 # RameRame Technical Reference
 
-Complete public contract: 55 Tauri commands, 16 events, 24 config keys, bridge protocol, data files, and constants. All counts are verified by `npm test`.
+Complete public contract: 56 Tauri commands, 16 events, 24 config keys, bridge protocol, data files, and constants. All counts are verified by `npm test`.
 
-## 1. 55 Tauri commands
+## 1. 56 Tauri commands
 
 Every command is called from the UI with `invoke(name, args)`. Argument names use Rust `snake_case`.
 
@@ -72,6 +72,7 @@ Every command is called from the UI with `invoke(name, args)`. Argument names us
 | `save_config` | `data` | JSON `{rev,data}`; lock key preserved |
 | `export_config` | `data` | Save As dialog; returns `bool` |
 | `import_config` | — | Open dialog; max 16 MB; returns text |
+| `read_config_backup` | — | Read and validate `config.bak.json`; returns text or `null` |
 
 ### Notifications (2)
 

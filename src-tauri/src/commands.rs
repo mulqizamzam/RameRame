@@ -468,6 +468,29 @@ pub fn import_config() -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
+pub fn read_config_backup(app: AppHandle) -> Result<Option<String>, String> {
+    let Some(primary) = crate::config::path(&app) else {
+        return Ok(None);
+    };
+    let backup = crate::util::backup_path(&primary);
+    let text = match std::fs::read_to_string(&backup) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.to_string()),
+    };
+    let value: serde_json::Value =
+        serde_json::from_str(&text).map_err(|_| "Cadangan konfigurasi tidak valid.".to_string())?;
+    if value
+        .get("data")
+        .and_then(|data| data.as_object())
+        .is_none()
+    {
+        return Err("Cadangan konfigurasi tidak memiliki data.".to_string());
+    }
+    Ok(Some(text))
+}
+
+#[tauri::command]
 pub fn app_health(app: AppHandle, state: State<'_, AppState>) -> crate::health::HealthSnapshot {
     crate::health::snapshot(&app, &state)
 }

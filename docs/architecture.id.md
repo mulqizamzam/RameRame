@@ -50,7 +50,7 @@ Lapis UI memakai ES module native — **tidak ada framework dan tidak ada bundle
 | `adblock/youtube.js`, `adblock/manifest.json` | Skrip bawaan + versi/hash |
 | `src-tauri/core/mod.rs` | Layout, LRU, dedupe notifikasi, snapshot config, validasi + 15 tes |
 | `src-tauri/src/state.rs` | `AppState`: kumpulan Mutex/Atomic untuk layanan, policy, bridge, layout, notice, download, lock, adblock |
-| `src-tauri/src/lib.rs` | Builder Tauri, plugin, setup, 55 command, event window/tray, shutdown |
+| `src-tauri/src/lib.rs` | Builder Tauri, plugin, setup, 56 command, event window/tray, shutdown |
 | `src-tauri/src/commands.rs` | 36 command tipis untuk layanan, split, popup, berkas, adblock, config, kesehatan |
 | `src-tauri/src/health.rs` | Snapshot kesehatan shell read-only: WebView, bridge, unduhan, lock, ukuran berkas + 1 tes |
 | `src-tauri/src/lifecycle.rs` | Buat WebView, LRU, popup tautan, tray, shutdown |

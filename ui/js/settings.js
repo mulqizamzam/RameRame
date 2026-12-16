@@ -90,6 +90,7 @@ export function paintSettings() {
   const storageStatus = el("storageStatus");
   if (storageStatus) storageStatus.textContent = formatStorageStatus(S.storage, S.cfgRev);
   if (section === "diagnostik") refreshDiagnostics();
+  if (section === "data") refreshAutoBackupInfo();
 }
 
 export function paintManage() {
@@ -429,6 +430,56 @@ export async function restoreBackup() {
     });
 }
 
+async function refreshAutoBackupInfo() {
+  const info = el("autoBackupInfo");
+  if (!info) return;
+  try {
+    const health = await invoke("app_health");
+    const facts = (health && health.storage) || {};
+    if (facts.config_backup) {
+      info.textContent = "Cadangan otomatis tersedia (" + (Number(facts.config_backup_bytes) || 0) + " B).";
+    } else {
+      info.textContent = "Belum ada cadangan otomatis config.bak.json.";
+    }
+  } catch {
+    info.textContent = "Status cadangan otomatis tidak tersedia.";
+  }
+}
+
+export async function restoreAutoBackup() {
+  let text;
+  try {
+    text = await invoke("read_config_backup");
+  } catch (error) {
+    toast("Gagal membaca cadangan otomatis: " + String((error && error.message) || error));
+    return;
+  }
+  if (!text) {
+    toast("Cadangan otomatis config.bak.json tidak tersedia.");
+    return;
+  }
+  let snap;
+  try {
+    snap = JSON.parse(text);
+    validateImport(snap);
+  } catch {
+    toast("Cadangan otomatis tidak valid atau tidak dapat dipulihkan.");
+    return;
+  }
+  const summary = summarizeImport(S.services, localConfigData(), snap);
+  const changes = describeImportSummary(summary);
+  askConfirm("Pulihkan cadangan otomatis",
+    "Pengaturan saat ini akan diganti dengan cadangan otomatis config.bak.json (revisi " + String(snap.rev || 0) + ")."
+      + changes,
+    async () => {
+      await applySnapshotState(snap);
+      S.storage.load = "loaded";
+      scheduleSave();
+      paintSettings();
+      toast("Cadangan otomatis dipulihkan.");
+    });
+}
+
 export function clearImportBackup() {
   if (!parseImportBackup(read("ramerame.preImportBackup", ""))) { paintSettings(); return; }
   askConfirm("Hapus cadangan sebelum impor",
@@ -575,6 +626,7 @@ export function wireSettings() {
   el("exportConfig").addEventListener("click", exportConfig);
   el("importConfig").addEventListener("click", importConfig);
   el("restoreBackup").addEventListener("click", restoreBackup);
+  el("restoreAutoBackup").addEventListener("click", restoreAutoBackup);
   el("clearBackup")?.addEventListener("click", clearImportBackup);
   wireDiagnostics();
 }
