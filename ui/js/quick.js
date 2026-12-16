@@ -1,7 +1,7 @@
-import { el, invoke, listen, read, S } from "./store.js";
-import { copyTextWithFallback, parseImportBackup, quickMatchScore } from "./core.js";
+import { el, invoke, listen, nextId, read, S, saveServices } from "./store.js";
+import { copyTextWithFallback, duplicateName, parseImportBackup, quickMatchScore } from "./core.js";
 import { closePanels } from "./panels.js";
-import { openEditor, startGroup, switchTo, togglePin } from "./services.js";
+import { openEditor, renderServices, startGroup, switchTo, togglePin } from "./services.js";
 import { openInbox } from "./notifications.js";
 import { openDownloads } from "./downloads.js";
 import { applyMute, setManual } from "./mute.js";
@@ -78,6 +78,14 @@ export function commands() {
           ? "Layanan " + activeService.name + " dipin."
           : "Pin layanan " + activeService.name + " dilepas.");
       });
+    if (activeService) push("duplicate-active", "Duplikat layanan aktif", "duplikat salin layanan aktif", () => {
+      closePanels();
+      const copy = { ...activeService, id: nextId(activeService.id), name: duplicateName(activeService.name) };
+      S.services.push(copy);
+      saveServices();
+      renderServices();
+      toast("Layanan " + activeService.name + " diduplikasi menjadi " + copy.name + ".");
+    });
   }
   if (S.activeId) push("copy-url", "Salin URL layanan aktif", "salin url copy", async () => {
     const service = S.services.find((s) => s.id === S.activeId);

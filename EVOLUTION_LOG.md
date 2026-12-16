@@ -537,3 +537,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tidak ada.
 - Candidate rejected this round: pin beberapa layanan sekaligus; perlu desain multi-select.
+
+## Iteration 19/20 — Duplikat layanan aktif dari quick palette
+- Feature/Change: command kontekstual `duplicate-active` menyalin layanan aktif dengan ID baru dan nama bersuffix standar `(<n>)`, menyimpannya, merender ulang rail, dan memberi toast nama salinan.
+- Rationale: duplikasi layanan sebelumnya hanya ada di menu konteks (dan memakai logika tersendiri); palette menjadi jalan cepat untuk membuat varian layanan tanpa membuka menu.
+- Files touched: `ui/js/quick.js`, `tests/parity.mjs`, `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Approach: memakai helper `nextId`, `duplicateName`, `saveServices`, dan `renderServices` yang sudah ada; tidak menambah field/kontrak.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS, `npm run test:ui` PASS (21 tes Playwright).
+- Status: DONE.
+- Follow-up: tidak ada.
+- Candidate rejected this round: duplikasi massal; butuh desain dan dapat membebani profil.
