@@ -381,6 +381,9 @@ assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
   /push\("copy-diagnostics", "Salin laporan diagnostik"[\s\S]{0,360}copyDiagnosticsReport\(\)/,
   "quick palette must copy the diagnostics report directly");
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /data-section="bantuan"[\s\S]{0,2600}id="helpDocsGuide" data-docs="docs\/user-guide\.id\.md"[\s\S]{0,400}id="helpDocsReference" data-docs="docs\/reference\.id\.md"/,
+  "help settings must link to the local user guide and reference docs");
 assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),
   /data-docs[\s\S]{0,400}invoke\("reveal_file"/,
   "diagnostics must offer documentation links that reveal the local docs folder");

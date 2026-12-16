@@ -477,3 +477,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tampilkan error yang sama di laporan diagnostik bila diperlukan.
 - Candidate rejected this round: retry otomatis adblock; belum ada kebutuhan dan menambah lalu lintas.
+
+## Iteration 13/20 — Tautan dokumentasi lokal di tab Bantuan
+- Feature/Change: Pengaturan → Bantuan kini memiliki tautan langsung ke dokumen lokal Troubleshooting, Panduan pengguna, dan Referensi teknis; tautan memakai handler `data-docs` yang sama dan memanggil `reveal_file`.
+- Rationale: sebelumnya tab Bantuan hanya menyebut nama folder docs; pengguna harus tahu path dan membuka manual, sedangkan Diagnostik sudah punya tautan serupa.
+- Files touched: `ui/index.html`, `tests/parity.mjs`, `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Approach: menambah tiga anchor `data-docs` dengan id unik di section bantuan; handler wiring yang ada di `wireDiagnostics` menangani semua anchor di `settingsPanel` tanpa event/kontrak baru.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS, `npm run test:ui` PASS (16 tes Playwright).
+- Status: DONE.
+- Follow-up: tidak ada.
+- Candidate rejected this round: memindahkan dokumen ke URL web; aplikasi offline dan tautan lokal lebih aman.

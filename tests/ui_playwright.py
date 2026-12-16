@@ -369,6 +369,24 @@ def test_manager_group_filter(browser, base):
     print("ok - service manager filters by group and clears it with the other filters")
 
 
+def test_help_docs_links(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("import('./js/settings.js').then((m) => m.openSettings('bantuan'))")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.locator("#helpDocsGuide").click()
+        page.wait_for_function(
+            "window.__RAME_MOCK__.calls.some((call) => call.name === 'reveal_file'"
+            " && call.args.path === 'docs/user-guide.id.md')",
+            timeout=3000)
+        page.wait_for_function(
+            "document.getElementById('toast').textContent.includes('Dokumen ditunjukkan')",
+            timeout=3000)
+    finally:
+        context.close()
+    print("ok - help settings opens local docs through the docs-link handler")
+
+
 def test_adblock_error_surface(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -518,6 +536,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_help_docs_links(browser, base)
             test_adblock_error_surface(browser, base)
             test_manager_delete_undo(browser, base)
             test_download_open_source(browser, base)
