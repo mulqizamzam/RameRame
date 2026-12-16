@@ -1,4 +1,4 @@
-import { CFG_KEYS, adblockTrusted, closeCommand, describeImportSummary, duplicateUrlService, filterManagedServices, iconSizeValue, importRevision, listNavigationIndex, manageCountLabel, movedServiceOrder, parseImportBackup, summarizeImport, themeModeValue, validateImport } from "./core.js";
+import { CFG_KEYS, adblockTrusted, closeCommand, describeImportSummary, duplicateUrlService, filterManagedServices, iconSizeValue, importRevision, listNavigationIndex, manageCountLabel, movedServiceOrder, parseImportBackup, sameGroupName, summarizeImport, themeModeValue, validateImport } from "./core.js";
 import { el, invoke, read, S, hydrate, saveDisabled, saveMute, savePinned, saveSplitPrefs, scheduleSave, saveServices, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
 import { clearServiceSplit, renderServices, openEditor, togglePin, toggleDisabled, startGroup, switchTo } from "./services.js";
@@ -90,13 +90,33 @@ export function paintManage() {
   let last = "";
   const query = el("manageFilter") ? el("manageFilter").value : "";
   const status = el("manageStatus") ? el("manageStatus").value : "all";
-  const items = filterManagedServices(S.services, query, status, S.pinned, S.disabled);
+  const groupSelect = el("manageGroup");
+  let group = "all";
+  if (groupSelect) {
+    const groups = uniqueGroups(S.services);
+    const previous = groupSelect.value || "all";
+    groupSelect.innerHTML = "";
+    const allOption = document.createElement("option");
+    allOption.value = "all";
+    allOption.textContent = "Semua kelompok";
+    groupSelect.appendChild(allOption);
+    for (const name of groups) {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      groupSelect.appendChild(option);
+    }
+    const selectedGroup = groups.find((name) => sameGroupName(name, previous));
+    groupSelect.value = selectedGroup || "all";
+    group = groupSelect.value;
+  }
+  const items = filterManagedServices(S.services, query, status, S.pinned, S.disabled, group);
   const clearFilter = el("manageClearFilter");
-  if (clearFilter) clearFilter.hidden = !String(query || "").trim() && status === "all";
+  if (clearFilter) clearFilter.hidden = !String(query || "").trim() && status === "all" && group === "all";
   const manageCount = el("manageCount");
   if (manageCount) {
     manageCount.textContent = manageCountLabel(items.length, S.services.length,
-      Boolean(String(query || "").trim()) || status !== "all");
+      Boolean(String(query || "").trim()) || status !== "all" || group !== "all");
   }
   const duplicates = el("manageDuplicates");
   if (duplicates) {
@@ -420,9 +440,11 @@ export function wireSettings() {
   });
   el("manageFilter").addEventListener("input", paintManage);
   el("manageStatus").addEventListener("change", paintManage);
+  el("manageGroup")?.addEventListener("change", paintManage);
   el("manageClearFilter")?.addEventListener("click", () => {
     if (el("manageFilter")) el("manageFilter").value = "";
     if (el("manageStatus")) el("manageStatus").value = "all";
+    if (el("manageGroup")) el("manageGroup").value = "all";
     paintManage();
     el("manageFilter")?.focus();
   });

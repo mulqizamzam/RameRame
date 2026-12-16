@@ -165,6 +165,11 @@ assert.equal(filterManagedServices(managed, "video", "all", pinned, disabled)[0]
 assert.equal(filterManagedServices(managed, "wa.test", "all", pinned, disabled)[0].id, "wa",
   "manager search must match URLs");
 assert.equal(filterManagedServices(managed, "", "bogus", pinned, disabled).length, 3);
+assert.deepEqual(filterManagedServices(managed, "", "all", pinned, disabled, "video").map((s) => s.id), ["yt"],
+  "group filter narrows to the requested group");
+assert.deepEqual(filterManagedServices(managed, "", "all", pinned, disabled, "VIDEO").map((s) => s.id), ["yt"],
+  "group filter is case-insensitive");
+assert.equal(filterManagedServices(managed, "", "all", pinned, disabled, "all").length, 3);
 assert.equal(filterManagedServices(null, "x").length, 0);
 assert.equal(saveRetryDelay(0), 1000);
 assert.equal(saveRetryDelay(1), 2000);
@@ -781,7 +786,7 @@ assert.match(settingsSrc, /summarizeImport\(S\.services, localConfigData\(\), sn
   "import confirmation must summarize the actual changes");
 assert.match(settingsSrc, /summarizeImport\(S\.services, localConfigData\(\), backup\.snap\)/,
   "restore confirmation must summarize the actual changes");
-assert.match(settingsSrc, /filterManagedServices\(S\.services, query, status, S\.pinned, S\.disabled\)/,
+assert.match(settingsSrc, /filterManagedServices\(S\.services, query, status, S\.pinned, S\.disabled, group\)/,
   "service management must filter through the pure helper");
 assert.match(settingsSrc, /Layanan tidak ditemukan/,
   "service management must distinguish filtered-empty from no services");
@@ -987,7 +992,7 @@ assert.match(serviceSrcForSearch,
   /\/\*\* @param \{\{name\?: string, url\?: string, group\?: string\}\} service @param \{string\} query \*\/\s*function serviceListMatches\(service, query\) \{\s*if \(!query\) return true;\s*return \[service\.name, service\.url, service\.group\]\.some\(\(value\) => String\(value \|\| ""\)\.toLowerCase\(\)\.includes\(query\)\);/,
   "service drawer search must match name, URL, and group without crashing on missing fields");
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
-  /manageClearFilter[\s\S]{0,360}el\("manageFilter"\)\.value = ""[\s\S]{0,160}el\("manageStatus"\)\.value = "all"[\s\S]{0,120}el\("manageFilter"\)\?\.focus\(\)/,
+  /manageClearFilter[\s\S]{0,360}el\("manageFilter"\)\.value = ""[\s\S]{0,160}el\("manageStatus"\)\.value = "all"[\s\S]{0,220}el\("manageGroup"\)\.value = "all"[\s\S]{0,160}el\("manageFilter"\)\?\.focus\(\)/,
   "service manager clear filter must reset search and status then focus search");
 const downloadsSrcForStale = readFileSync(new URL("../ui/js/downloads.js", import.meta.url), "utf8");
 assert.match(downloadsSrcForStale,

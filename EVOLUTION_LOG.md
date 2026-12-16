@@ -427,3 +427,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: dokumentasikan tombol ini di panduan pengguna (iterasi berikutnya).
 - Candidate rejected this round: shortcut global baru; berisiko konflik.
+
+## Iteration 8/20 — Filter kelompok di pengelola layanan
+- Feature/Change: Pengaturan → Layanan mendapat dropdown kelompok (`#manageGroup`) yang berisi kelompok unik dari layanan, memfilter daftar secara case-insensitive, dan ikut direset oleh tombol Hapus filter.
+- Rationale: pencarian teks sudah bisa menyebut nama kelompok, tetapi pengguna dengan banyak kelompok perlu penyaring struktural yang konsisten dengan filter status.
+- Files touched: `ui/js/core.js` (parameter opsional `group`), `ui/index.html`, `ui/js/settings.js`, `tests/parity.mjs`, `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Approach: helper murni `filterManagedServices` kompatibel mundur (argumen keenam opsional), select dinamis dengan opsi "Semua kelompok", hitungan filter dan visibilitas tombol hapus disesuaikan.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS, `npm run test:ui` PASS (11 tes Playwright).
+- Status: DONE.
+- Follow-up: dukung pengurutan berdasarkan kelompok di masa depan bila diperlukan.
+- Candidate rejected this round: tombol bulk nonaktifkan semua; dampak terlalu luas untuk satu iterasi.

@@ -323,6 +323,31 @@ def test_panel_focus_restoration(browser, base):
     print("ok - chained panels restore the original focus trigger")
 
 
+def test_manager_group_filter(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', group: 'Kerja', color: '#111111', iconColor: '#ffffff' },
+            { id: 'two', name: 'Two', url: 'https://two.test/', group: 'Pribadi', color: '#222222', iconColor: '#ffffff' },
+            { id: 'three', name: 'Three', url: 'https://three.test/', group: 'kerja', color: '#333333', iconColor: '#ffffff' },
+          ];
+          return import('./js/settings.js').then((m) => m.openSettings('layanan'));
+        })""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        assert_eq(page.locator("#manageGroup option").count(), 3, "group select lists all and two unique groups")
+        page.select_option("#manageGroup", "Kerja")
+        page.wait_for_function("document.querySelectorAll('#manageList .manageRow').length === 2", timeout=3000)
+        assert_eq(page.locator("#manageCount").text_content(), "Menampilkan 2 dari 3 layanan",
+                  "group filter count explains the subset")
+        page.locator("#manageClearFilter").click()
+        page.wait_for_function("(n) => document.querySelectorAll('#manageList .manageRow').length === n", arg=3, timeout=3000)
+        assert_eq(page.locator("#manageGroup").input_value(), "all", "clear resets group filter")
+    finally:
+        context.close()
+    print("ok - service manager filters by group and clears it with the other filters")
+
+
 def test_diagnostic_autorefresh(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -407,6 +432,7 @@ def main():
             test_panel_focus_restoration(browser, base)
             test_diagnostic_autorefresh(browser, base)
             test_manager_controls(browser, base)
+            test_manager_group_filter(browser, base)
             browser.close()
     finally:
         server.shutdown()
