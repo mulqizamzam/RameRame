@@ -135,7 +135,14 @@
 - Verification: TEST_EXIT=0, LINT_EXIT=0, TC_EXIT=0, CB_EXIT=0, UI_EXIT=0.
 - Status: DONE.
 
-## Iterasi 19/20 — Placeholder
+## Iterasi 19/20 — Perintah cepat impor/ekspor data
+- Feature/Change: quick palette kini punya perintah "Impor/Ekspor data" yang membuka bagian Pengaturan "Data" (import/export/cadangan) langsung.
+- Rationale: palette sudah menjangkau bagian layanan/keamanan/diagnostik, tetapi bagian Data (impor/ekspor/cadangan) tidak bisa dibuka dari palette — kandidat loop-1 nomor 15.
+- Files touched: `ui/js/quick.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Verification: TEST_EXIT=0, LINT_EXIT=0, TC_EXIT=0, CB_EXIT=0 (exit code eksplisit, bukan grep).
+- Status: DONE.
+
+## Iterasi 20/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

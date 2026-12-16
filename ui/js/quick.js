@@ -37,6 +37,7 @@ export function commands() {
   push("settings-services", "Kelola layanan", "layanan kelola daftar", openSettingsSection("layanan"));
   push("settings-security", "Buka Keamanan", "keamanan pin kunci", openSettingsSection("keamanan"));
   push("settings-diagnostics", "Buka Diagnostik", "diagnostik kesehatan status health", openSettingsSection("diagnostik"));
+  push("settings-data", "Impor/Ekspor data", "data impor ekspor cadangan data", openSettingsSection("data"));
   if (S.lockConfigured) push("lock", "Kunci RameRame", "lock kunci", async () => { closePanels(); lockApp(); });
   push("mute", S.muteOn ? "Matikan Mode Senyap" : "Nyalakan Mode Senyap", "mute senyap quiet", async () => {
     closePanels();
