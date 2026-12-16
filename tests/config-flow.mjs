@@ -14,7 +14,59 @@ function makeStorage() {
   };
 }
 
+// The suite exercises ~4.5s of real debounce, retry and timeout sleeps. A
+// controllable virtual clock fires the same timers in the same order and
+// keeps Date.now() consistent, so the suite runs in milliseconds instead
+// of seconds without changing the windows under test.
+let clockNow = 1_700_000_000_000;
+let timerSeq = 0;
+const timers = new Map();
+const realImmediate = globalThis.setImmediate;
+globalThis.setTimeout = (fn, ms = 0, ...args) => {
+  const id = ++timerSeq;
+  timers.set(id, { at: clockNow + Math.max(0, Number(ms) || 0), fn: () => fn(...args) });
+  return id;
+};
+globalThis.clearTimeout = (id) => { timers.delete(id); };
+Date.now = () => clockNow;
+const tick = () => new Promise((resolve) => realImmediate(resolve));
+function dueTimer(limit) {
+  let best = null;
+  for (const [id, entry] of timers) {
+    if (entry.at > limit) continue;
+    if (!best || entry.at < best[1].at || (entry.at === best[1].at && id < best[0])) best = [id, entry];
+  }
+  return best;
+}
+async function wait(ms) {
+  const target = clockNow + ms;
+  for (let entry = dueTimer(target); entry; entry = dueTimer(target)) {
+    timers.delete(entry[0]);
+    clockNow = Math.max(clockNow, entry[1].at);
+    entry[1].fn();
+    await tick();
+  }
+  clockNow = Math.max(clockNow, target);
+  await tick();
+}
+async function settle(promise) {
+  const state = { done: false, value: undefined, error: undefined };
+  promise.then((value) => { state.done = true; state.value = value; },
+    (error) => { state.done = true; state.error = error; });
+  for (;;) {
+    await tick();
+    if (state.done) break;
+    const entry = dueTimer(Infinity);
+    if (!entry) throw new Error("virtual clock cannot advance: no timer pending");
+    await wait(entry[1].at - clockNow);
+  }
+  if (state.error) throw state.error;
+  return state.value;
+}
+
 async function fresh(options = {}) {
+  timers.clear();
+  clockNow = 1_700_000_000_000;
   const calls = [];
   let disk = null;
   globalThis.localStorage = makeStorage();
@@ -48,8 +100,6 @@ async function fresh(options = {}) {
   return { store, calls, setDisk: (text) => { disk = text; }, disk: () => disk };
 }
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 async function saveRoundTrip() {
   const { store, calls, disk } = await fresh();
   store.hydrate();
@@ -74,7 +124,7 @@ async function restoreRoundTrip() {
   store.hydrate();
   const data = { "ramerame.services": JSON.stringify([{ id: "x", name: "X", url: "https://x.test/" }]), "ramerame.maxAlive": "3" };
   setDisk(JSON.stringify({ rev: 9, data }));
-  await store.applyDiskConfig();
+  await settle(store.applyDiskConfig());
   assert.equal(store.S.cfgRev, 9);
   assert.deepEqual(store.S.services.map((s) => s.id), ["x"]);
   assert.equal(store.S.maxAlive, 3);
@@ -87,10 +137,10 @@ async function staleAndMalformed() {
   localStorage.setItem("ramerame.services", JSON.stringify([{ id: "keep", name: "Keep", url: "https://keep.test/" }]));
   store.hydrate();
   setDisk(JSON.stringify({ rev: 0, data: { "ramerame.services": "[]" } }));
-  await store.applyDiskConfig();
+  await settle(store.applyDiskConfig());
   assert.equal(store.S.services[0].id, "keep", "older rev must be ignored");
   setDisk("{not-json");
-  await store.applyDiskConfig();
+  await settle(store.applyDiskConfig());
   assert.equal(store.S.services[0].id, "keep", "malformed snapshot must be ignored");
   assert.equal(store.S.applying, false, "failed apply must clear the guard");
   console.log("ok - stale and malformed snapshots cannot corrupt working state");
@@ -110,7 +160,7 @@ async function slowLoadDoesNotOverwrite() {
   const data = { "ramerame.services": JSON.stringify([{ id: "remote", name: "Remote", url: "https://remote.test/" }]) };
   setDisk(JSON.stringify({ rev: 9, data }));
   const started = Date.now();
-  await store.applyDiskConfig();
+  await settle(store.applyDiskConfig());
   assert.ok(Date.now() - started < 1000, "applyDiskConfig must stop waiting after its timeout");
   await wait(400);
   assert.equal(calls.filter(([name]) => name === "save_config").length, 0,
