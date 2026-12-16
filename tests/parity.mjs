@@ -362,6 +362,9 @@ for (const id of ["settings", "settings-services", "settings-security", "setting
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
   /if \(S\.activeId\) push\("copy-url", "Salin URL layanan aktif"[\s\S]{0,420}copyTextWithFallback\(service\.url\)/,
   "quick palette must expose a conditional copy-URL command using the shared clipboard fallback");
+assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
+  /event\.key === "Home" \|\| event\.key === "End"[\s\S]{0,220}selected = event\.key === "Home" \? 0 : Math\.max\(0, rows\.length - 1\);[\s\S]{0,120}event\.key === "Enter"/,
+  "quick palette must support Home/End plus wrap-around arrow navigation");
 assert.ok(validUrl("https://example.com/"), "plain https URL must pass");
 assert.ok(validUrl("HTTP://localhost:8080"), "uppercase http URL must pass");
 for (const bad of ["https://", "https:///x", "https://?q=1", "https://#frag",

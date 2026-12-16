@@ -1,4 +1,19 @@
-# RameRame Evolution Log — Autonomous Feature Loop (N = 20)
+# RameRame Evolution Log — Loop 2 (N = 20, mulai 2026-12-16)
+
+## Baseline — Loop 2
+- Branch : `evolution/auto-2` (tag `pre-evolution-2` di `9fe2eed`), tree clean.
+- Baseline: `npm test` green (53 command contracts, 16 events, 23 config keys, 285 imports, config-flow, Rust core/util); `npm run lint` green; `npm run typecheck` green; `npm run check:build` green (cargo di PATH).
+- Catatan : Loop 1 sudah menyelesaikan 20 iterasi (hingga `evo(20/20)`). Loop 2 memakai kandidat baru di luar daftar loop 1.
+
+## Iterasi 1/20 — Navigasi Home/End dan wrap di quick palette
+- Feature/Change: tombol Home/End melompat ke hasil pertama/terakhir, panah melingkar (wrap-around) saat daftar pendek.
+- Rationale: navigasi keyboard cepat tanpa scroll; selaras dengan pola rail dan tab settings.
+- Files touched: `ui/js/quick.js`, `tests/parity.mjs`.
+- Approach: handler keydown quickInput diperluas; modulo wrap diuji via regex test.
+- Verification: test PASS (parity baru lulus), lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 2/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

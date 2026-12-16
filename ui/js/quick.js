@@ -170,7 +170,13 @@ export function wireQuick() {
   el("quickInput").addEventListener("keydown", (event) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      selected = Math.min(rows.length - 1, Math.max(0, selected + (event.key === "ArrowDown" ? 1 : -1)));
+      // Wrap-around keeps the palette usable with keyboard-only input.
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      selected = (selected + step + Math.max(0, rows.length)) % Math.max(1, rows.length);
+      paintSelection();
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      selected = event.key === "Home" ? 0 : Math.max(0, rows.length - 1);
       paintSelection();
     } else if (event.key === "Enter") {
       event.preventDefault();
