@@ -1,6 +1,6 @@
 import { el, invoke, listen, S, saveDownloads, scheduleSave, write } from "./store.js";
 import { closePanels, openPanel } from "./panels.js";
-import { emptyState, toast } from "./ui.js";
+import { emptyState, toast, toastUndo } from "./ui.js";
 import { baseName, copyTextWithFallback, filterDownloads, formatBytes, installerMatchesAsset, manageCountLabel } from "./core.js";
 
 let stalePaths = new Set();
@@ -133,9 +133,18 @@ export function renderDownloads() {
         toast(copied ? "Path unduhan disalin." : "Gagal menyalin path unduhan.");
       }));
       if (row.doneRef) actions.appendChild(button("Hapus", () => {
-        S.downloads = S.downloads.filter((item) => item !== row.doneRef);
+        const removed = row.doneRef;
+        const index = S.downloads.indexOf(removed);
+        S.downloads = S.downloads.filter((item) => item !== removed);
         saveDownloads();
         renderDownloads();
+        toastUndo("Riwayat unduhan dihapus", "Urungkan", () => {
+          if (S.downloads.includes(removed)) return;
+          S.downloads.splice(Math.max(0, index), 0, removed);
+          saveDownloads();
+          renderDownloads();
+          toast("Riwayat unduhan dikembalikan.");
+        });
       }));
       card.appendChild(actions);
     }

@@ -846,6 +846,28 @@ def test_diagnostic_autorefresh(browser, base):
     print("ok - diagnostics auto-refreshes while its tab is visible")
 
 
+def test_download_row_delete_undo(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.downloads = [
+            { name: 'first.bin', path: '/tmp/first.bin', source: 'one', time: 1000, size: 10, status: 'completed' },
+            { name: 'second.bin', path: '/tmp/second.bin', source: 'one', time: 2000, size: 20, status: 'completed' },
+          ];
+          store.saveDownloads();
+          return import('./js/downloads.js').then((m) => m.openDownloads());
+        })""")
+        page.wait_for_selector("#dlPanel:not([hidden])")
+        page.wait_for_function("document.querySelectorAll('#dlList .card').length === 2", timeout=3000)
+        page.locator("#dlList .card").first.locator("button", has_text="Hapus").click()
+        page.wait_for_function("import('./js/store.js').then((m) => m.S.downloads.length === 1)", timeout=3000)
+        page.get_by_role("button", name="Urungkan").click()
+        page.wait_for_function("import('./js/store.js').then((m) => m.S.downloads.length === 2)", timeout=3000)
+    finally:
+        context.close()
+    print("ok - deleting a download history row can be undone")
+
+
 def test_manager_bulk_actions(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -959,6 +981,7 @@ def main():
             test_manager_delete_undo(browser, base)
             test_download_open_source(browser, base)
             test_diagnostic_autorefresh(browser, base)
+            test_download_row_delete_undo(browser, base)
             test_manager_bulk_actions(browser, base)
             test_manager_controls(browser, base)
             test_manager_group_filter(browser, base)
