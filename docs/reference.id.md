@@ -1,6 +1,6 @@
 # Referensi Teknis RameRame
 
-Daftar lengkap kontrak publik: 55 perintah Tauri, 16 event, 23 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
+Daftar lengkap kontrak publik: 55 perintah Tauri, 16 event, 24 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
 
 ## 1. 55 perintah Tauri
 
@@ -121,7 +121,7 @@ Event dikirim Rust ke webview `ui`, atau di dalam UI melalui `listen()`.
 
 Bentuk `Progress`: `{ id, source, name, path, received, total, status, can_resume, reason }`. `status` antara lain `downloading`, `paused`, `interrupted`, `completed`, `cancelled`.
 
-## 3. 23 kunci konfigurasi
+## 3. 24 kunci konfigurasi
 
 Bentuk `config.json`: `{ "rev": <number>, "data": { "<key>": "<string>", ... } }`. Semua nilai di dalam `data` adalah **string** (JSON di-stringify untuk objek/array).
 
@@ -150,6 +150,7 @@ Bentuk `config.json`: `{ "rev": <number>, "data": { "<key>": "<string>", ... } }
 | `ramerame.notifSeenAt` | Epoch ms terakhir inbox dibaca | `0` |
 | `ramerame.mute` | JSON konfigurasi Mode Senyap | lihat bawah |
 | `ramerame.lockAuto` | Menit auto-lock; `0` = mati | `15` |
+| `ramerame.theme` | Mode tema: `auto`, `dark`, `light` | `auto` |
 
 Nilai awal `ramerame.mute` (`MUTE_DEFAULTS`):
 

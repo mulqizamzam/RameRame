@@ -30,7 +30,7 @@ Lapis UI memakai ES module native — **tidak ada framework dan tidak ada bundle
 | `ui/index.html` | Struktur antarmuka statis (sidebar, topbar, panel, drawer, layar kunci) |
 | `ui/style.css` | Gaya visual; variabel `--svc` / `--svc-sm` diatur dari JS |
 | `ui/icons.js` | `ICON_PATHS` (path ikon merek) dan `GLYPHS` (SVG) |
-| `ui/js/core.js` | Helper murni: validasi, mute, PIN, adblock pin, `validateImport`, 23 `CFG_KEYS` |
+| `ui/js/core.js` | Helper murni: validasi, mute, PIN, adblock pin, `validateImport`, 24 `CFG_KEYS` |
 | `ui/js/store.js` | State global `S`, akses localStorage, hydrasi, debounce simpan, katalog 31 layanan |
 | `ui/js/main.js` | Boot: wiring chrome, event, split, lock, settings, updater; restore sesi |
 | `ui/js/services.js` | CRUD layanan, switch, grup, panel edit/izin, menu konteks |

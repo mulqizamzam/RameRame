@@ -1,6 +1,6 @@
 # RameRame Technical Reference
 
-Complete public contract: 55 Tauri commands, 16 events, 23 config keys, bridge protocol, data files, and constants. All counts are verified by `npm test`.
+Complete public contract: 55 Tauri commands, 16 events, 24 config keys, bridge protocol, data files, and constants. All counts are verified by `npm test`.
 
 ## 1. 55 Tauri commands
 
@@ -121,7 +121,7 @@ Events are emitted by Rust to webview `ui`, or inside the UI via `listen()`.
 
 `Progress` shape: `{ id, source, name, path, received, total, status, can_resume, reason }`. Status values include `downloading`, `paused`, `interrupted`, `completed`, `cancelled`.
 
-## 3. 23 config keys
+## 3. 24 config keys
 
 `config.json` shape: `{ "rev": <number>, "data": { "<key>": "<string>", ... } }`. Every value inside `data` is a **string** (objects/arrays are JSON-stringified).
 
@@ -150,6 +150,7 @@ Events are emitted by Rust to webview `ui`, or inside the UI via `listen()`.
 | `ramerame.notifSeenAt` | Epoch ms of last inbox read | `0` |
 | `ramerame.mute` | JSON quiet-mode config | see below |
 | `ramerame.lockAuto` | Auto-lock minutes; `0` = off | `15` |
+| `ramerame.theme` | Theme mode: `auto`, `dark`, `light` | `auto` |
 
 `MUTE_DEFAULTS` for `ramerame.mute`:
 

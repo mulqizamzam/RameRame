@@ -9,7 +9,7 @@ export const CFG_KEYS = [
   "ramerame.dlSeenAt", "ramerame.lastUpdateCheck", "ramerame.iconSize",
   "ramerame.ytAdblock", "ramerame.ytAdblockInfo", "ramerame.ytAdblockScript",
   "ramerame.splitRatio", "ramerame.splitCompanion", "ramerame.splitOn",
-  "ramerame.notifSeenAt", "ramerame.mute", "ramerame.lockAuto"
+  "ramerame.notifSeenAt", "ramerame.mute", "ramerame.lockAuto", "ramerame.theme"
 ];
 /** @type {Readonly<Record<string, string>>} */
 export const SETTING_LABELS = Object.freeze({
@@ -35,6 +35,7 @@ export const SETTING_LABELS = Object.freeze({
   "ramerame.notifSeenAt": "Penanda notifikasi",
   "ramerame.mute": "Jadwal Tenang",
   "ramerame.lockAuto": "Kunci otomatis",
+  "ramerame.theme": "Mode tema",
 });
 export const MUTE_DEFAULTS = Object.freeze({
   manualUntil: 0, manualOn: false, schedOn: false,

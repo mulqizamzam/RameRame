@@ -98,7 +98,8 @@
     "splitOn",
     "notifSeenAt",
     "mute",
-    "lockAuto"
+    "lockAuto",
+    "theme"
   ],
   "bridgeTypes": [
     "hello",

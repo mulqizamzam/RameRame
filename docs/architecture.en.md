@@ -30,7 +30,7 @@ The UI uses native ES modules — **no framework, no bundler**. `ui/js/core.js` 
 | `ui/index.html` | Static UI structure (sidebar, top bar, panels, drawers, lock screen) |
 | `ui/style.css` | Visual styles; `--svc` / `--svc-sm` variables set from JS |
 | `ui/icons.js` | `ICON_PATHS` (brand icons) and `GLYPHS` (SVG) |
-| `ui/js/core.js` | Pure helpers: validation, mute, PIN, adblock pin, `validateImport`, 23 `CFG_KEYS` |
+| `ui/js/core.js` | Pure helpers: validation, mute, PIN, adblock pin, `validateImport`, 24 `CFG_KEYS` |
 | `ui/js/store.js` | Global state `S`, localStorage access, hydration, save debounce, 31-service catalog |
 | `ui/js/main.js` | Boot: chrome, events, split, lock, settings, updater wiring; session restore |
 | `ui/js/services.js` | Service CRUD, switching, groups, edit/permission panels, context menu |

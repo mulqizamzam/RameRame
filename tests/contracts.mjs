@@ -50,7 +50,7 @@ assert.deepEqual(newEvents, snapshot.events,
   "event inventory drifted from the frozen contract; update the snapshot only for approved changes");
 assert.deepEqual(newKeys, snapshot.configKeys,
   "config-key inventory drifted from the frozen contract; update the snapshot only for approved changes");
-assert.equal(newKeys.length, 23, "cfg keys must stay exactly 23");
+assert.equal(newKeys.length, 24, "cfg keys must stay exactly 24");
 assert.equal(version, snapshot.version, "app version drifted from the frozen contract");
 for (const type of snapshot.bridgeTypes) {
   assert.match(readNew("bridge/bridge.js"), new RegExp('"' + type + '"'));
@@ -110,7 +110,8 @@ const bundle = JSON.parse(readNew("src-tauri/tauri.conf.json")).bundle;
 assert.ok(bundle.icon && bundle.icon.length > 0, "bundle must declare app icons");
 assert.equal(bundle.windows?.nsis?.installerIcon, "icons/icon.ico");
 
-assert.deepEqual(newKeys, keys(readOld("ui/main.js")), "config keys differ");
+assert.deepEqual(newKeys.filter((k) => k !== "theme"), keys(readOld("ui/main.js")),
+  "original config keys must remain available");
 for (const type of ["hello", "notif", "pagepointer"]) {
   assert.match(readNew("bridge/bridge.js"), new RegExp('"' + type + '"'));
   assert.match(readOld("bridge/bridge.js"), new RegExp('"' + type + '"'));

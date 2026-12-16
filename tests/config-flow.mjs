@@ -100,6 +100,17 @@ async function fresh(options = {}) {
   return { store, calls, setDisk: (text) => { disk = text; }, disk: () => disk };
 }
 
+async function themeRoundTrip() {
+  const { store, disk } = await fresh();
+  store.hydrate();
+  store.write("ramerame.theme", "light");
+  store.scheduleSave();
+  await wait(320);
+  const snap = JSON.parse(disk());
+  assert.equal(snap.data["ramerame.theme"], "light", "theme must be part of the persisted snapshot");
+  console.log("ok - theme mode persists through the managed config snapshot");
+}
+
 async function saveRoundTrip() {
   const { store, calls, disk } = await fresh();
   store.hydrate();
@@ -313,6 +324,7 @@ async function staleMembershipFlagsAreDropped() {
 }
 
 await saveRoundTrip();
+await themeRoundTrip();
 await restoreRoundTrip();
 await staleAndMalformed();
 await unlimitedSurvivesHydrate();

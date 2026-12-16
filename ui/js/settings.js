@@ -426,6 +426,7 @@ export function wireSettings() {
     S.themeMode = themeModeValue(el("themeMode").value);
     document.documentElement.dataset.theme = S.themeMode;
     write("ramerame.theme", S.themeMode);
+    scheduleSave();
   });
   const commitMute = () => { saveMute(); applyMute(); };
   el("muteSchedOn").addEventListener("change", () => {
