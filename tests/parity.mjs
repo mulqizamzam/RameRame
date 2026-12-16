@@ -383,6 +383,9 @@ assert.match(readFileSync(new URL("../ui/js/downloads.js", import.meta.url), "ut
   /dlCount\.textContent = manageCountLabel\(visible\.length, rows\.length, filtered\)\s*\+ " \u00b7 " \+ activeCount \+ " berjalan, " \+ completed \+ " selesai, " \+ problem \+ " bermasalah"/,
   "the download drawer must expose a live status breakdown in its heading");
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
+  /push\("split-swap", "Tukar panel kiri\/kanan"[\s\S]{0,600}invoke\("split_swap"\)/,
+  "the quick palette must offer a split swap command that keeps UI state in sync");
+assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
   /quickFoot\.textContent = rows\.length \+ " hasil · ↑↓ navigasi \(melingkar\), Home\/End lompat, Enter jalankan, Esc tutup · Alt\+Space buka lagi"/,
   "the quick palette footer must document the full keyboard navigation set");
 assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),

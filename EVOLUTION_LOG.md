@@ -113,7 +113,14 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 16/20 — Placeholder
+## Iterasi 16/20 — Perintah cepat tukar panel split
+- Feature/Change: quick palette kini punya "Tukar panel kiri/kanan" saat split aktif: memanggil `split_swap`, lalu menyinkronkan `S.activeId`/`S.companionId`, lastActive, badge, dan chrome.
+- Rationale: swap sebelumnya hanya bisa dipicu lewat klik panel pendamping; jalur perintah membuat alurnya dapat ditemukan dan terdokumentasi di palette.
+- Files touched: `ui/js/quick.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 17/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

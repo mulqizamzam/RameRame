@@ -82,6 +82,26 @@ export function commands() {
   }
   if (S.splitGate && S.activeId && !S.splitOn) push("split-enter", "Buka split view", "split", async () => { closePanels(); enterSplit(); });
   if (S.splitOn) push("split-exit", "Keluar dari split view", "split", async () => { closePanels(); exitSplit(); });
+  if (S.splitGate && S.activeId && S.splitOn) push("split-swap", "Tukar panel kiri/kanan", "split tukar swap", async () => {
+    closePanels();
+    try {
+      await invoke("split_swap");
+      const previous = S.companionId;
+      S.companionId = S.activeId;
+      S.activeId = previous;
+      const { saveSplitPrefs, write, scheduleSave } = await import("./store.js");
+      write("ramerame.lastActive", S.activeId);
+      scheduleSave();
+      saveSplitPrefs();
+      const { renderServices, updateBadge } = await import("./services.js");
+      renderServices();
+      updateBadge(S.activeId);
+      const { layoutChrome, renderSplitButton } = await import("./split.js");
+      layoutChrome(); renderSplitButton();
+    } catch {
+      toast("Panel split tidak bisa ditukar.");
+    }
+  });
   push("tray", "Sembunyikan ke tray", "tray sembunyikan", async () => {
     closePanels();
     if (!S.trayReady) { toast("Ikon tray tidak tersedia — aplikasi tidak ditutup."); return; }
