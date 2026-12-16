@@ -526,6 +526,7 @@ def test_restore_auto_config_backup(browser, base):
           store.S.services = [
             { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
           ];
+          store.saveServices();
           window.__RAME_MOCK__.configBackup = JSON.stringify({
             rev: 9,
             data: {
@@ -546,6 +547,9 @@ def test_restore_auto_config_backup(browser, base):
             timeout=3000)
         assert_eq(page.evaluate("localStorage.getItem('ramerame.cfgRev')"), "9",
                   "restored backup revision is applied")
+        saved = page.evaluate("JSON.parse(localStorage.getItem('ramerame.preImportBackup') || '{}')")
+        assert saved.get("data", {}).get("ramerame.services", "").find('"one"') >= 0, \
+            "pre-restore recovery snapshot keeps the previous service"
     finally:
         context.close()
     print("ok - automatic config backup restores a validated snapshot after confirmation")
@@ -842,6 +846,38 @@ def test_diagnostic_autorefresh(browser, base):
     print("ok - diagnostics auto-refreshes while its tab is visible")
 
 
+def test_manager_bulk_actions(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+            { id: 'two', name: 'Two', url: 'https://two.test/', color: '#222222', iconColor: '#ffffff' },
+            { id: 'three', name: 'Three', url: 'https://three.test/', color: '#333333', iconColor: '#ffffff' },
+          ];
+          store.saveServices();
+          return import('./js/settings.js').then((m) => m.openSettings('layanan'));
+        })""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.fill("#manageFilter", "o")
+        page.wait_for_function("document.querySelectorAll('#manageList .manageRow').length === 2", timeout=3000)
+        page.locator("#manageBulkDisable").click()
+        page.wait_for_function("import('./js/store.js').then((m) => m.S.disabled.size === 2)", timeout=3000)
+        disabled = page.evaluate("import('./js/store.js').then((m) => [...m.S.disabled])")
+        assert_eq(sorted(disabled), ["one", "two"], "bulk disable only affects filtered services")
+        page.locator("#manageBulkEnable").click()
+        page.wait_for_function("import('./js/store.js').then((m) => m.S.disabled.size === 0)", timeout=3000)
+        page.locator("#manageBulkPin").click()
+        page.wait_for_function("import('./js/store.js').then((m) => m.S.pinned.size === 2)", timeout=3000)
+        pinned = page.evaluate("import('./js/store.js').then((m) => [...m.S.pinned])")
+        assert_eq(sorted(pinned), ["one", "two"], "bulk pin only affects filtered services")
+        page.locator("#manageBulkUnpin").click()
+        page.wait_for_function("import('./js/store.js').then((m) => m.S.pinned.size === 0)", timeout=3000)
+    finally:
+        context.close()
+    print("ok - service manager bulk enable/disable and pin/unpin act on the filtered set")
+
+
 def test_manager_controls(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -923,6 +959,7 @@ def main():
             test_manager_delete_undo(browser, base)
             test_download_open_source(browser, base)
             test_diagnostic_autorefresh(browser, base)
+            test_manager_bulk_actions(browser, base)
             test_manager_controls(browser, base)
             test_manager_group_filter(browser, base)
             browser.close()

@@ -125,6 +125,10 @@ export function paintManage() {
     group = groupSelect.value;
   }
   const items = filterManagedServices(S.services, query, status, S.pinned, S.disabled, group);
+  for (const id of ["manageBulkEnable", "manageBulkDisable", "manageBulkPin", "manageBulkUnpin"]) {
+    const button = el(id);
+    if (button) button.disabled = !items.length;
+  }
   const clearFilter = el("manageClearFilter");
   if (clearFilter) clearFilter.hidden = !String(query || "").trim() && status === "all" && group === "all";
   const manageCount = el("manageCount");
@@ -263,6 +267,55 @@ export function paintManage() {
   }
 }
 
+function currentManagedItems() {
+  const query = el("manageFilter") ? el("manageFilter").value : "";
+  const status = el("manageStatus") ? el("manageStatus").value : "all";
+  const group = el("manageGroup") ? el("manageGroup").value : "all";
+  return filterManagedServices(S.services, query, status, S.pinned, S.disabled, group);
+}
+
+function setBulkDisabled(disabled) {
+  let changed = 0;
+  for (const service of currentManagedItems()) {
+    if (S.disabled.has(service.id) === disabled) continue;
+    if (disabled) {
+      S.disabled.add(service.id);
+      invoke("close_webview", { id: service.id }).catch(() => {});
+      clearServiceSplit(service.id);
+    } else {
+      S.disabled.delete(service.id);
+    }
+    changed += 1;
+  }
+  if (!changed) {
+    toast(disabled ? "Semua layanan tersaring sudah nonaktif." : "Semua layanan tersaring sudah aktif.");
+    return;
+  }
+  saveDisabled();
+  renderServices();
+  paintManage();
+  toast(changed + " layanan " + (disabled ? "dinonaktifkan." : "diaktifkan."));
+}
+
+function setBulkPinned(pinned) {
+  let changed = 0;
+  for (const service of currentManagedItems()) {
+    if (S.pinned.has(service.id) === pinned) continue;
+    if (pinned) S.pinned.add(service.id);
+    else S.pinned.delete(service.id);
+    invoke("set_pinned", { id: service.id, pinned }).catch(() => {});
+    changed += 1;
+  }
+  if (!changed) {
+    toast(pinned ? "Semua layanan tersaring sudah dipin." : "Semua layanan tersaring tidak dipin.");
+    return;
+  }
+  savePinned();
+  renderServices();
+  paintManage();
+  toast(changed + " layanan " + (pinned ? "dipin." : "tidak lagi dipin."));
+}
+
 function reorderService(service, delta) {
   const next = movedServiceOrder(S.services, service.id, delta);
   if (next.every((item, index) => item.id === S.services[index].id)) return;
@@ -318,8 +371,7 @@ export async function importConfig() {
   const changes = describeImportSummary(summary);
   askConfirm("Impor konfigurasi", "Seluruh pengaturan lokal akan diganti." + changes + " Profil sesi tetap disimpan.", async () => {
     // Recovery snapshot stays outside CFG_KEYS so exports cannot carry it.
-    const backup = localConfigData();
-    write("ramerame.preImportBackup", JSON.stringify({ rev: S.cfgRev, data: backup, at: Date.now() }));
+    saveRecoverySnapshot();
     await applySnapshotState(snap);
     paintSettings();
     scheduleSave();
@@ -334,6 +386,10 @@ function localConfigData() {
     if (value !== null) data[key] = value;
   }
   return data;
+}
+
+function saveRecoverySnapshot() {
+  write("ramerame.preImportBackup", JSON.stringify({ rev: S.cfgRev, data: localConfigData(), at: Date.now() }));
 }
 
 async function sanitizeAdblockScript(snap) {
@@ -425,6 +481,7 @@ export async function restoreBackup() {
     "Pengaturan saat ini akan diganti dengan cadangan dari " + when + " (" + backup.serviceCount + " layanan)."
       + changes,
     async () => {
+      saveRecoverySnapshot();
       await applySnapshotState(backup.snap);
       paintSettings();
       scheduleSave();
@@ -474,6 +531,7 @@ export async function restoreAutoBackup() {
     "Pengaturan saat ini akan diganti dengan cadangan otomatis config.bak.json (revisi " + String(snap.rev || 0) + ")."
       + changes,
     async () => {
+      saveRecoverySnapshot();
       await applySnapshotState(snap);
       S.storage.load = "loaded";
       scheduleSave();
@@ -553,6 +611,10 @@ export function wireSettings() {
     paintManage();
     el("manageFilter")?.focus();
   });
+  el("manageBulkEnable").addEventListener("click", () => setBulkDisabled(false));
+  el("manageBulkDisable").addEventListener("click", () => setBulkDisabled(true));
+  el("manageBulkPin").addEventListener("click", () => setBulkPinned(true));
+  el("manageBulkUnpin").addEventListener("click", () => setBulkPinned(false));
   el("manageList").addEventListener("keydown", (event) => {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
     const button = event.target.closest ? event.target.closest("button[data-action]") : null;

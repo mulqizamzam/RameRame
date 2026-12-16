@@ -733,6 +733,16 @@ assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
   /id="themeMode"[\s\S]{0,320}Gelap[\s\S]{0,220}Terang/,
   "appearance settings must expose system, dark, and light themes");
 assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /id="manageBulkEnable"[\s\S]{0,220}id="manageBulkDisable"[\s\S]{0,220}id="manageBulkPin"[\s\S]{0,220}id="manageBulkUnpin"/,
+  "service manager must expose bulk actions for the filtered set");
+const settingsSrc = readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8");
+assert.match(settingsSrc, /function setBulkDisabled\(disabled\)[\s\S]{0,700}clearServiceSplit\(service\.id\)[\s\S]{0,500}saveDisabled\(\)/,
+  "bulk disable must close webviews, clear split state, and persist disabled flags");
+assert.match(settingsSrc, /function setBulkPinned\(pinned\)[\s\S]{0,700}savePinned\(\)/,
+  "bulk pin must persist flags");
+assert.match(settingsSrc, /function setBulkPinned\(pinned\)[\s\S]{0,400}set_pinned/,
+  "bulk pin must sync the shell");
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
   /id="manageFilter"[\s\S]{0,380}id="manageStatus"[\s\S]{0,320}Nonaktif[\s\S]{0,200}Dipin/,
   "service management must expose search and status controls");
 assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
@@ -838,7 +848,13 @@ assert.match(readFileSync(new URL("../ui/js/lock.js", import.meta.url), "utf8"),
   "UI must pass the PIN when disabling Hello");
 assert.match(lockRs, /pub fn lock_hello_verify\([\s\S]{0,1700}clear_failures\(&state\)/,
   "successful Hello verification must clear PIN failure counters");
-const settingsSrc = readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8");
+
+assert.match(settingsSrc, /function saveRecoverySnapshot\(\)[\s\S]{0,220}ramerame\.preImportBackup[\s\S]{0,120}localConfigData\(\)/,
+  "recovery snapshot helper must capture managed config before replacing it");
+assert.match(settingsSrc, /export async function restoreBackup\(\)[\s\S]{0,900}saveRecoverySnapshot\(\)[\s\S]{0,300}await applySnapshotState\(backup\.snap\)/,
+  "restoring a recovery snapshot must first save the current config");
+assert.match(settingsSrc, /export async function restoreAutoBackup\(\)[\s\S]{0,1400}saveRecoverySnapshot\(\)[\s\S]{0,300}await applySnapshotState\(snap\)/,
+  "restoring automatic config backup must first save the current config");
 assert.match(settingsSrc, /ramerame\.preImportBackup/, "import must keep a recovery snapshot");
 assert.match(settingsSrc, /restoreBackup[\s\S]{0,200}parseImportBackup/,
   "settings must validate and expose the pre-import recovery snapshot");
