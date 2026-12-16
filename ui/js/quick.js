@@ -1,7 +1,7 @@
 import { el, invoke, listen, read, S } from "./store.js";
 import { copyTextWithFallback, parseImportBackup, quickMatchScore } from "./core.js";
 import { closePanels } from "./panels.js";
-import { openEditor, startGroup, switchTo } from "./services.js";
+import { openEditor, startGroup, switchTo, togglePin } from "./services.js";
 import { openInbox } from "./notifications.js";
 import { openDownloads } from "./downloads.js";
 import { applyMute, setManual } from "./mute.js";
@@ -69,6 +69,15 @@ export function commands() {
       closePanels();
       openEditor(activeService);
     });
+    if (activeService) push("pin-active",
+      S.pinned.has(activeService.id) ? "Lepas pin layanan aktif" : "Pin layanan aktif",
+      "pin semat layanan aktif", () => {
+        closePanels();
+        togglePin(activeService);
+        toast(S.pinned.has(activeService.id)
+          ? "Layanan " + activeService.name + " dipin."
+          : "Pin layanan " + activeService.name + " dilepas.");
+      });
   }
   if (S.activeId) push("copy-url", "Salin URL layanan aktif", "salin url copy", async () => {
     const service = S.services.find((s) => s.id === S.activeId);

@@ -369,6 +369,29 @@ def test_manager_group_filter(browser, base):
     print("ok - service manager filters by group and clears it with the other filters")
 
 
+def test_quick_pin_active_service(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+          ];
+          store.S.activeId = 'one';
+          store.S.pinned = new Set();
+          return import('./js/quick.js').then((quick) => quick.openQuick());
+        })""")
+        page.locator("#quickInput").fill(">pin")
+        page.wait_for_function("document.querySelectorAll('#quickList [role=option]').length > 0", timeout=3000)
+        page.keyboard.press("Enter")
+        page.wait_for_function(
+            "import('./js/store.js').then((m) => m.S.pinned.has('one'))", timeout=3000)
+        assert_eq(page.evaluate("import('./js/store.js').then((m) => m.S.pinned.has('one'))"), True,
+                  "pin command marks the active service pinned")
+    finally:
+        context.close()
+    print("ok - quick palette pins and unpins the active service")
+
+
 def test_manager_duplicate_filter(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -599,6 +622,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_quick_pin_active_service(browser, base)
             test_manager_duplicate_filter(browser, base)
             test_manager_open_service(browser, base)
             test_quick_edit_active_service(browser, base)

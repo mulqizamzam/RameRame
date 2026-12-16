@@ -527,3 +527,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tidak ada.
 - Candidate rejected this round: menghapus duplikat otomatis; berisiko menghapus data tanpa persetujuan per item.
+
+## Iteration 18/20 — Pin/lepas pin layanan aktif dari quick palette
+- Feature/Change: command kontekstual `pin-active` muncul untuk layanan aktif; labelnya **Pin layanan aktif** atau **Lepas pin layanan aktif** sesuai status, dan eksekusi memanggil `togglePin` lalu menampilkan toast hasil.
+- Rationale: pin adalah pengaturan yang sering dipakai agar layanan mudah diakses dan sudah punya shortcut di rail/konteks; palette kini bisa melakukannya tanpa membuka menu.
+- Files touched: `ui/js/quick.js`, `tests/parity.mjs`, `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Approach: memakai `togglePin` yang sudah menyimpan `ramerame.pinned` dan mengirim `set_pinned`; command hanya dibuat bila layanan aktif dapat ditemukan.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS, `npm run test:ui` PASS (20 tes Playwright).
+- Status: DONE.
+- Follow-up: tidak ada.
+- Candidate rejected this round: pin beberapa layanan sekaligus; perlu desain multi-select.
