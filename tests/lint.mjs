@@ -66,13 +66,23 @@ for (const doc of ["docs/OPERATIONS.md", "docs/getting-started.en.md", "docs/get
     "docs must not claim the lockfile is missing: " + doc);
 }
 
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 const syntaxTargets = [...jsFiles.map((f) => "ui/js/" + f), "ui/icons.js",
   ...readdirSync(new URL("tests/", root)).filter((f) => f.endsWith(".mjs")).map((f) => "tests/" + f)];
-for (const target of syntaxTargets) {
-  const res = spawnSync(process.execPath, ["--check", new URL(target, root).pathname.replace(/^\/([A-Za-z]:)/, "$1")], { encoding: "utf8" });
-  assert.equal(res.status, 0, "syntax error in " + target + ": " + (res.stderr || ""));
-}
+// Each `node --check` is a fresh process (~40 ms); run them together so lint
+// cost tracks the slowest file instead of the file count.
+await Promise.all(syntaxTargets.map((target) => new Promise((resolve, reject) => {
+  const child = spawn(process.execPath,
+    ["--check", new URL(target, root).pathname.replace(/^\/([A-Za-z]:)/, "$1")],
+    { stdio: ["ignore", "ignore", "pipe"] });
+  let stderr = "";
+  child.stderr.on("data", (chunk) => { stderr += chunk; });
+  child.on("error", reject);
+  child.on("close", (code) => {
+    if (code === 0) resolve();
+    else reject(new Error("syntax error in " + target + ": " + stderr));
+  });
+})));
 
 console.log("ok - lint invariants (no eval, no inline handlers, CSP + capability, JS syntax, secret scan "
   + scannedFiles.length + " files)");
