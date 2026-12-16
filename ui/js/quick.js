@@ -1,5 +1,5 @@
 import { el, invoke, listen, read, S } from "./store.js";
-import { copyTextWithFallback, quickMatchScore } from "./core.js";
+import { copyTextWithFallback, parseImportBackup, quickMatchScore } from "./core.js";
 import { closePanels } from "./panels.js";
 import { switchTo, startGroup } from "./services.js";
 import { openInbox } from "./notifications.js";
@@ -15,6 +15,11 @@ import { uniqueGroups } from "./ui.js";
 let selected = 0;
 let rows = [];
 let commandMode = false;
+
+/** The restore command only makes sense when a valid pre-import snapshot exists. */
+function restoreBackupAvailable() {
+  return !!parseImportBackup(read("ramerame.preImportBackup", ""));
+}
 
 export function commands() {
   const out = [];
@@ -63,6 +68,12 @@ export function commands() {
   });
   push("export", "Ekspor konfigurasi…", "ekspor cadangan", async () => { closePanels(); exportConfig(); });
   push("import", "Impor konfigurasi…", "impor pulihkan", async () => { closePanels(); importConfig(); });
+  if (restoreBackupAvailable()) push("restore-backup", "Pulihkan cadangan sebelum impor…",
+    "pulihkan cadangan restore backup", async () => {
+      closePanels();
+      const { restoreBackup } = await import("./settings.js");
+      restoreBackup();
+    });
   const enabled = S.services.filter((service) => !S.disabled.has(service.id));
   for (const name of uniqueGroups(enabled)) {
     push("group:" + name, "Mulai kelompok " + name, "kelompok grup " + name.toLowerCase(), async () => {

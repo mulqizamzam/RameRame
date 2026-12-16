@@ -57,7 +57,14 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 8/20 — Placeholder
+## Iterasi 8/20 — Perintah cepat pulihkan cadangan impor
+- Feature/Change: quick palette kini punya perintah "Pulihkan cadangan sebelum impor…" yang hanya muncul bila snapshot cadangan valid (memakai `parseImportBackup` yang sama dengan tab Pengaturan).
+- Rationale: pemulihan satu klik dari tempat mana pun, tanpa membuka panel Pengaturan dulu; tidak muncul saat tidak ada cadangan, jadi tidak menyesatkan.
+- Files touched: `ui/js/quick.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 9/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.
