@@ -89,6 +89,7 @@ const DEFAULT_SERVICES = [{ id: "whatsapp", name: "WhatsApp", url: "https://web.
 let saveTimer = null;
 let retryTimer = null;
 let saveInFlight = false;
+let activeSave = null;
 let saveQueued = false;
 let saveFailures = 0;
 let saveDirty = false;
@@ -165,12 +166,16 @@ export function scheduleSave() {
 }
 
 /** Flush a debounced change immediately, without waiting for the timer. */
+export function hasPendingSave() {
+  return saveDirty || saveQueued || !!S.storage.saveError;
+}
+
 export function flushSave() {
-  if (S.applying) { savePendingWhileApplying = true; return; }
+  if (S.applying) { savePendingWhileApplying = true; return Promise.resolve(); }
   clearTimeout(saveTimer);
   saveTimer = null;
-  if (!saveDirty && !saveQueued && !S.storage.saveError) return;
-  void performSave();
+  if (!saveDirty && !saveQueued && !S.storage.saveError) return Promise.resolve();
+  return performSave();
 }
 
 async function performSave() {
@@ -183,7 +188,7 @@ async function performSave() {
   }
   if (saveInFlight) {
     saveQueued = true;
-    return;
+    return activeSave || Promise.resolve();
   }
   clearTimeout(retryTimer);
   retryTimer = null;
@@ -199,31 +204,39 @@ async function performSave() {
     const value = localStorage.getItem(key);
     if (value !== null) data[key] = value;
   }
-  try {
-    await invoke("save_config", { data: JSON.stringify({ rev: S.cfgRev, data }) });
-    saveFailures = 0;
-    S.storage.savedAt = Date.now();
-    S.storage.saveError = "";
-    S.storage.saving = false;
-    saveInFlight = false;
-    notifyStorage();
-    if (saveQueued) {
-      saveQueued = false;
-      void performSave();
+  const task = (async () => {
+    try {
+      await invoke("save_config", { data: JSON.stringify({ rev: S.cfgRev, data }) });
+      saveFailures = 0;
+      S.storage.savedAt = Date.now();
+      S.storage.saveError = "";
+      S.storage.saving = false;
+      saveInFlight = false;
+      notifyStorage();
+      if (saveQueued) {
+        saveQueued = false;
+        await performSave();
+      }
+    } catch (error) {
+      const message = reportError("menyimpan pengaturan", error);
+      S.storage.saveError = message;
+      S.storage.saving = false;
+      saveInFlight = false;
+      const delay = saveRetryDelay(saveFailures);
+      saveFailures += 1;
+      S.storage.retryAt = Date.now() + delay;
+      notifyStorage();
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        void performSave();
+      }, delay);
     }
-  } catch (error) {
-    const message = reportError("menyimpan pengaturan", error);
-    S.storage.saveError = message;
-    S.storage.saving = false;
-    saveInFlight = false;
-    const delay = saveRetryDelay(saveFailures);
-    saveFailures += 1;
-    S.storage.retryAt = Date.now() + delay;
-    notifyStorage();
-    retryTimer = setTimeout(() => {
-      retryTimer = null;
-      void performSave();
-    }, delay);
+  })();
+  activeSave = task;
+  try {
+    await task;
+  } finally {
+    if (activeSave === task) activeSave = null;
   }
 }
 

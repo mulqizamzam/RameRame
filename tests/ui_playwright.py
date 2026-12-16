@@ -537,6 +537,28 @@ def test_diagnostics_reload_config(browser, base):
     print("ok - diagnostics reloads configuration from disk after a load error")
 
 
+def test_diagnostics_retry_save(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then(async (store) => {
+          window.__RAME_MOCK__.setSaveFailures(1);
+          store.scheduleSave();
+          await store.flushSave();
+          return import('./js/settings.js').then((m) => m.openSettings('diagnostik'));
+        })""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.wait_for_function(
+            "import('./js/store.js').then((m) => !!m.S.storage.saveError)", timeout=3000)
+        page.locator("#diagRetrySave").click()
+        page.wait_for_function(
+            "import('./js/store.js').then((m) => !m.S.storage.saveError && !m.S.storage.saving)", timeout=3000)
+        assert page.locator("#toast").text_content().find("Konfigurasi tersimpan.") >= 0, \
+            "retry save reports success"
+    finally:
+        context.close()
+    print("ok - diagnostics can retry a failed configuration save")
+
+
 def test_diagnostics_open_data_folder(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -1002,6 +1024,7 @@ def main():
             test_notification_status_filter(browser, base)
             test_notification_per_item_read(browser, base)
             test_diagnostics_reload_config(browser, base)
+            test_diagnostics_retry_save(browser, base)
             test_diagnostics_open_data_folder(browser, base)
             test_restore_auto_config_backup(browser, base)
             test_default_zoom_setting(browser, base)

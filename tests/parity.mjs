@@ -1090,6 +1090,14 @@ assert.match(html, /id="updateSkip"[^>]*>Lewati versi ini</,
 assert.match(readFileSync(new URL("../ui/js/updater.js", import.meta.url), "utf8"),
   /const skipped = !manual && S\.skippedUpdateVersion === latest;[\s\S]{0,220}el\("updateDot"\)\.hidden = skipped;[\s\S]{0,800}export function skipUpdateVersion\(\)[\s\S]{0,260}S\.skippedUpdateVersion = S\.latest[\s\S]{0,180}write\("ramerame\.skippedUpdateVersion", S\.latest\)[\s\S]{0,160}el\("updateDot"\)\.hidden = true/,
   "skip-version must suppress background update dots and persist the skipped version");
+assert.match(html, /id="diagRetrySave"[^>]*>Coba simpan sekarang</,
+  "diagnostics must expose an explicit retry-save control");
+assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),
+  /export async function retrySaveNow\(\)[\s\S]{0,900}await flushSave\(\)[\s\S]{0,300}Konfigurasi tersimpan/,
+  "diagnostics retry-save must await flushSave and report the result");
+assert.match(readFileSync(new URL("../ui/js/store.js", import.meta.url), "utf8"),
+  /export function flushSave\(\)[\s\S]{0,400}return performSave\(\)/,
+  "flushSave must return the save promise for awaited recovery");
 assert.match(html, /id="diagReloadConfig"[^>]*>Muat ulang konfigurasi</,
   "diagnostics must expose a config reload recovery action");
 assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),

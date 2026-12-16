@@ -1,4 +1,4 @@
-import { applyDiskConfig, el, hydrate, invoke, pushMaxAlive, pushPinned, pushPolicies, S } from "./store.js";
+import { applyDiskConfig, el, flushSave, hasPendingSave, hydrate, invoke, pushMaxAlive, pushPinned, pushPolicies, S } from "./store.js";
 import { buildHealthReport, formatHealthReport, shouldAutoRefreshHealth } from "./health.js";
 import { copyTextWithFallback } from "./core.js";
 import { toast } from "./ui.js";
@@ -126,10 +126,31 @@ export async function reloadConfigFromDisk() {
   return S.storage.load;
 }
 
+export async function retrySaveNow() {
+  if (S.storage.load === "timeout" || S.storage.load === "error") {
+    toast("Muat ulang konfigurasi dari disk terlebih dahulu sebelum menyimpan.");
+    return false;
+  }
+  if (!hasPendingSave()) {
+    toast("Tidak ada perubahan konfigurasi yang tertunda.");
+    return true;
+  }
+  await flushSave();
+  if (S.storage.saveError) {
+    toast("Gagal menyimpan konfigurasi: " + S.storage.saveError);
+    await refreshDiagnostics();
+    return false;
+  }
+  toast("Konfigurasi tersimpan.");
+  await refreshDiagnostics();
+  return true;
+}
+
 export function wireDiagnostics() {
   el("diagRefresh").addEventListener("click", refreshDiagnostics);
   el("diagCopy").addEventListener("click", copyDiagnosticsReport);
   el("diagReloadConfig").addEventListener("click", reloadConfigFromDisk);
+  el("diagRetrySave").addEventListener("click", retrySaveNow);
   el("diagOpenData").addEventListener("click", async () => {
     try {
       await invoke("open_data_dir");
