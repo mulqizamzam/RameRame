@@ -255,7 +255,7 @@ assert.equal(healthy.checks.find((check) => check.id === "bridge")?.level, "ok",
 const healthText = formatHealthReport(healthy);
 assert.match(healthText, /RameRame v0\.16\.1 — OK/);
 assert.match(healthText, /Tidak ada/);
-assert.match(healthText, /Penyimpanan: folder data ada; config ada; cadangan config ada; notifikasi ada; cadangan notifikasi ada; log 200 B/);
+assert.match(healthText, /Penyimpanan: folder data ada; config ada; cadangan config ada; notifikasi ada; cadangan notifikasi ada; ukuran config 100 B; ukuran notifikasi 50 B; log 200 B/);
 assert.doesNotMatch(healthText, /https?:\/\//, "health text must not expose service URLs");
 assert.equal(formatBytes(0), "0 B");
 assert.equal(formatBytes(1023), "1023 B");

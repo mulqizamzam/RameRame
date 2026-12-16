@@ -65,6 +65,8 @@ export function buildHealthReport(input) {
   const storage = data.storage && typeof data.storage === "object" ? data.storage : {};
   const facts = snapshot.storage && typeof snapshot.storage === "object" ? snapshot.storage : {};
   const logBytes = Number(facts.log_bytes) || 0;
+  const configBytes = Number(facts.config_bytes) || 0;
+  const notificationsBytes = Number(facts.notifications_bytes) || 0;
   const now = Number(data.now) || Date.now();
   const updateCheck = data.updateCheck && typeof data.updateCheck === "object" ? data.updateCheck : null;
   const configRev = Number.isFinite(Number(data.configRev)) ? Number(data.configRev) : null;
@@ -235,6 +237,8 @@ export function buildHealthReport(input) {
       notifications: !!facts.notifications,
       notificationsBackup: !!facts.notifications_backup,
       logBytes,
+      configBytes,
+      notificationsBytes,
     },
   };
 }
@@ -260,6 +264,8 @@ export function formatHealthReport(report) {
       + "; cadangan config " + exists(storage.configBackup)
       + "; notifikasi " + exists(storage.notifications)
       + "; cadangan notifikasi " + exists(storage.notificationsBackup)
+      + "; ukuran config " + formatBytes(storage.configBytes)
+      + "; ukuran notifikasi " + formatBytes(storage.notificationsBytes)
       + "; log " + formatBytes(storage.logBytes),
     "",
     "Pemeriksaan:",

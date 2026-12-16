@@ -147,3 +147,10 @@
 - Perubahan : `ui/js/quick.js` (`copy-url`), `tests/parity.mjs` (daftar perintah), `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Perintah hanya muncul bila ada `S.activeId`; memakai fallback clipboard yang sama dengan diagnostics/editor.
+
+## Iteration 16/20 — Ukuran berkas config dan notifikasi di laporan
+- Status : success
+- Tujuan : Menambahkan ukuran `config.json` dan `notifications.json` ke laporan diagnostik yang disalin agar masalah pertumbuhan data mudah didiagnosis.
+- Perubahan : `ui/js/health.js` (storage facts + format laporan), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Hanya ukuran byte dan status keberadaan; tidak ada isi berkas atau URL yang diekspos.
