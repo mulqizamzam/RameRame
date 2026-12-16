@@ -505,15 +505,34 @@ export function validHex(color) { return /^#[0-9a-fA-F]{3,8}$/.test(String(color
 /** @param {unknown} color @param {string} fallback */
 export function safeColor(color, fallback) { return validHex(color) ? color : fallback; }
 
-/** @param {unknown} a @param {unknown} b */
+/**
+ * Compare two version strings. Core numeric segments compare left-to-right;
+ * when all numeric segments tie, an explicit prerelease suffix (anything
+ * after "-" in the last segment, e.g. "1.2.3-beta.1") sorts before the
+ * plain release, matching semver's rule that 1.2.3-beta < 1.2.3.
+ * @param {unknown} a @param {unknown} b
+ */
 export function compareVersions(a, b) {
-  const pa = String(a || "").replace(/^v/, "").split(/[.+-]/).map(Number).filter(Number.isFinite);
-  const pb = String(b || "").replace(/^v/, "").split(/[.+-]/).map(Number).filter(Number.isFinite);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const x = pa[i] || 0, y = pb[i] || 0;
+  /** @param {unknown} value */
+  const parse = (value) => {
+    const text = String(value || "").replace(/^v/, "");
+    const prerelease = /-(.+)$/.exec(text);
+    const numbers = prerelease ? text.slice(0, prerelease.index) : text;
+    const segments = numbers.split(/[.+]/).map(Number).filter(Number.isFinite);
+    return { segments, prerelease: prerelease ? prerelease[1] : "" };
+  };
+  const va = parse(a);
+  const vb = parse(b);
+  for (let i = 0; i < Math.max(va.segments.length, vb.segments.length); i++) {
+    const x = va.segments[i] || 0;
+    const y = vb.segments[i] || 0;
     if (x !== y) return x > y ? 1 : -1;
   }
-  return 0;
+  if (va.prerelease === vb.prerelease) return 0;
+  if (!va.prerelease) return 1;
+  if (!vb.prerelease) return -1;
+  // Both prerelease: compare lexicographically as a stable tie-breaker.
+  return va.prerelease < vb.prerelease ? -1 : 1;
 }
 
 /** @param {unknown} clock */

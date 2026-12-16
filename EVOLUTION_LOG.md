@@ -28,7 +28,14 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 4/20 — Placeholder
+## Iterasi 4/20 — compareVersions paham prerelease semver
+- Feature/Change: tag pra-rilis ("0.17.0-beta.1") kini terurut *sebelum* rilis finalnya; dua prerelease dibandingkan leksikografis.
+- Rationale: bug tersembunyi — "0.17.0-beta.1" dianggap sama dengan "0.17.0" (segmen beta dibuang jadi NaN), jadi kanal beta tidak pernah memicu update.
+- Files touched: `ui/js/core.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Verification: test PASS (3 assert baru), lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 5/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

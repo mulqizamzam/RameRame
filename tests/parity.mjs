@@ -434,6 +434,14 @@ assert.equal(safeColor("#12ab34", "#ffffff"), "#12ab34");
 assert.ok(compareVersions("0.16.1", "0.16.0") > 0);
 assert.ok(compareVersions("v0.16.1", "0.16.1") === 0);
 assert.ok(compareVersions("0.9.9", "0.10.0") < 0);
+// A prerelease build sorts before the release it heads towards: a beta
+// channel must not masquerade as "already the latest" for release users.
+assert.ok(compareVersions("0.17.0-beta.1", "0.17.0") < 0,
+  "prerelease builds must sort before the plain release");
+assert.ok(compareVersions("0.17.0", "0.17.0-beta.1") > 0,
+  "release must sort after its prerelease");
+assert.ok(compareVersions("0.17.0-beta.2", "0.17.0-beta.1") > 0,
+  "prerelease builds compare lexicographically among themselves");
 
 const now = new Date(2026, 10, 30, 23, 30, 0);
 const quiet = computeMute(loadMute({ schedOn: true, schedStart: "22:00", schedEnd: "07:00" }), now);
