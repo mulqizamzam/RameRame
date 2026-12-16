@@ -37,8 +37,10 @@ export function paintSettings() {
   el("iconSize").value = String(S.iconSize);
   el("themeMode").value = S.themeMode;
   el("adblockOn").checked = S.adblockEnabled;
+  const lastAdblockCheck = Number(S.adblockInfo.lastCheck) || 0;
   el("adblockInfo").textContent = "Versi: " + (S.adblockInfo.version || "bawaan") +
-    (S.adblockInfo.source ? " · " + S.adblockInfo.source : "");
+    (S.adblockInfo.source ? " · " + S.adblockInfo.source : "") +
+    (lastAdblockCheck > 0 ? " · dicek " + new Date(lastAdblockCheck).toLocaleString("id-ID") : " · belum pernah dicek");
   const backup = parseImportBackup(read("ramerame.preImportBackup", ""));
   const backupInfo = el("backupInfo");
   const restoreBackupButton = el("restoreBackup");

@@ -397,3 +397,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tambahkan timeout/retry behavior ke `checkAdblock` toast.
 - Candidate rejected this round: auto-retry fetch berkala; menambah lalu lintas jaringan dan tidak diminta.
+
+## Iteration 5/20 — Waktu pemeriksaan adblock terakhir tampil di Pengaturan
+- Feature/Change: baris info Adblock kini menampilkan waktu terakhir pemeriksaan manifest (atau "belum pernah dicek").
+- Rationale: kegagalan/penundaan pemeriksaan adblock sulit dibedakan dari belum dicek; pengguna dan QA kini punya bukti observabel.
+- Files touched: `ui/js/settings.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Approach: format `S.adblockInfo.lastCheck` (epoch ms) di `paintSettings()` dengan locale waktu lokal.
+- Verification: test PASS (6 gate), lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+- Follow-up: tambahkan status hasil terakhir (berhasil/gagal).
+- Candidate rejected this round: mengubah format manifest adblock; kontrak hash tidak berubah.

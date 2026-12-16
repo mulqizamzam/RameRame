@@ -723,6 +723,9 @@ assert.match(updaterSrc, /el\("updateDownload"\)\.hidden = !asset/,
 assert.match(updaterSrc, /lastUpdateCheck[\s\S]{0,120}scheduleSave\(\)/, "update check timestamp must persist");
 assert.match(updaterSrc, /ytAdblockInfo[\s\S]{0,120}scheduleSave\(\)/, "adblock updates must persist");
 assert.match(updaterSrc, /write\("ramerame\.ytAdblock"[\s\S]{0,140}scheduleSave\(\)/, "adblock toggle must persist");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /lastAdblockCheck[\s\S]{0,320}belum pernah dicek/,
+  "settings must show the last adblock check time");
 assert.match(updaterSrc, /if \(!validHttpsUrl\(asset\.browser_download_url\)\) throw new Error\("bad update url"\)/,
   "update metadata must be validated before use");
 assert.match(updaterSrc, /if \(!S\.updateUrl \|\| !validHttpsUrl\(S\.updateUrl\)\)/,
