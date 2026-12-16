@@ -173,7 +173,7 @@ UI: listen("notif-added") → inboxItems, badge
 - **Least-privilege IPC:** `capabilities/default.json` lists only `webviews: ["ui"]`, not `windows: ["main"]`; a window rule would also match child webviews, so remote service pages get no IPC permission.
 - **CSP** in `tauri.conf.json`: `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-src 'none'`; GitHub only in `connect-src`. No inline scripts or inline handlers (`tests/lint.mjs` checks this).
 - **Validation:** id `[a-z0-9-]{1,64}`, http/https URLs, hex colors, import caps (200 services, 80/2048 chars, 16 MB).
-- **Adblock:** one SHA-256 pin `c616e7e...cd68` shared by the UI updater, import guard, and tests. A script whose hash does not match is rejected; older manifests without `sha256` are accepted as long as the script hash matches the pin.
+- **Adblock:** one SHA-256 pin `bff65e75...123f` shared by the UI updater, import guard, and tests. A script whose hash does not match is rejected; older manifests without `sha256` are accepted as long as the script hash matches the pin.
 - **No eval:** `tests/lint.mjs` forbids `eval(`, `new Function(`, `javascript:` URLs, and GitHub PATs in tracked text.
 
 ## 9.1 Local diagnostics

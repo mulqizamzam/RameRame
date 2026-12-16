@@ -2,7 +2,7 @@
 
 This guide is for someone who has never used RameRame. We will set up the environment, run the app, add the first service, and learn the most-used buttons.
 
-> **Important:** the app targets **Windows 10/11 + WebView2**. No installer has been built from this repository snapshot, so the reliable way to try it is to build from source on Windows.
+> **Important:** the app targets **Windows 10/11 + WebView2**. Release installers (NSIS `.exe` and MSI) are produced by the Windows build; local Windows builds have been verified, while a clean-VM install and code signing are still pending for public distribution.
 
 ## 1. What you need first
 
@@ -48,9 +48,10 @@ npm run check:build
 When `npm test` passes you will see lines like:
 
 ```
-ok - 54 commands, 16 events, 23 config keys and bridge reports match the original
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+ok - frozen contract: 55 commands, 16 events, 23 config keys, version 0.16.1
+test result: ok. 18 passed; 0 failed   # core
+test result: ok. 6 passed; 0 failed    # util
+ok - all 6 test gates passed
 ```
 
 That means the app contracts still match and the core logic runs.

@@ -233,7 +233,7 @@ Event log yang umum: `startup`, `health-config-ok|health-config-empty`, `health-
 | `PIN_COOLDOWN_MS` | 30000 | Durasi brake PIN |
 | `MAX_LOG_BYTES` | 524288 | Batas log sebelum rotasi |
 | `ADBLOCK_VERSION` | `1.1.0` | Versi skrip adblock |
-| `ADBLOCK_SHA256` | `c616e7efe6cc3a899fc66214069caad7a7e83b3b65cdf329985d27c7a7b6cd68` | Pin skrip adblock |
+| `ADBLOCK_SHA256` | `bff65e75538e74de1fcbcbc8c49517ab3e01e6282e8e33c09e18ffd00cad123f` | Pin skrip adblock |
 | Versi aplikasi | `0.16.1` | `package.json` = `tauri.conf.json` |
 
 ## 7. Aturan validasi

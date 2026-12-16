@@ -17,6 +17,8 @@ Start with [Getting started](docs/getting-started.en.md), then the [User guide](
 
 ## What does it do, briefly?
 
+> **Release status:** there is no hosted download attached to this repository; Windows `.exe` and `.msi` installers are built from source (see "Quick start" below).
+
 RameRame opens many web services (WhatsApp, Telegram, YouTube, Gmail, and 27 more) inside **one desktop window**, each in its own WebView with its own login profile.
 
 - One service is active in the center; others are "parked" at coordinate `-32000` (still alive, not closed) so sessions and pages keep running.
@@ -124,14 +126,14 @@ docs/                     bilingual docs + OPERATIONS.md
 
 ## Verification performed
 
-- `npm test` → passed (`TEST_EXIT:0`), including 18/18 `core` tests and 5/5 `util` tests; `cargo test --lib` → 28/28 passed.
+- `npm test` → passed (`TEST_EXIT:0`), including 18/18 `core` tests and 6/6 `util` tests; `cargo test --lib` → 29/29 passed.
 - `node --check` on all JS files → passed via `npm run lint` in CI.
 - `cargo check --release` for the Windows target → passed (Rust 1.100.1, MSVC toolchain).
 - NSIS installer built on Windows 10/11: `RameRame_0.16.1_x64-setup.exe` (2.2 MiB), installed silently; the app opens a "RameRame" window and writes `ramerame.log` (`startup`, `health-config-ok/empty`).
 
 ## Not verified
 
-- Interactive UI flows (add service, login, notifications, split view, tray) are not covered by automated tests; manual smoke test needed.
+- Interactive UI flows at browser level are covered by Playwright (`npm run test:ui`); native WebView2, tray, and real service login flows are not.
 - Windows Hello prompt and WebView2 COM callbacks were only observed with the app running, not per feature.
 - Full visual equivalence: functionally equivalent UI, but simpler DOM/CSS and ES modules than the original 4,935-line script.
 - MSI bundle (`--bundles msi`) is now built (3.4 MiB) alongside NSIS (2.2 MiB); all 19 compressed UI assets were verified inside `ramerame.exe`. Installing the MSI on a clean Windows machine is still untested.

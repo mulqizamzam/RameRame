@@ -4,25 +4,17 @@ Kumpulan masalah yang paling sering muncul plus batasan yang memang disengaja. L
 
 ## 1. Masalah build dan tes
 
-### `npm test` gagal dengan `ENOENT` atau "public command names differ"
+### `npm test` gagal dengan "rustc is required to run the Rust tests"
 
-`tests/contracts.mjs` membaca repositori asli dari path absolut:
+Pasang Rust stabil dan pastikan `cargo`/`rustc` ada di `PATH`. Gate kontrak juga memvalidasi `tests/contract.snapshot.json` yang ikut tersimpan; perbandingan opsional terhadap checkout Sodium asli hanya berjalan bila `RAMERAME_OLD_ROOT` (atau `/home/administrator/workspace/Sodium/`) tersedia.
 
-```
-/home/administrator/workspace/Sodium/
-```
-
-Jika folder itu tidak ada, tes kontrak tidak bisa berjalan. Solusinya:
-
-- pastikan repositori asli tersedia di path tersebut (baca saja, jangan diubah); atau
-- sadari bahwa mengubah path akan mengubah patokan kontrak — lakukan hanya jika Anda memang bermigrasi.
-
-Perintah yang lulus di host pengembangan:
+Contoh keluaran lulus:
 
 ```
-ok - 54 commands, 16 events, 23 config keys and bridge reports match the original
-test result: ok. 15 passed; 0 failed
-test result: ok. 3 passed; 0 failed
+ok - frozen contract: 55 commands, 16 events, 23 config keys, version 0.16.1
+test result: ok. 18 passed; 0 failed   # core
+test result: ok. 6 passed; 0 failed    # util
+ok - all 6 test gates passed
 ```
 
 ### `cargo build` gagal di Linux: `gdk-3.0` tidak ditemukan
@@ -147,6 +139,6 @@ Syarat ganda: jendela ≥ **1180 px logis** dan monitor ≥ **1280 px logis**. P
 
 - Perilaku runtime Windows: callback COM WebView2, prompt Windows Hello, tray.
 - Kesetaraan visual penuh dengan skrip 4.935 baris asli.
-- Build installer/rilis belum dijalankan dari snapshot repositori ini.
+- Installer Windows NSIS/MSI sudah dibangun lokal di Windows; instalasi bersih di VM dan code signing masih perlu diverifikasi untuk rilis publik.
 
 English version: [Troubleshooting](troubleshooting.en.md).

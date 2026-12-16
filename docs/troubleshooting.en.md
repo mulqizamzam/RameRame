@@ -4,22 +4,17 @@ Common problems and intentional limits. See also [Operations](OPERATIONS.md) and
 
 ## 1. Build and test problems
 
-### `npm test` fails with `ENOENT` or "public command names differ"
+### `npm test` fails with "rustc is required to run the Rust tests"
 
-`tests/contracts.mjs` reads the original repository from the absolute path:
+Install Rust (stable) and make sure `cargo`/`rustc` are on `PATH`. The contract gates also validate the checked-in `tests/contract.snapshot.json`; the optional comparison against the original Sodium checkout only runs when `RAMERAME_OLD_ROOT` (or `/home/administrator/workspace/Sodium/`) exists.
 
-```
-/home/administrator/workspace/Sodium/
-```
-
-If that folder is absent, the contract test cannot run. Either keep the original repo at that path (read-only), or note that changing the path changes the contract baseline — do that only when you really are migrating.
-
-Commands that pass on the development host:
+Representative passing output:
 
 ```
-ok - 54 commands, 16 events, 23 config keys and bridge reports match the original
-test result: ok. 15 passed; 0 failed
-test result: ok. 3 passed; 0 failed
+ok - frozen contract: 55 commands, 16 events, 23 config keys, version 0.16.1
+test result: ok. 18 passed; 0 failed   # core
+test result: ok. 6 passed; 0 failed    # util
+ok - all 6 test gates passed
 ```
 
 ### `cargo build` fails on Linux: `gdk-3.0` not found
@@ -144,6 +139,6 @@ Double gate: window ≥ **1180 logical px** and monitor ≥ **1280 logical px**.
 
 - Windows runtime behavior: WebView2 COM callbacks, Windows Hello prompt, tray.
 - Full visual equivalence with the original 4,935-line script.
-- No installer/release was built from this repository snapshot.
+- Windows NSIS/MSI installers were built locally on Windows; clean-VM install and code signing remain to be verified for a public release.
 
 Versi bahasa Indonesia: [Troubleshooting](troubleshooting.id.md).

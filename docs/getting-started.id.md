@@ -2,7 +2,7 @@
 
 Panduan ini untuk pembaca yang belum pernah memakai RameRame. Kita akan menyiapkan lingkungan, menjalankan aplikasi, menambahkan layanan pertama, dan mengenal tombol yang paling sering dipakai.
 
-> **Catatan penting:** target aplikasi adalah **Windows 10/11 + WebView2**. Build installer belum pernah dijalankan dari snapshot repositori ini, jadi cara paling pasti untuk mencoba adalah membangun dari sumber di Windows.
+> **Catatan penting:** target aplikasi adalah **Windows 10/11 + WebView2**. Installer rilis (NSIS `.exe` dan MSI) dihasilkan oleh build Windows; build lokal Windows sudah diverifikasi, sedangkan instalasi bersih di VM dan code signing masih menunggu untuk distribusi publik.
 
 ## 1. Pahami dulu apa yang Anda butuhkan
 
@@ -48,9 +48,10 @@ npm run check:build
 Jika `npm test` lulus, Anda akan melihat baris seperti:
 
 ```
-ok - 54 commands, 16 events, 23 config keys and bridge reports match the original
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+ok - frozen contract: 55 commands, 16 events, 23 config keys, version 0.16.1
+test result: ok. 18 passed; 0 failed   # core
+test result: ok. 6 passed; 0 failed    # util
+ok - all 6 test gates passed
 ```
 
 Artinya kontrak aplikasi masih sesuai dan logika inti berjalan.

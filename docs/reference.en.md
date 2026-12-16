@@ -233,7 +233,7 @@ Common log events: `startup`, `health-config-ok|health-config-empty`, `health-no
 | `PIN_COOLDOWN_MS` | 30000 | PIN brake duration |
 | `MAX_LOG_BYTES` | 524288 | Log rotation threshold |
 | `ADBLOCK_VERSION` | `1.1.0` | Adblock script version |
-| `ADBLOCK_SHA256` | `c616e7efe6cc3a899fc66214069caad7a7e83b3b65cdf329985d27c7a7b6cd68` | Adblock script pin |
+| `ADBLOCK_SHA256` | `bff65e75538e74de1fcbcbc8c49517ab3e01e6282e8e33c09e18ffd00cad123f` | Adblock script pin |
 | App version | `0.16.1` | `package.json` = `tauri.conf.json` |
 
 ## 7. Validation rules

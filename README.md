@@ -17,6 +17,8 @@ Mulai dari [panduan memulai](docs/getting-started.id.md), lalu [panduan pengguna
 
 ## Singkatnya: apa yang dilakukan aplikasi ini?
 
+> **Slot rilis kosong.** Repositori belum memiliki halaman unduhan biner tetap; installer Windows `.exe` dan `.msi` dibangun dari sumber (`npm run tauri -- build --bundles nsis,msi`).
+
 RameRame membuka banyak layanan web (WhatsApp, Telegram, YouTube, Gmail, dan 27 lainnya) di dalam **satu jendela desktop**, masing-masing berupa WebView tersendiri dengan profil login sendiri.
 
 - Satu layanan aktif di tengah; layanan lain "diparkir" di koordinat `-32000` (masih hidup, bukan ditutup) sehingga sesi login dan halaman tetap berjalan.
@@ -124,14 +126,14 @@ docs/                     dokumentasi bilingual + OPERATIONS.md
 
 ## Verifikasi yang sudah dilakukan
 
-- `npm test` → lulus (`TEST_EXIT:0`), termasuk 18/18 tes `core` dan 5/5 tes `util`; `cargo test --lib` → 28/28 lulus.
+- `npm test` → lulus (`TEST_EXIT:0`), termasuk 18/18 tes `core` dan 6/6 tes `util`; `cargo test --lib` → 29/29 lulus.
 - `node --check` untuk semua file JS → lulus lewat `npm run lint` di CI.
 - `cargo check --release` untuk target Windows → lulus (Rust 1.100.1, MSVC toolchain).
 - Installer NSIS dibangun di Windows 10/11: `RameRame_0.16.1_x64-setup.exe` (2,2 MiB), dipasang senyap, aplikasi terbuka dengan jendela "RameRame" dan menulis `ramerame.log` (`startup`, `health-config-ok/empty`).
 
 ## Belum diverifikasi
 
-- Alur interaktif di UI (tambah layanan, login, notifikasi, split view, tray) belum diuji otomatis; perlu smoke test manual.
+- Alur interaktif level browser sudah diuji otomatis dengan Playwright (`npm run test:ui`); alur dengan WebView2 native, tray, dan login layanan nyata belum tercakup.
 - Prompt Windows Hello dan callback COM WebView2 hanya terverifikasi saat aplikasi terbuka, bukan per fitur.
 - Kesetaraan visual penuh: UI fungsional setara, tetapi memakai DOM/CSS dan ES module yang lebih sederhana daripada skrip 4.935 baris asli.
 - Bundle MSI (`--bundles msi`) sudah dibangun (3,4 MiB) bersama NSIS (2,2 MiB); isi aset UI terverifikasi tertanam di `ramerame.exe`. Instalasi MSI di Windows bersih belum diuji.

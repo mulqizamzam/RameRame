@@ -173,7 +173,7 @@ UI: listen("notif-added") → inboxItems, badge
 - **IPC least privilege:** `capabilities/default.json` hanya mencantumkan `webviews: ["ui"]`, bukan `windows: ["main"]`; aturan window juga akan mencocokkan child webview, sehingga halaman layanan tidak mendapat izin IPC.
 - **CSP** di `tauri.conf.json`: `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-src 'none'`; GitHub hanya di `connect-src`. Tidak ada script inline atau inline event handler (`tests/lint.mjs` memeriksanya).
 - **Validasi:** id `[a-z0-9-]{1,64}`, URL http/https, warna hex, batas impor (200 layanan, 80/2048 karakter, 16 MB).
-- **Adblock:** hash SHA-256 tunggal `c616e7e...cd68` dipakai oleh UI, import guard, dan tes. Skrip tanpa hash cocok ditolak; manifest lama tanpa `sha256` masih diterima asal hash skrip cocok dengan pin.
+- **Adblock:** hash SHA-256 tunggal `bff65e75...123f` dipakai oleh UI, import guard, dan tes. Skrip tanpa hash cocok ditolak; manifest lama tanpa `sha256` masih diterima asal hash skrip cocok dengan pin.
 - **No eval:** `tests/lint.mjs` melarang `eval(`, `new Function(`, URL `javascript:`, dan PAT GitHub di teks yang dilacak.
 
 ## 9.1 Diagnostik lokal
