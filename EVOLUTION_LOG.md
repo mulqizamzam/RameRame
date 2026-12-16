@@ -366,3 +366,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: verifikasi count kontrak tetap 24 pada CI.
 - Candidate rejected this round: tidak ada.
+
+## Iteration 2/20 — Jadikan pemulihan cadangan pra-impor tersedia di quick palette
+- Feature/Change: perintah quick palette `restore-backup` kini muncul saat cadangan `ramerame.preImportBackup` valid, tanpa harus membuka Pengaturan → Data.
+- Rationale: alur pemulihan sebelumnya tersembunyi di panel; pengguna yang ingin membatalkan impor perlu jalan cepat dan dapat ditemukan dari `>restore`.
+- Files touched: `ui/js/quick.js`, `ui/js/settings.js` (helper availability), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Approach: tambahkan helper `restoreBackupAvailable()` berbasis `parseImportBackup`, daftarkan command secara kondisional, dan gunakan handler `restoreBackup` yang sudah ada.
+- Verification: test PASS bersama commit; lint PASS; typecheck PASS; check:build PASS.
+- Status: DONE.
+- Follow-up: tambahkan Playwright test untuk visibilitas command ini.
+- Candidate rejected this round: tombol reset filter baru; sudah ada di iterasi sebelumnya dan cakupannya tumpang tindih.
