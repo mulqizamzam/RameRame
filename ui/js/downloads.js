@@ -142,7 +142,13 @@ export async function openDownloads() {
   const paths = S.downloads.map((d) => d.path).filter(Boolean);
   if (paths.length) {
     const found = await invoke("files_exist", { paths }).catch(() => null);
-    if (Array.isArray(found)) stalePaths = new Set(paths.filter((path, i) => found[i] === false));
+    // A failed existence check must not keep markers from an earlier opening:
+    // otherwise a file deleted or restored since then shows the wrong action.
+    stalePaths = Array.isArray(found)
+      ? new Set(paths.filter((path, i) => found[i] === false))
+      : new Set();
+  } else {
+    stalePaths = new Set();
   }
   const live = await invoke("download_live_ids").catch(() => null);
   if (Array.isArray(live)) {
@@ -168,6 +174,7 @@ export function wireDownloads() {
     const [path, source, success] = event.payload || [];
     if (success && path) {
       const pathText = String(path);
+      stalePaths.delete(pathText);
       const existing = S.downloads.find((item) => item.path === pathText);
       const runningRow = [...S.running.values()].find((row) => row.path === pathText);
       if (existing) {

@@ -866,6 +866,12 @@ assert.match(serviceSrcForSearch,
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
   /manageClearFilter[\s\S]{0,360}el\("manageFilter"\)\.value = ""[\s\S]{0,160}el\("manageStatus"\)\.value = "all"[\s\S]{0,120}el\("manageFilter"\)\?\.focus\(\)/,
   "service manager clear filter must reset search and status then focus search");
+const downloadsSrcForStale = readFileSync(new URL("../ui/js/downloads.js", import.meta.url), "utf8");
+assert.match(downloadsSrcForStale,
+  /stalePaths = Array\.isArray\(found\)\s*\? new Set\(paths\.filter\(\(path, i\) => found\[i\] === false\)\)\s*: new Set\(\);/,
+  "downloads must not keep stale file markers after a failed existence check");
+assert.match(downloadsSrcForStale, /const pathText = String\(path\);\s*stalePaths\.delete\(pathText\);/,
+  "a freshly finished download must clear any stale marker for that path");
 assert.match(panelsSrc, /const open = PANELS\.some[\s\S]{0,180}if \(!open\) lastFocus = document\.activeElement;/,
   "opening a replacement panel must keep the original focus trigger");
 assert.match(panelsSrc, /const focusTarget = lastFocus;\s*lastFocus = null;[\s\S]{0,1600}focusTarget\.focus\(\)/,

@@ -91,3 +91,10 @@
 - Perubahan : `ui/js/health.js` (cek `log-size`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Ambang mengikuti `MAX_LOG_BYTES` di `src-tauri/src/util.rs` (512 * 1024). Check `log-size` selalu hadir saat snapshot shell tersedia.
+
+## Iteration 8/20 — Bersihkan penanda berkas unduhan yang basi
+- Status : success
+- Tujuan : Mencegah penanda “Berkas tidak ditemukan” terbawa dari pemeriksaan sebelumnya saat `files_exist` gagal, dan menghapusnya setelah unduhan selesai.
+- Perubahan : `ui/js/downloads.js` (`openDownloads`, `download-finished`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Saat hasil pemeriksaan tidak array, semua penanda basi dihapus alih-alih mempertahankan status lama.
