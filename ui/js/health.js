@@ -1,3 +1,5 @@
+import { formatBytes } from "./core.js";
+
 const LEVELS = ["ok", "warn", "fail"];
 const ERROR_WINDOW_MS = 15 * 60 * 1000;
 
@@ -226,6 +228,8 @@ const LABELS = { ok: "OK", warn: "PERHATIAN", fail: "GAGAL" };
 export function formatHealthReport(report) {
   const data = report && typeof report === "object" ? report : {};
   const counts = data.counts || {};
+  const storage = data.storage || {};
+  const exists = (value) => (value ? "ada" : "tidak ada");
   const lines = [
     "RameRame v" + (data.version || "?") + " — " + String(data.overall || "?").toUpperCase(),
     "Waktu: " + new Date(Number(data.generatedAt) || 0).toLocaleString("id-ID"),
@@ -234,6 +238,12 @@ export function formatHealthReport(report) {
       + (counts.alive || 0),
     "Unduhan aktif: " + (counts.downloads || 0) + "; notifikasi tersimpan: "
       + (counts.notifications || 0),
+    "Penyimpanan: folder data " + exists(storage.appDataDir)
+      + "; config " + exists(storage.config)
+      + "; cadangan config " + exists(storage.configBackup)
+      + "; notifikasi " + exists(storage.notifications)
+      + "; cadangan notifikasi " + exists(storage.notificationsBackup)
+      + "; log " + formatBytes(storage.logBytes),
     "",
     "Pemeriksaan:",
     ...(Array.isArray(data.checks) ? data.checks : []).map((check) =>

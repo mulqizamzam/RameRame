@@ -70,3 +70,10 @@
 - Perubahan : `ui/index.html`, `ui/js/settings.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed; `npm test` passed.
 - Catatan : Tombol tersembunyi saat filter kosong dan mengembalikan fokus ke kolom pencarian setelah reset.
+
+## Iteration 5/20 — Laporan diagnostik memuat status penyimpanan
+- Status : success
+- Tujuan : Menyertakan fakta penyimpanan lokal (folder data, config, cadangan, notifikasi, ukuran log) dalam laporan diagnostik yang disalin.
+- Perubahan : `ui/js/core.js` (`formatBytes`), `ui/js/downloads.js` (pakai helper bersama), `ui/js/health.js` (bagian `Penyimpanan`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Tidak ada data sensitif baru; hanya boolean keberadaan berkas dan ukuran log. Helper `formatBytes` kini menghilangkan duplikasi di modul unduhan.

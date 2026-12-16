@@ -300,6 +300,15 @@ export async function copyTextWithFallback(text) {
   area.remove();
   return copied;
 }
+
+/** @param {number|string|null|undefined} value */
+export function formatBytes(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return "?";
+  if (n < 1024) return n + " B";
+  if (n < 1048576) return (n / 1024).toFixed(0) + " KB";
+  return (n / 1048576).toFixed(1) + " MB";
+}
 /**
  * Return a copy of the service list with one entry moved by delta positions.
  * Missing ids and out-of-range moves leave the order unchanged.

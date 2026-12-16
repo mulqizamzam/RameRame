@@ -1,7 +1,7 @@
 import { el, invoke, listen, S, saveDownloads, scheduleSave, write } from "./store.js";
 import { closePanels, openPanel } from "./panels.js";
 import { emptyState, toast } from "./ui.js";
-import { baseName, filterDownloads, installerMatchesAsset } from "./core.js";
+import { baseName, filterDownloads, formatBytes, installerMatchesAsset } from "./core.js";
 
 let stalePaths = new Set();
 
@@ -9,13 +9,6 @@ function nameOf(source) {
   if (source === "link-popup") return "Popup link";
   if (source === "ramerame-update") return "Update RameRame";
   return S.services.find((s) => s.id === source)?.name || source || "Layanan";
-}
-function bytes(value) {
-  const n = Number(value);
-  if (!Number.isFinite(n) || n < 0) return "?";
-  if (n < 1024) return n + " B";
-  if (n < 1048576) return (n / 1024).toFixed(0) + " KB";
-  return (n / 1048576).toFixed(1) + " MB";
 }
 function unseen() { return S.downloads.filter((d) => d.status === "completed" && d.time > S.dlSeenAt).length; }
 
@@ -84,8 +77,8 @@ export function renderDownloads() {
     const meta = document.createElement("div");
     meta.className = "meta";
     const pct = row.total > 0 ? Math.round(row.received / row.total * 100) + "% · " : "";
-    const speed = row.speed > 0 ? " · " + bytes(row.speed) + "/dtk" : "";
-    meta.textContent = nameOf(row.source) + " · " + pct + bytes(row.received) + speed
+    const speed = row.speed > 0 ? " · " + formatBytes(row.speed) + "/dtk" : "";
+    meta.textContent = nameOf(row.source) + " · " + pct + formatBytes(row.received) + speed
       + (stale ? " · Berkas tidak ditemukan" : "") + (row.reason ? " · " + row.reason : "");
     card.append(title, meta);
     if (row.status === "downloading" || row.status === "paused" || row.status === "interrupted") {

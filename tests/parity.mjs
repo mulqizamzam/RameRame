@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   ADBLOCK_SHA256, ADBLOCK_VERSION, adblockReportTrusted, adblockTrusted, closeCommand, computeMute, filterDownloads, filterNotices,
-  CFG_KEYS, SETTING_LABELS, baseName, capDownloadHistory, compareVersions, copyTextWithFallback, describeImportSummary, duplicateName, duplicateUrlService, hostOf, iconSizeValue, importRevision, installerMatchesAsset, listNavigationIndex, loadMute,
+  CFG_KEYS, SETTING_LABELS, baseName, capDownloadHistory, compareVersions, copyTextWithFallback, describeImportSummary, duplicateName, duplicateUrlService, formatBytes, hostOf, iconSizeValue, importRevision, installerMatchesAsset, listNavigationIndex, loadMute,
   lockIdleMinutes, maxAliveValue,
   mergeNotice, mergeNoticeLists, movedServiceOrder, normalizePin, notifModeOf, pickInstallerAsset, plainObject,
   filterManagedServices, parseImportBackup, quickMatchScore, safeColor, sameGroupName, saveRetryDelay, serviceAriaLabel, splitRatioForKey, summarizeImport, themeModeValue, validHttpsUrl, validPinText, validServiceGroup, validServiceName, validServiceUrl, zoomScale,
@@ -251,7 +251,14 @@ assert.ok(healthy.checks.some((check) => check.id === "runtime-sync" && check.le
 const healthText = formatHealthReport(healthy);
 assert.match(healthText, /RameRame v0\.16\.1 — OK/);
 assert.match(healthText, /Tidak ada/);
+assert.match(healthText, /Penyimpanan: folder data ada; config ada; cadangan config ada; notifikasi ada; cadangan notifikasi ada; log 200 B/);
 assert.doesNotMatch(healthText, /https?:\/\//, "health text must not expose service URLs");
+assert.equal(formatBytes(0), "0 B");
+assert.equal(formatBytes(1023), "1023 B");
+assert.equal(formatBytes(2048), "2 KB");
+assert.equal(formatBytes(1572864), "1.5 MB");
+assert.equal(formatBytes(-1), "?");
+assert.equal(formatBytes(undefined), "?");
 const drift = buildHealthReport({
   snapshot: { ...healthSnapshot, alive_services: ["service-wa", "service-ghost"],
     active_service: "service-tg", companion_service: null, split_mode: false, tray_ready: false },
