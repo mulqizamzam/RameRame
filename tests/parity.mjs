@@ -1228,3 +1228,7 @@ console.log("ok - browser-side pure logic matches original behavioral cases");
 assert.match(readFileSync(new URL("../ui/js/downloads.js", import.meta.url), "utf8"),
   /toastUndo\("Riwayat unduhan dihapus", "Urungkan"[\s\S]{0,400}S\.downloads\.splice\(Math\.max\(0, index\), 0, removed\)/,
   "deleting a download history row must offer an in-place undo");
+
+assert.match(readFileSync(new URL("../ui/js/services.js", import.meta.url), "utf8"),
+  /export async function reloadActiveService\(\)[\s\S]{0,400}invoke\("reload_service"\)[\s\S]{0,350}Gagal memuat ulang layanan/,
+  "reload helper must report command failures");

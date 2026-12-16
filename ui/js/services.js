@@ -246,6 +246,21 @@ export async function copyEditorUrl() {
   toast(copied ? "URL layanan disalin." : "Gagal menyalin URL layanan.");
 }
 
+export async function reloadActiveService() {
+  if (!S.activeId) {
+    toast("Tidak ada layanan aktif untuk dimuat ulang.");
+    return false;
+  }
+  try {
+    await invoke("reload_service");
+    toast("Layanan aktif dimuat ulang.");
+    return true;
+  } catch (error) {
+    toast("Gagal memuat ulang layanan: " + String((error && error.message) || error));
+    return false;
+  }
+}
+
 export function clearEditorSession() {
   if (!editing) return;
   const service = editing;

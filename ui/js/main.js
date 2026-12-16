@@ -1,7 +1,7 @@
 import { ZOOM_STEPS, copyTextWithFallback, listNavigationIndex, lockIdleMinutes, manualMuteUntil, maxAliveValue, notifModeOf, zoomScale } from "./core.js";
 import { CATALOG, applyDiskConfig, el, flushSave, hydrate, invoke, listen, markOnboarded, pushMaxAlive, pushPinned, pushPolicies, read, S, saveDownloads, saveServices, saveSplit, scheduleSave, write } from "./store.js";
 import { ACTION_MENUS, closeActionMenus, openPanel, closePanels, wirePanelDismiss, askConfirm } from "./panels.js";
-import { renderPicker, renderServices, switchTo, addCustom, togglePin, openEditor, toggleDisabled, openPermDialog, savePermDialog, contextAction, updateBadge, openServiceList, renderServiceList, wireRailKeys } from "./services.js";
+import { renderPicker, renderServices, switchTo, addCustom, togglePin, openEditor, toggleDisabled, openPermDialog, savePermDialog, contextAction, updateBadge, openServiceList, renderServiceList, wireRailKeys, reloadActiveService } from "./services.js";
 import { wireNotifications, openInbox } from "./notifications.js";
 import { wireDownloads, openDownloads, renderDlBadge } from "./downloads.js";
 import { applyMute, startMuteTicker, setManual } from "./mute.js";
@@ -108,7 +108,7 @@ function wireChrome() {
     invoke("close_link_popup").catch(() => {});
   });
   el("dlBtn").addEventListener("click", openDownloads);
-  el("reloadBtn").addEventListener("click", () => invoke("reload_service").catch(() => {}));
+  el("reloadBtn").addEventListener("click", reloadActiveService);
   const muteMenu = buildMuteMenu();
   el("muteBtn").addEventListener("click", (event) => {
     event.stopPropagation();

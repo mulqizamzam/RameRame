@@ -68,6 +68,7 @@ def mock_script():
     calls.push({ name, args });
     if (name === 'save_config' && saveFailures > 0) { saveFailures -= 1; throw new Error('disk write failed'); }
     if (name === 'lock_status') return { configured: false, hello_on: false };
+    if (name === 'reload_service' && window.__RAME_MOCK__.failReload) throw new Error('reload failed');
     if (name === 'autostart_status') return autostartEnabled;
     if (name === 'set_autostart') { autostartEnabled = !!(args && args.enabled); return null; }
     if (name === 'tray_ready') return true;
@@ -86,6 +87,7 @@ def mock_script():
     configBackup: null,
     loadConfig: null,
     importText: null,
+    failReload: false,
     setSaveFailures(n) { saveFailures = n; },
     emit(name, payload) {
       const handlers = listeners.get(name) || [];
@@ -212,6 +214,31 @@ def test_quick_palette_keyboard(browser, base):
     finally:
         context.close()
     print("ok - quick palette supports Home/End and wrap-around arrow navigation")
+
+
+def test_reload_active_reports_failure_and_success(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          const id = store.S.services[0].id;
+          store.S.activeId = id;
+          window.__RAME_MOCK__.failReload = true;
+          return import('./js/services.js').then((m) => m.reloadActiveService()).then((ok) => {
+            window.__reloadFailedOk = ok;
+          });
+        })""")
+        page.wait_for_function(
+            "document.getElementById('toast').textContent.includes('Gagal memuat ulang layanan')", timeout=3000)
+        assert_eq(page.evaluate("window.__reloadFailedOk"), False, "failed reload reports false")
+        page.evaluate("""() => {
+          window.__RAME_MOCK__.failReload = false;
+          return import('./js/services.js').then((m) => m.reloadActiveService());
+        }""")
+        page.wait_for_function(
+            "document.getElementById('toast').textContent.includes('Layanan aktif dimuat ulang')", timeout=3000)
+    finally:
+        context.close()
+    print("ok - reload active reports both failure and success feedback")
 
 
 def test_quick_open_data_folder(browser, base):
@@ -1052,6 +1079,7 @@ def main():
             test_settings_section_persists(browser, base)
             test_quick_palette(browser, base)
             test_quick_palette_keyboard(browser, base)
+            test_reload_active_reports_failure_and_success(browser, base)
             test_quick_open_data_folder(browser, base)
             test_quick_copy_diagnostics(browser, base)
             test_menu_dismissal(browser, base)
