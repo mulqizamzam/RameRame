@@ -1,7 +1,7 @@
 import { el, invoke, listen, S, saveDownloads, scheduleSave, write } from "./store.js";
 import { closePanels, openPanel } from "./panels.js";
 import { emptyState, toast } from "./ui.js";
-import { baseName, filterDownloads, formatBytes, installerMatchesAsset } from "./core.js";
+import { baseName, copyTextWithFallback, filterDownloads, formatBytes, installerMatchesAsset } from "./core.js";
 
 let stalePaths = new Set();
 
@@ -106,6 +106,10 @@ export function renderDownloads() {
       actions.className = "row";
       if (row.path && !stale) actions.appendChild(button("Buka file", () => invoke("open_file", { path: row.path }).catch((e) => toast(String(e)))));
       if (row.path) actions.appendChild(button("Buka folder", () => invoke("reveal_file", { path: row.path }).catch((e) => toast(String(e)))));
+      if (row.path) actions.appendChild(button("Salin path", async () => {
+        const copied = await copyTextWithFallback(row.path);
+        toast(copied ? "Path unduhan disalin." : "Gagal menyalin path unduhan.");
+      }));
       if (row.doneRef) actions.appendChild(button("Hapus", () => {
         S.downloads = S.downloads.filter((item) => item !== row.doneRef);
         saveDownloads();

@@ -168,3 +168,10 @@
 - Perubahan : `ui/js/panels.js` (abaikan klik yang berasal dari dalam picker/drawer), `tests/ui_playwright.py` (`test_manager_controls`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `PYTHONDONTWRITEBYTECODE=1 npm run test:ui` passed (8 tes Playwright); `npm test` passed; `npm run lint` passed; `npm run typecheck` passed.
 - Catatan : Ditemukan oleh tes baru: panel edit sempat terbuka lalu tertutup seketika. Klik di luar panel tetap menutup seperti sebelumnya.
+
+## Iteration 19/20 — Tombol salin path unduhan
+- Status : success
+- Tujuan : Memudahkan pengguna menyalin lokasi berkas unduhan (termasuk yang gagal) dari kartu unduhan dengan umpan balik.
+- Perubahan : `ui/js/downloads.js` (tombol “Salin path” + helper clipboard), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Tombol muncul bila `row.path` ada, terlepas dari status selesai atau gagal.

@@ -908,6 +908,9 @@ assert.match(downloadsSrcForStale,
 assert.match(readFileSync(new URL("../ui/js/notifications.js", import.meta.url), "utf8"),
   /el\("inboxClearFilter"\)\?\.addEventListener\("click",[\s\S]{0,160}el\("inboxFilter"\)\.value = ""[\s\S]{0,120}el\("inboxFilter"\)\?\.focus\(\)/,
   "inbox search must have a one-click reset that returns focus");
+assert.match(downloadsSrcForStale,
+  /if \(row\.path\) actions\.appendChild\(button\("Salin path", async \(\) => \{\s*const copied = await copyTextWithFallback\(row\.path\);\s*toast\(copied \? "Path unduhan disalin\." : "Gagal menyalin path unduhan\."\);/,
+  "download rows with a path must offer copy-path with explicit feedback");
 assert.match(panelsSrc, /const open = PANELS\.some[\s\S]{0,180}if \(!open\) lastFocus = document\.activeElement;/,
   "opening a replacement panel must keep the original focus trigger");
 assert.match(panelsSrc,
