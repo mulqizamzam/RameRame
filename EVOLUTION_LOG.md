@@ -78,7 +78,14 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 11/20 — Placeholder
+## Iterasi 11/20 — Ringkasan URL duplikat di pengelola layanan
+- Feature/Change: bagian "Kelola layanan" kini menampilkan baris "N URL duplikat terdeteksi" (hanya saat ada) di atas daftar, melengkapi peringatan per-baris yang sudah ada.
+- Rationale: pengguna tahu jumlah total duplikat tanpa membaca satu per satu; berguna saat import layanan banyak.
+- Files touched: `ui/index.html`, `ui/js/settings.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 12/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

@@ -371,6 +371,12 @@ assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "
   /data-docs[\s\S]{0,400}invoke\("reveal_file"/,
   "diagnostics must offer documentation links that reveal the local docs folder");
 assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /manageDuplicates[\s\S]{0,120}hidden/,
+  "the service manager must expose a hidden duplicate-URL summary line");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /N URL duplikat terdeteksi/,
+  "the service manager must summarise duplicate-URL detections");
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
   /diagHelpDocs[\s\S]{0,300}diagHelpReference/,
   "the diagnostics tab must link troubleshooting, user guide, and technical reference docs");
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),

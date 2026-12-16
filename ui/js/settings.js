@@ -83,6 +83,19 @@ export function paintManage() {
     manageCount.textContent = manageCountLabel(items.length, S.services.length,
       Boolean(String(query || "").trim()) || status !== "all");
   }
+  const duplicates = el("manageDuplicates");
+  if (duplicates) {
+    let dupCount = 0;
+    const seenUrls = new Map();
+    for (const service of S.services) {
+      const key = (service.url || "").trim().toLowerCase();
+      if (!key) continue;
+      seenUrls.set(key, (seenUrls.get(key) || 0) + 1);
+    }
+    for (const count of seenUrls.values()) if (count > 1) dupCount += count - 1;
+    duplicates.textContent = dupCount ? dupCount + " URL duplikat terdeteksi" : "";
+    duplicates.hidden = !dupCount;
+  }
   for (const service of items) {
     const index = S.services.indexOf(service);
     const group = String(service.group || "").trim();
