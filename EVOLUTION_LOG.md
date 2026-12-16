@@ -557,3 +557,21 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: verifikasi akhir loop 20 iterasi.
 - Candidate rejected this round: mengubah default zoom global; perilaku tersebut sudah tercakup oleh kontrol reset di Pengaturan Tampilan.
+
+---
+
+## Verifikasi akhir loop 20 iterasi (2026-12-17)
+- Status iterasi: **20/20 DONE**, **0 PARTIAL**, **0 BLOCKED**.
+- Ringkasan fitur: sinkronisasi dokumentasi 24 kunci config; quick palette Help, salin laporan diagnostik, edit/pin/duplikat/reset zoom layanan aktif; pembersihan cadangan pra-impor; batas waktu jaringan cek update/adblock; timestamp dan kegagalan adblock di Pengaturan serta diagnostik; pengingat tab Pengaturan terakhir; reset semua zoom; filter kelompok, filter URL duplikat, tombol Buka, dan undo hapus di pengelola layanan; lompat ke layanan sumber dari riwayat unduhan; tautan dokumentasi lokal di Bantuan.
+- Verifikasi final:
+  - `npm test` PASS — 6 gerbang: contracts (55 commands, 16 events, 24 config keys, versi 0.16.1), parity, imports (299 named imports / 17 UI modules), config-flow, core (18 tes), util (6 tes).
+  - `npm run lint` PASS — invariants, CSP/capability, sintaks JS, secret scan 79 files.
+  - `npm run typecheck` PASS.
+  - `npm run check:build` PASS — Cargo metadata terkunci + `rustfmt --check`.
+  - `npm run test:ui` PASS — 22 tes Playwright Chromium.
+  - `cargo test --offline --locked` di `src-tauri/` PASS — 29 tes unit Rust.
+  - `npm run tauri -- build --bundles nsis,msi` (Windows, cmd.exe) exit 0 — selesai 44.12 dtk; NSIS 2.22 MiB, MSI 3.39 MiB, `ramerame.exe` release terbangun.
+- Safety point: tag `pre-evolution-20` pada commit `03dddc4`; hasil akhir ditandai tag `post-evolution-20` setelah verifikasi.
+- Tidak dilakukan push/PR.
+- Keterbatasan yang tersisa (tidak diverifikasi loop ini): instalasi MSI/NSIS di Windows bersih, runtime WebView2 native/tray/Windows Hello, penandatanganan installer, pengujian fuzz, serta pembaruan menyeluruh user guide untuk seluruh fitur baru.
+- Catatan riwayat: dua commit perantara log-only (`dd8707d`) dan revert-nya (`8ca4809`) masih ada di riwayat, tetapi tidak memengaruhi isi kode akhir; semua commit iterasi final memakai pesan `evolve(N/20)`.
