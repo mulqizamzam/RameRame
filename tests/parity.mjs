@@ -379,6 +379,9 @@ assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
   /URL duplikat terdeteksi/,
   "the service manager must summarise duplicate-URL detections");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /export function clearImportBackup\(\)[\s\S]{0,400}localStorage\.removeItem\("ramerame\.preImportBackup"\)/,
+  "settings must offer explicit pre-import backup cleanup");
 assert.match(readFileSync(new URL("../ui/js/lock.js", import.meta.url), "utf8"),
   /lockAutoHint[\s\S]{0,300}terkunci otomatis/,
   "security settings must explain the auto-lock deadline in plain text");
@@ -736,6 +739,9 @@ assert.match(splitSrc, /const ratio = splitRatioForKey\(event\.key, S\.splitRati
   "split divider keyboard handling must use the bounded ratio helper");
 assert.match(splitSrc, /companionClose"\)\.addEventListener\("click", \(\) => exitSplit\(\)\)/,
   "closing the companion must leave split view");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /export function clearImportBackup\(\)[\s\S]{0,400}localStorage\.removeItem\("ramerame\.preImportBackup"\)/,
+  "settings must offer explicit pre-import backup cleanup");
 assert.match(readFileSync(new URL("../ui/js/lock.js", import.meta.url), "utf8"),
   /ramerame\.lockAuto[\s\S]{0,160}scheduleSave\(\)/, "auto-lock setting must persist");
 assert.match(readFileSync(new URL("../ui/js/mute.js", import.meta.url), "utf8"),
@@ -744,6 +750,9 @@ assert.match(readFileSync(new URL("../ui/js/mute.js", import.meta.url), "utf8"),
 const lockRs = readFileSync(new URL("../src-tauri/src/lock.rs", import.meta.url), "utf8");
 assert.match(lockRs, /pub fn lock_hello_disable\([\s\S]{0,700}unlock\(&store, &pin\)/,
   "disabling Hello must require the PIN");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /export function clearImportBackup\(\)[\s\S]{0,400}localStorage\.removeItem\("ramerame\.preImportBackup"\)/,
+  "settings must offer explicit pre-import backup cleanup");
 assert.match(readFileSync(new URL("../ui/js/lock.js", import.meta.url), "utf8"),
   /lock_hello_disable", \{ pin: el\("lockOldPin"\)\.value\.trim\(\) \}/,
   "UI must pass the PIN when disabling Hello");
@@ -911,12 +920,21 @@ assert.match(bootSrc, /listen\("link-clicked", \(event\) => \{\s*if \(S\.appLock
   "link events must not open panels before unlock");
 assert.match(bootSrc, /listen\("mute-toggle"[\s\S]{0,320}applyMute\(\);[\s\S]{0,160}if \(S\.muteOn && S\.muteCfg\.manualOn\) setManual\(0\); else setManual\(60\);/,
   "tray mute must evaluate current mute state before toggling");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /export function clearImportBackup\(\)[\s\S]{0,400}localStorage\.removeItem\("ramerame\.preImportBackup"\)/,
+  "settings must offer explicit pre-import backup cleanup");
 assert.match(readFileSync(new URL("../ui/js/lock.js", import.meta.url), "utf8"),
   /listen\("lock-app", \(\) => \{\s*if \(!S\.lockReady \|\| S\.appLocked\) return;/,
   "tray lock events must wait for gate readiness");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /export function clearImportBackup\(\)[\s\S]{0,400}localStorage\.removeItem\("ramerame\.preImportBackup"\)/,
+  "settings must offer explicit pre-import backup cleanup");
 assert.match(readFileSync(new URL("../ui/js/lock.js", import.meta.url), "utf8"),
   /export async function initGate\(\)[\s\S]{0,320}cannot be read/,
   "init gate must fail closed when lock status cannot be read");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /export function clearImportBackup\(\)[\s\S]{0,400}localStorage\.removeItem\("ramerame\.preImportBackup"\)/,
+  "settings must offer explicit pre-import backup cleanup");
 assert.match(readFileSync(new URL("../ui/js/lock.js", import.meta.url), "utf8"),
   /export async function unlockApp\(\)[\s\S]{0,240}catch \{[\s\S]{0,140}message\("Gagal membuka kunci\."\);[\s\S]{0,100}return;/,
   "unlock must keep the lock screen when native unlock fails");

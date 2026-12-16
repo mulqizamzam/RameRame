@@ -377,3 +377,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: dokumentasikan daftar perintah quick palette.
 - Candidate rejected this round: perubahan nama file/kosmetik; tidak menambah kemampuan.
+
+## Iteration 3/20 — Tombol buang cadangan sebelum impor
+- Feature/Change: di Pengaturan → Data, cadangan `ramerame.preImportBackup` dapat dihapus eksplisit setelah pengguna selesai memverifikasi hasil impor; tombol hanya muncul bila cadangan valid.
+- Rationale: cadangan otomatis menumpuk di localStorage dan sebelumnya tidak ada jalur UI untuk menghapusnya; pengguna butuh kontrol data lokal yang jelas.
+- Files touched: `ui/index.html`, `ui/js/settings.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Approach: tombol `Hapus cadangan` dengan konfirmasi, menghapus kunci backup, lalu memuat ulang status cadangan.
+- Verification: test PASS (6 gate), lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+- Follow-up: tampilkan ukuran cadangan di status (opsional).
+- Candidate rejected this round: menambah shortcut global baru; berisiko konflik keyboard dan belum ada permintaan pengguna.

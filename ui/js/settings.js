@@ -46,9 +46,13 @@ export function paintSettings() {
     const when = backup.at ? new Date(backup.at).toLocaleString("id-ID") : "waktu tidak diketahui";
     backupInfo.textContent = "Cadangan tersedia dari " + when + " (" + backup.serviceCount + " layanan).";
     restoreBackupButton.hidden = false;
+    const clearBackupButton = el("clearBackup");
+    if (clearBackupButton) clearBackupButton.hidden = false;
   } else {
     backupInfo.textContent = "Belum ada cadangan sebelum impor.";
     restoreBackupButton.hidden = true;
+    const clearBackupButton = el("clearBackup");
+    if (clearBackupButton) clearBackupButton.hidden = true;
   }
   el("lockAuto").value = String(read("ramerame.lockAuto", "15"));
   el("muteSchedOn").checked = !!S.muteCfg.schedOn;
@@ -360,6 +364,16 @@ export async function restoreBackup() {
     });
 }
 
+export function clearImportBackup() {
+  if (!parseImportBackup(read("ramerame.preImportBackup", ""))) { paintSettings(); return; }
+  askConfirm("Hapus cadangan sebelum impor",
+    "Cadangan pemulihan terakhir akan dihapus dari penyimpanan lokal. Konfigurasi saat ini tidak berubah.", () => {
+      try { localStorage.removeItem("ramerame.preImportBackup"); } catch {}
+      paintSettings();
+      toast("Cadangan sebelum impor dihapus.");
+    });
+}
+
 export function wireSettings() {
   const tabs = [...el("settingsPanel").querySelectorAll(".setNavItem")];
   const selectSection = (name, focus = false) => {
@@ -462,5 +476,6 @@ export function wireSettings() {
   el("exportConfig").addEventListener("click", exportConfig);
   el("importConfig").addEventListener("click", importConfig);
   el("restoreBackup").addEventListener("click", restoreBackup);
+  el("clearBackup")?.addEventListener("click", clearImportBackup);
   wireDiagnostics();
 }
