@@ -467,3 +467,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: samakan perilaku toast Undo di menu konteks dengan helper bersama bila diperlukan.
 - Candidate rejected this round: undo penghapusan permanen data lain; tidak ada jalur hapus lain di Pengaturan.
+
+## Iteration 12/20 — Kegagalan pemeriksaan adblock terlihat dan tersimpan
+- Feature/Change: `checkAdblock` kini menyimpan `lastError` dan waktu percobaan terakhir pada `ramerame.ytAdblockInfo` ketika manifest/script gagal diambil atau hash tidak cocok; Pengaturan → Adblock menampilkan pesan `pemeriksaan gagal: <alasan>`, dan toast manual menyebut alasannya.
+- Rationale: sebelumnya kegagalan hanya toast sesaat atau diam pada pemeriksaan terjadwal, sehingga pengguna tidak tahu adblock gagal diperbarui dan tidak ada jejak untuk diagnosis.
+- Files touched: `ui/js/updater.js`, `ui/js/settings.js`, `tests/parity.mjs`, `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Approach: simpan error di info adblock yang sudah dikelola config, bersihkan `lastError` saat sukses, pertahankan perilaku hash pin; test Playwright mensimulasikan `fetch` gagal.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS, `npm run test:ui` PASS (15 tes Playwright).
+- Status: DONE.
+- Follow-up: tampilkan error yang sama di laporan diagnostik bila diperlukan.
+- Candidate rejected this round: retry otomatis adblock; belum ada kebutuhan dan menambah lalu lintas.

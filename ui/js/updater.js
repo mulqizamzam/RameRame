@@ -122,6 +122,7 @@ export async function checkAdblock(manual = false) {
     const version = String(manifest.version || "").trim();
     if (!version) throw new Error("no version");
     S.adblockInfo.lastCheck = Date.now();
+    S.adblockInfo.lastError = "";
     if (compareVersions(version, S.adblockInfo.version || ADBLOCK_VERSION) > 0) {
       const scriptResponse = await fetchWithTimeout(SCRIPT);
       if (!scriptResponse.ok) throw new Error("http " + scriptResponse.status);
@@ -141,8 +142,13 @@ export async function checkAdblock(manual = false) {
     }
     write("ramerame.ytAdblockInfo", JSON.stringify(S.adblockInfo));
     scheduleSave();
-  } catch {
-    if (manual) toast("Gagal memperbarui adblock.");
+  } catch (error) {
+    const message = String((error && error.message) || error || "tidak diketahui");
+    S.adblockInfo.lastCheck = Date.now();
+    S.adblockInfo.lastError = message;
+    write("ramerame.ytAdblockInfo", JSON.stringify(S.adblockInfo));
+    scheduleSave();
+    if (manual) toast("Gagal memperbarui adblock: " + message);
   }
 }
 

@@ -737,6 +737,11 @@ assert.match(updaterSrc, /write\("ramerame\.ytAdblock"[\s\S]{0,140}scheduleSave\
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
   /lastAdblockCheck[\s\S]{0,320}belum pernah dicek/,
   "settings must show the last adblock check time");
+assert.match(updaterSrc, /catch \(error\)[\s\S]{0,500}S\.adblockInfo\.lastError = message[\s\S]{0,200}write\("ramerame\.ytAdblockInfo"/,
+  "failed adblock checks must persist their error for diagnostics");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /adblockError[\s\S]{0,340}pemeriksaan gagal: /,
+  "settings must surface the latest adblock check failure");
 assert.match(updaterSrc, /if \(!validHttpsUrl\(asset\.browser_download_url\)\) throw new Error\("bad update url"\)/,
   "update metadata must be validated before use");
 assert.match(updaterSrc, /if \(!S\.updateUrl \|\| !validHttpsUrl\(S\.updateUrl\)\)/,

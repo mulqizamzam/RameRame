@@ -369,6 +369,22 @@ def test_manager_group_filter(browser, base):
     print("ok - service manager filters by group and clears it with the other filters")
 
 
+def test_adblock_error_surface(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => {
+          window.fetch = async () => { throw new Error('offline'); };
+          return import('./js/updater.js').then((updater) => updater.checkAdblock(true));
+        }""")
+        page.evaluate("import('./js/settings.js').then((m) => m.openSettings('adblock'))")
+        page.wait_for_function(
+            "document.getElementById('adblockInfo').textContent.includes('pemeriksaan gagal: offline')",
+            timeout=3000)
+    finally:
+        context.close()
+    print("ok - adblock failures are shown in settings after persistence")
+
+
 def test_manager_delete_undo(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -502,6 +518,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_adblock_error_surface(browser, base)
             test_manager_delete_undo(browser, base)
             test_download_open_source(browser, base)
             test_diagnostic_autorefresh(browser, base)
