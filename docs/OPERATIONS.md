@@ -12,6 +12,7 @@ database, account, or remote telemetry. All state is local to the user.
 ```bash
 npm install
 npm test              # contracts, behavior, config flow, Rust core + util tests
+npm run test:ui       # real-browser UI interactions (optional: Python Playwright + Chromium)
 npm run lint          # invariants + node --check
 npm run typecheck     # strict checkJs on ui/js/core.js
 npm run check:build   # locked Cargo metadata + rustfmt --check
@@ -89,6 +90,7 @@ flush window. Closing the main window hides to tray instead.
   after the user downloads it.
 - `package-lock.json` pins npm dependencies; CI and release builds install with `npm ci`.
 
-Verification performed for this snapshot: `npm test`, `npm run lint`, `npm run typecheck`,
-`npm run check:build`, `npm run bench` — all pass locally. No deployment or release was
-executed.
+Verification performed for this snapshot: `npm test`, `npm run test:ui` (Python Playwright
++ Chromium), `npm run lint`, `npm run typecheck`, `npm run check:build`, `npm run bench`,
+and a Windows WebView2 runtime smoke test — all pass locally. No deployment or release
+was executed.

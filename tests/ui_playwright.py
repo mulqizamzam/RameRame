@@ -1,0 +1,329 @@
+"""Executable UI interaction tests.
+
+Uses the Python Playwright installation available in the repository environment,
+launching the cached Chromium binary explicitly so no package download is needed.
+The real UI HTML/CSS/ES modules are served over a loopback HTTP server; Tauri IPC
+is replaced by a deterministic in-page mock before application code runs.
+"""
+from __future__ import annotations
+
+import argparse
+import http.server
+import json
+import os
+import socketserver
+import sys
+import threading
+import time
+from pathlib import Path
+
+try:
+    from playwright.sync_api import sync_playwright
+except ModuleNotFoundError as exc:
+    print("skip - Python Playwright is required for UI tests (pip install playwright)", file=sys.stderr)
+    raise SystemExit(2) from exc
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *_args):
+        return
+
+
+class ThreadingServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+
+
+def start_server():
+    handler = lambda *args, **kwargs: QuietHandler(*args, directory=str(ROOT), **kwargs)
+    server = ThreadingServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, f"http://127.0.0.1:{server.server_address[1]}"
+
+
+def browser_executable():
+    explicit = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE")
+    if explicit and Path(explicit).exists():
+        return explicit
+    cache = Path.home() / ".cache" / "ms-playwright"
+    candidates = sorted(cache.glob("chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell"))
+    if candidates:
+        return str(candidates[-1])
+    candidates = sorted(cache.glob("chromium-*/chrome-linux64/chrome"))
+    if candidates:
+        return str(candidates[-1])
+    return None
+
+
+def mock_script():
+    return """
+(() => {
+  const calls = [];
+  const listeners = new Map();
+  let saveFailures = 0;
+  const save = (name, args) => {
+    calls.push({ name, args });
+    if (name === 'save_config' && saveFailures > 0) { saveFailures -= 1; throw new Error('disk write failed'); }
+    if (name === 'lock_status') return { configured: false, hello_on: false };
+    if (name === 'tray_ready') return true;
+    if (name === 'split_gate') return false;
+    if (name === 'app_health') return { version: '0.16.1', config_rev: 0 };
+    if (name === 'download_live_ids') return [];
+    if (name === 'notifications_list') return [];
+    if (name === 'load_config') return null;
+    if (name === 'get_effective_split_ratio') return 0.5;
+    return null;
+  };
+  window.__RAME_MOCK__ = {
+    calls,
+    setSaveFailures(n) { saveFailures = n; },
+    emit(name, payload) {
+      const handlers = listeners.get(name) || [];
+      for (const fn of handlers) fn({ payload });
+    },
+  };
+  window.__TAURI__ = {
+    core: { invoke: async (name, args = {}) => save(name, args) },
+    event: { listen: async (name, fn) => { const arr = listeners.get(name) || []; arr.push(fn); listeners.set(name, arr); return () => {}; } },
+    app: { getVersion: async () => '0.16.1' },
+  };
+  try { localStorage.setItem('ramerame.onboarded', '1'); } catch {}
+})();
+"""
+
+
+def wait_for_app(page):
+    page.wait_for_function("document.getElementById('appVersion').textContent.startsWith('RameRame v')", timeout=15000)
+
+
+def new_page(browser, base):
+    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = context.new_page()
+    page.add_init_script(mock_script())
+    page.goto(base + "/ui/index.html")
+    wait_for_app(page)
+    return context, page
+
+
+def assert_eq(actual, expected, message=""):
+    if actual != expected:
+        raise AssertionError(f"{message}: expected {expected!r}, got {actual!r}")
+
+
+def test_settings_keyboard(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("import('./js/settings.js').then((m) => m.openSettings('layanan'))")
+        assert_eq(page.locator("#setTab-layanan").get_attribute("tabindex"), "0", "active tab is tabbable")
+        assert_eq(page.locator("#setTab-umum").get_attribute("tabindex"), "-1", "inactive tabs are skipped")
+        page.locator("#setTab-layanan").focus()
+        page.keyboard.press("ArrowDown")
+        assert_eq(page.locator("#setTab-umum").get_attribute("aria-selected"), "true", "ArrowDown selects next tab")
+        assert_eq(page.locator("#setTab-umum").get_attribute("tabindex"), "0", "roving tabindex follows selection")
+        assert_eq(page.locator("#setSection-umum").get_attribute("aria-labelledby"), "setTab-umum", "panel is labelled")
+        assert_eq(page.locator("#setSection-umum").get_attribute("role"), "tabpanel")
+        page.keyboard.press("End")
+        assert_eq(page.locator("#setTab-bantuan").get_attribute("aria-selected"), "true", "End selects last tab")
+        page.keyboard.press("Home")
+        assert_eq(page.locator("#setTab-layanan").get_attribute("aria-selected"), "true", "Home selects first tab")
+    finally:
+        context.close()
+    print("ok - settings tabs support keyboard navigation and ARIA state")
+
+
+def test_quick_palette(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+            { id: 'two', name: 'Two', url: 'https://two.test/', color: '#222222', iconColor: '#ffffff' },
+            { id: 'three', name: 'Three', url: 'https://three.test/', color: '#333333', iconColor: '#ffffff' },
+          ];
+          return import('./js/quick.js').then((quick) => quick.openQuick());
+        })""")
+        assert_eq(page.locator("#quickInput").get_attribute("role"), "combobox")
+        assert_eq(page.locator("#quickInput").get_attribute("aria-controls"), "quickList")
+        assert_eq(page.locator("#quickList").get_attribute("role"), "listbox")
+        first = page.locator("#quickList [role=option]").first
+        assert_eq(first.get_attribute("aria-selected"), "true", "first result is selected")
+        active = first.get_attribute("id")
+        assert_eq(page.locator("#quickInput").get_attribute("aria-activedescendant"), active, "active result is announced")
+        page.keyboard.press("ArrowDown")
+        second = page.locator("#quickList [role=option]").nth(1)
+        assert_eq(second.get_attribute("aria-selected"), "true", "ArrowDown moves selection")
+        assert_eq(page.locator("#quickInput").get_attribute("aria-activedescendant"), second.get_attribute("id"),
+                  "active descendant follows keyboard selection")
+    finally:
+        context.close()
+    print("ok - quick palette exposes combobox state and keeps selection visible")
+
+
+def test_menu_dismissal(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("document.getElementById('scrim').hidden = true")
+        page.locator("#dlBtn").click()
+        page.wait_for_selector("#dlPanel:not([hidden])")
+        page.locator("#dlMenuBtn").click()
+        page.wait_for_selector("#dlMenu:not([hidden])")
+        assert_eq(page.locator("#dlMenu").is_visible(), True, "download menu opens")
+        assert_eq(page.locator("#dlMenuBtn").get_attribute("aria-expanded"), "true")
+        page.locator("#dlPanel h2").click()
+        page.wait_for_selector("#dlMenu", state="hidden")
+        assert_eq(page.locator("#dlMenu").get_attribute("hidden"), "", "outside click closes menu")
+        assert_eq(page.locator("#dlMenuBtn").get_attribute("aria-expanded"), "false")
+        page.locator("#dlMenuBtn").click()
+        page.wait_for_selector("#dlMenu:not([hidden])")
+        page.keyboard.press("Escape")
+        page.wait_for_selector("#dlMenu", state="hidden")
+        assert_eq(page.locator("#dlMenuBtn").get_attribute("aria-expanded"), "false", "Escape closes menu")
+    finally:
+        context.close()
+    print("ok - action menus dismiss on outside click and Escape")
+
+
+def test_clipboard_fallback(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => {
+          Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { writeText: async () => { throw new Error('unavailable'); } },
+          });
+          window.__copied = null;
+          document.execCommand = (cmd) => {
+            if (cmd !== 'copy') return false;
+            const area = document.querySelector('textarea[readonly]');
+            if (area) window.__copied = area.value;
+            return true;
+          };
+          document.getElementById('settingsPanel').hidden = false;
+          const diagnostics = document.querySelector('.setSection[data-section="diagnostik"]');
+          document.querySelectorAll('.setSection').forEach((node) => { node.hidden = node !== diagnostics; });
+          return import('./js/diagnostics.js').then((m) => { m.wireDiagnostics(); m.refreshDiagnostics(); });
+        }""")
+        page.evaluate("""() => {
+          window.__copied = null;
+          document.execCommand = (cmd) => {
+            if (cmd !== 'copy') return false;
+            const area = document.querySelector('textarea[readonly]');
+            if (area) window.__copied = area.value;
+            return true;
+          };
+          return import('./js/diagnostics.js').then((m) => { m.wireDiagnostics(); m.refreshDiagnostics(); });
+        }""")
+        page.locator("#diagCopy").click()
+        page.wait_for_function("window.__copied && window.__copied.includes('Pemeriksaan')", timeout=5000)
+        assert_eq(page.locator("textarea[readonly]").count(), 0, "fallback textarea is removed")
+        assert_eq(page.locator("#toast").inner_text(), "Laporan diagnostik disalin.", "success toast is shown")
+    finally:
+        context.close()
+    print("ok - diagnostics copy falls back to temporary textarea")
+
+
+def test_split_divider_keyboard(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => {
+          const store = { splitGate: true, splitOn: true, splitRatio: 0.5, activeId: 'whatsapp' };
+          return import('./js/store.js').then((m) => {
+            Object.assign(m.S, store);
+            return import('./js/split.js');
+          }).then((m) => { m.layoutChrome(); m.wireSplit(); });
+        }""")
+        divider = page.locator("#splitDivider")
+        initial = int(divider.get_attribute("aria-valuenow"))
+        assert_eq(divider.get_attribute("role"), "separator")
+        assert_eq(initial, 50)
+        divider.focus()
+        assert_eq(page.evaluate("document.activeElement.id"), "splitDivider", "divider receives focus")
+        page.keyboard.press("ArrowRight")
+        page.wait_for_function("Number(document.getElementById('splitDivider').getAttribute('aria-valuenow')) > 50", timeout=2000)
+        after_right = int(divider.get_attribute("aria-valuenow"))
+        page.keyboard.press("Home")
+        page.wait_for_function("document.getElementById('splitDivider').getAttribute('aria-valuenow') === '5'", timeout=2000)
+        page.keyboard.press("End")
+        page.wait_for_function("document.getElementById('splitDivider').getAttribute('aria-valuenow') === '95'", timeout=2000)
+        assert_eq(after_right > 50, True, "ArrowRight increases the divider ratio")
+    finally:
+        context.close()
+    print("ok - split divider announces and updates its ratio via keyboard")
+
+
+def test_panel_focus_restoration(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""async () => {
+          const store = await import('./js/store.js');
+          store.S.services = [{ id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' }];
+          const services = await import('./js/services.js');
+          const trigger = document.createElement('button');
+          trigger.id = 'focusSentinel';
+          document.body.appendChild(trigger);
+          trigger.focus();
+          document.addEventListener('focusin', (event) => {
+            if (event.target === trigger) window.__focusRestored = true;
+          });
+          const panels = await import('./js/panels.js');
+          await panels.openPanel('svcPanel');
+          await panels.openPanel('permPanel');
+          await panels.closePanels();
+        }""")
+        page.wait_for_function("window.__focusRestored === true", timeout=3000)
+    finally:
+        context.close()
+    print("ok - chained panels restore the original focus trigger")
+
+
+def test_diagnostic_autorefresh(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/diagnostics.js').then(async (diagnostics) => {
+          diagnostics.wireDiagnostics();
+          diagnostics.refreshDiagnostics();
+          return import('./js/store.js');
+        }).then(() => {
+          window.__RAME_MOCK__.calls.length = 0;
+          return null;
+        })""")
+        page.evaluate("""() => {
+          document.getElementById('settingsPanel').hidden = false;
+          document.querySelectorAll('.setNavItem').forEach((b) => b.classList.toggle('sel', b.dataset.section === 'diagnostik'));
+          document.querySelectorAll('.setSection').forEach((p) => { p.hidden = p.dataset.section !== 'diagnostik'; });
+        }""")
+        page.wait_for_function("window.__RAME_MOCK__.calls.some((c) => c.name === 'app_health')", timeout=7000)
+    finally:
+        context.close()
+    print("ok - diagnostics auto-refreshes while its tab is visible")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--headed", action="store_true")
+    args = parser.parse_args()
+    exe = browser_executable()
+    if not exe:
+        print("skip - Chromium executable not found; set PLAYWRIGHT_CHROMIUM_EXECUTABLE", file=sys.stderr)
+        return 0
+    server, base = start_server()
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=not args.headed, executable_path=exe)
+            test_settings_keyboard(browser, base)
+            test_quick_palette(browser, base)
+            test_menu_dismissal(browser, base)
+            test_clipboard_fallback(browser, base)
+            test_split_divider_keyboard(browser, base)
+            test_panel_focus_restoration(browser, base)
+            test_diagnostic_autorefresh(browser, base)
+            browser.close()
+    finally:
+        server.shutdown()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

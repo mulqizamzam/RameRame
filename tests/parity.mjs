@@ -840,6 +840,8 @@ assert.match(panelsSrc, /export async function closePanels\(\)[\s\S]{0,2600}clos
   "closing a panel must dismiss any open action menu");
 assert.match(bootSrc, /function setMenuOpen\(menu, open\)[\s\S]{0,400}closeActionMenus\(menu\.id\)/,
   "menu triggers must close sibling menus and update aria-expanded");
+assert.match(bootSrc, /let dismiss = false;[\s\S]{0,500}if \(dismiss\) closeActionMenus\(\);/,
+  "outside clicks must dismiss the open action menu");
 assert.match(bootSrc, /document\.addEventListener\("keydown", \(event\) => \{\s*if \(event\.key === "Escape"\) closeActionMenus\(\);/,
   "Escape must dismiss action menus");
 assert.match(bootSrc, /window\.addEventListener\("pagehide", flushSave\);[\s\S]{0,220}document\.addEventListener\("visibilitychange"[\s\S]{0,120}document\.visibilityState === "hidden"[\s\S]{0,40}flushSave\(\);/,

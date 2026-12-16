@@ -206,13 +206,15 @@ function wireChrome() {
   });
   document.addEventListener("click", (event) => {
     const path = event.composedPath ? event.composedPath() : [event.target];
+    let dismiss = false;
     for (const [menuId, buttonId] of ACTION_MENUS) {
       const menu = el(menuId);
       const button = el(buttonId);
       if (!menu || menu.hidden) continue;
       if (path.includes(menu) || (button && path.includes(button))) continue;
-      closeActionMenus(menuId);
+      dismiss = true;
     }
+    if (dismiss) closeActionMenus();
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeActionMenus();

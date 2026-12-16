@@ -9,6 +9,7 @@
     "dev": "tauri dev",
     "build": "tauri build",
     "test": "node tests/contracts.mjs && node tests/parity.mjs && node tests/imports.mjs && node tests/config-flow.mjs && npm run test:core && npm run test:util",
+    "test:ui": "python3 tests/ui_playwright.py",
     "test:core": "node tests/rust-test.mjs src-tauri/core/mod.rs ramerame-core-tests",
     "test:util": "node tests/rust-test.mjs src-tauri/src/util.rs ramerame-util-tests",
     "bench": "rustc -O benches/perf.rs -o /tmp/ramerame-bench && /tmp/ramerame-bench",
