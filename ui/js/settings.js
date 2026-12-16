@@ -440,6 +440,22 @@ export function wireSettings() {
       || buttons.find((item) => !item.disabled);
     target?.focus();
   });
+  el("zoomReset")?.addEventListener("click", () => {
+    askConfirm("Reset ukuran teks",
+      "Semua layanan akan memakai ukuran teks 100% (nilai per layanan dihapus).", () => {
+        S.zoomByService = {};
+        S.zoom = 1;
+        write("ramerame.zoomByService", "{}");
+        write("ramerame.zoom", "1");
+        scheduleSave();
+        for (const service of S.services) {
+          invoke("set_service_zoom", { id: service.id, scale: 1 }).catch(() => {});
+        }
+        const label = el("zoomLabel");
+        if (label) label.textContent = "100%";
+        toast("Semua ukuran teks direset ke 100%.");
+      });
+  });
   el("iconSize").addEventListener("change", () => {
     S.iconSize = iconSizeValue(el("iconSize").value);
     document.documentElement.style.setProperty("--svc", S.iconSize + "px");

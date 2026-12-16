@@ -971,6 +971,11 @@ assert.match(coreSrcForCopy, /export async function copyTextWithFallback\(text\)
   "diagnostics copy must fall back to a temporary textarea when the Clipboard API is unavailable");
 assert.match(settingsSrc, /const storedSection = read\(SECTION_KEY, "layanan"\)[\s\S]{0,180}rememberSection\(name\)[\s\S]{0,160}write\(SECTION_KEY, name\)/,
   "settings must remember the last selected section locally");
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /id="zoomReset"[^>]*>Reset semua ukuran teks ke 100%/,
+  "appearance settings must expose a reset-all zoom control");
+assert.match(settingsSrc, /el\("zoomReset"\)[\s\S]{0,700}S\.zoomByService = \{\}[\s\S]{0,600}set_service_zoom/,
+  "reset-all zoom must clear per-service values and notify the shell");
 assert.match(settingsSrc, /if \(section === "diagnostik"\) refreshDiagnostics\(\)/,
   "opening the diagnostics tab must refresh its report");
 assert.match(settingsSrc, /wireDiagnostics\(\);/,

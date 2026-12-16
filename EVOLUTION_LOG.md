@@ -417,3 +417,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tidak ada.
 - Candidate rejected this round: bulk disable layanan; membutuhkan konfirmasi/dampak lebih luas.
+
+## Iteration 7/20 — Reset semua ukuran teks dari Pengaturan Tampilan
+- Feature/Change: tombol `Reset semua ukuran teks ke 100%` di Pengaturan → Tampilan menghapus nilai zoom per layanan dan default, mengembalikan `S.zoomByService` menjadi `{}` dan `S.zoom` ke 1, lalu memberi tahu shell.
+- Rationale: zoom per layanan sebelumnya hanya bisa diatur dari bilah atas dan tidak punya jalur pemulihan massal saat nilai tersimpan membuat layanan sulit dibaca.
+- Files touched: `ui/index.html`, `ui/js/settings.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Approach: konfirmasi sebelum reset, tulis kunci config yang dikelola (`ramerame.zoomByService`, `ramerame.zoom`), panggil `set_service_zoom` untuk tiap layanan, perbarui label zoom dan toast.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+- Follow-up: dokumentasikan tombol ini di panduan pengguna (iterasi berikutnya).
+- Candidate rejected this round: shortcut global baru; berisiko konflik.
