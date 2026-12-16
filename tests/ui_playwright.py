@@ -369,6 +369,30 @@ def test_manager_group_filter(browser, base):
     print("ok - service manager filters by group and clears it with the other filters")
 
 
+def test_manager_delete_undo(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+            { id: 'two', name: 'Two', url: 'https://two.test/', color: '#222222', iconColor: '#ffffff' },
+          ];
+          return import('./js/settings.js').then((m) => m.openSettings('layanan'));
+        })""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.locator("#manageList .manageRow").first.get_by_role("button", name="Hapus One").click()
+        page.wait_for_selector("#confirmPanel:not([hidden])")
+        page.locator("#confirmOk").click()
+        page.wait_for_function("document.querySelectorAll('#manageList .manageRow').length === 1", timeout=3000)
+        page.get_by_role("button", name="Urungkan").click()
+        page.wait_for_function("document.querySelectorAll('#manageList .manageRow').length === 2", timeout=3000)
+        assert_eq(page.locator("#manageList .manageRow").first.get_attribute("data-svc"), "one",
+                  "undo restores the deleted service at its original position")
+    finally:
+        context.close()
+    print("ok - deleting a managed service offers an undo that restores it")
+
+
 def test_download_open_source(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -478,6 +502,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_manager_delete_undo(browser, base)
             test_download_open_source(browser, base)
             test_diagnostic_autorefresh(browser, base)
             test_manager_controls(browser, base)

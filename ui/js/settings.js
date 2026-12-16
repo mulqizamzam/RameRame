@@ -5,7 +5,7 @@ import { clearServiceSplit, renderServices, openEditor, togglePin, toggleDisable
 import { paintLockSettings } from "./lock.js";
 import { applyMute } from "./mute.js";
 import { hash, pushAdblockToRust } from "./updater.js";
-import { emptyState, toast, uniqueGroups } from "./ui.js";
+import { emptyState, toast, toastUndo, uniqueGroups } from "./ui.js";
 import { layoutChrome, renderSplitButton } from "./split.js";
 import { refreshDiagnostics, wireDiagnostics } from "./diagnostics.js";
 import { formatStorageStatus } from "./health.js";
@@ -181,6 +181,9 @@ export function paintManage() {
     del.setAttribute("aria-label", "Hapus " + service.name);
     del.className = "danger";
     del.addEventListener("click", () => askConfirm("Hapus layanan", "Layanan " + service.name + " dihapus. Sesi login disimpan.", () => {
+      const index = S.services.findIndex((s) => s.id === service.id);
+      const wasPinned = S.pinned.has(service.id);
+      const wasDisabled = S.disabled.has(service.id);
       invoke(closeCommand(true), { id: service.id }).catch(() => {});
       S.services = S.services.filter((s) => s.id !== service.id);
       S.pinned.delete(service.id);
@@ -192,6 +195,17 @@ export function paintManage() {
       clearServiceSplit(service.id);
       renderServices();
       paintManage();
+      toastUndo("Layanan " + service.name + " dihapus", "Urungkan", () => {
+        S.services.splice(Math.max(0, index), 0, service);
+        if (wasPinned) { S.pinned.add(service.id); invoke("set_pinned", { id: service.id, pinned: true }).catch(() => {}); }
+        if (wasDisabled) S.disabled.add(service.id);
+        saveServices();
+        savePinned();
+        saveDisabled();
+        renderServices();
+        paintManage();
+        toast("Layanan " + service.name + " dikembalikan");
+      });
     }));
     for (const [button, action] of [[up, "up"], [down, "down"], [edit, "edit"], [pin, "pin"], [off, "off"], [del, "delete"]]) {
       button.dataset.action = action;

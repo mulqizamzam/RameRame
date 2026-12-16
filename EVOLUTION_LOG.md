@@ -457,3 +457,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tidak ada.
 - Candidate rejected this round: membuka URL sumber eksternal untuk popup; tidak aman tanpa validasi tambahan.
+
+## Iteration 11/20 — Urungkan hapus layanan dari Pengaturan
+- Feature/Change: penghapusan layanan lewat daftar **Kelola layanan** kini menawarkan toast **Urungkan** (8 detik) yang mengembalikan layanan ke posisi semula beserta status pin/nonaktifnya.
+- Rationale: konteks menu layanan sudah memiliki undo, tetapi jalur Pengaturan yang lebih sering dipakai belum; kecelakaan hapus dapat dipulihkan tanpa impor cadangan.
+- Files touched: `ui/js/settings.js`, `tests/parity.mjs`, `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Approach: menyimpan indeks, status pin, dan status nonaktif sebelum menghapus; callback undo mengembalikan entri via `splice`, memulihkan `set_pinned`, menyimpan state, merender ulang rail/daftar, dan memberi toast.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS, `npm run test:ui` PASS (14 tes Playwright).
+- Status: DONE.
+- Follow-up: samakan perilaku toast Undo di menu konteks dengan helper bersama bila diperlukan.
+- Candidate rejected this round: undo penghapusan permanen data lain; tidak ada jalur hapus lain di Pengaturan.

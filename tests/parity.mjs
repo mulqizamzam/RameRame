@@ -794,6 +794,8 @@ assert.match(settingsSrc, /summarizeImport\(S\.services, localConfigData\(\), ba
   "restore confirmation must summarize the actual changes");
 assert.match(settingsSrc, /filterManagedServices\(S\.services, query, status, S\.pinned, S\.disabled, group\)/,
   "service management must filter through the pure helper");
+assert.match(settingsSrc, /toastUndo\("Layanan " \+ service\.name \+ " dihapus"[\s\S]{0,700}S\.services\.splice\(Math\.max\(0, index\), 0, service\)/,
+  "manager deletion must offer undo that restores the service at its old position");
 assert.match(settingsSrc, /Layanan tidak ditemukan/,
   "service management must distinguish filtered-empty from no services");
 assert.match(settingsSrc, /dataset\.theme = S\.themeMode[\s\S]{0,120}write\("ramerame\.theme", S\.themeMode\)/,
