@@ -844,6 +844,9 @@ assert.match(serviceSrcForSearch, /serviceListMatches\(service, query\)/,
 assert.match(serviceSrcForSearch,
   /\/\*\* @param \{\{name\?: string, url\?: string, group\?: string\}\} service @param \{string\} query \*\/\s*function serviceListMatches\(service, query\) \{\s*if \(!query\) return true;\s*return \[service\.name, service\.url, service\.group\]\.some\(\(value\) => String\(value \|\| ""\)\.toLowerCase\(\)\.includes\(query\)\);/,
   "service drawer search must match name, URL, and group without crashing on missing fields");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /manageClearFilter[\s\S]{0,360}el\("manageFilter"\)\.value = ""[\s\S]{0,160}el\("manageStatus"\)\.value = "all"[\s\S]{0,120}el\("manageFilter"\)\?\.focus\(\)/,
+  "service manager clear filter must reset search and status then focus search");
 assert.match(panelsSrc, /const open = PANELS\.some[\s\S]{0,180}if \(!open\) lastFocus = document\.activeElement;/,
   "opening a replacement panel must keep the original focus trigger");
 assert.match(panelsSrc, /const focusTarget = lastFocus;\s*lastFocus = null;[\s\S]{0,1600}focusTarget\.focus\(\)/,

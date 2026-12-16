@@ -76,6 +76,8 @@ export function paintManage() {
   const query = el("manageFilter") ? el("manageFilter").value : "";
   const status = el("manageStatus") ? el("manageStatus").value : "all";
   const items = filterManagedServices(S.services, query, status, S.pinned, S.disabled);
+  const clearFilter = el("manageClearFilter");
+  if (clearFilter) clearFilter.hidden = !String(query || "").trim() && status === "all";
   for (const service of items) {
     const index = S.services.indexOf(service);
     const group = String(service.group || "").trim();
@@ -343,6 +345,12 @@ export function wireSettings() {
   });
   el("manageFilter").addEventListener("input", paintManage);
   el("manageStatus").addEventListener("change", paintManage);
+  el("manageClearFilter")?.addEventListener("click", () => {
+    if (el("manageFilter")) el("manageFilter").value = "";
+    if (el("manageStatus")) el("manageStatus").value = "all";
+    paintManage();
+    el("manageFilter")?.focus();
+  });
   el("manageList").addEventListener("keydown", (event) => {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
     const button = event.target.closest ? event.target.closest("button[data-action]") : null;

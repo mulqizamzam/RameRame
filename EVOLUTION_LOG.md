@@ -63,3 +63,10 @@
 - Perubahan : `ui/js/services.js` (`serviceListMatches`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Perilaku normal tidak berubah; hanya akses field kini aman terhadap nilai null/undefined.
+
+## Iteration 4/20 — Reset filter layanan sekali klik
+- Status : success
+- Tujuan : Memungkinkan pengguna mengosongkan pencarian dan status filter pengelola layanan dengan satu tombol.
+- Perubahan : `ui/index.html`, `ui/js/settings.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed; `npm test` passed.
+- Catatan : Tombol tersembunyi saat filter kosong dan mengembalikan fokus ke kolom pencarian setelah reset.
