@@ -1032,6 +1032,12 @@ assert.match(readFileSync(new URL("../ui/js/notifications.js", import.meta.url),
 assert.match(downloadsSrcForStale,
   /if \(row\.path\) actions\.appendChild\(button\("Salin path", async \(\) => \{\s*const copied = await copyTextWithFallback\(row\.path\);\s*toast\(copied \? "Path unduhan disalin\." : "Gagal menyalin path unduhan\."\);/,
   "download rows with a path must offer copy-path with explicit feedback");
+assert.match(downloadsSrcForStale,
+  /function sourceService\(source\)[\s\S]{0,800}function openDownloadSource[\s\S]{0,300}switchTo\(service\)/,
+  "download history must resolve an existing source service and switch to it");
+assert.match(downloadsSrcForStale,
+  /if \(sourceService\(row\.source\)\) actions\.appendChild\(button\("Buka layanan"/,
+  "download history rows must offer an open-source-service action");
 assert.match(panelsSrc, /const open = PANELS\.some[\s\S]{0,180}if \(!open\) lastFocus = document\.activeElement;/,
   "opening a replacement panel must keep the original focus trigger");
 assert.match(panelsSrc,

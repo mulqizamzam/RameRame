@@ -447,3 +447,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tidak ada.
 - Candidate rejected this round: menambah tombol ekspor laporan ke berkas; membutuhkan kontrak shell baru.
+
+## Iteration 10/20 — Lompat dari riwayat unduhan ke layanan sumbernya
+- Feature/Change: kartu riwayat unduhan lokal (selesai/gagal/dibatalkan) kini menampilkan tombol **Buka layanan** bila `source` cocok dengan layanan aktif yang tersedia; klik menutup drawer dan berpindah ke layanan tersebut.
+- Rationale: pengguna perlu kembali ke halaman sumber untuk mengunduh ulang atau melihat konteks; sebelumnya hanya path berkas yang bisa dibuka.
+- Files touched: `ui/js/downloads.js`, `tests/parity.mjs`, `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Approach: helper `sourceService` mengabaikan layanan nonaktif dan sumber sintetis (`link-popup`, `ramerame-update`), lalu memakai jalur `switchTo` yang sudah ada.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS, `npm run test:ui` PASS (13 tes Playwright).
+- Status: DONE.
+- Follow-up: tidak ada.
+- Candidate rejected this round: membuka URL sumber eksternal untuk popup; tidak aman tanpa validasi tambahan.

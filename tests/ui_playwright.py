@@ -369,6 +369,32 @@ def test_manager_group_filter(browser, base):
     print("ok - service manager filters by group and clears it with the other filters")
 
 
+def test_download_open_source(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+          ];
+          store.S.downloads = [{ name: 'archive.zip', path: '/tmp/archive.zip', source: 'one',
+            time: Date.now(), status: 'completed', size: 10 }];
+          return import('./js/downloads.js').then((m) => m.openDownloads());
+        })""")
+        page.wait_for_selector("#dlPanel:not([hidden])")
+        page.evaluate("import('./js/panels.js').then((m) => { m.closePanels(); })")
+        # Reopen after closePanels smoke so the button is visible again.
+        page.evaluate("import('./js/downloads.js').then((m) => m.openDownloads())")
+        page.wait_for_selector("#dlPanel:not([hidden])")
+        page.get_by_role("button", name="Buka layanan").click()
+        page.wait_for_function(
+            "window.__RAME_MOCK__.calls.some((call) => call.name === 'switch_service' && call.args.id === 'one')",
+            timeout=3000)
+        assert_eq(page.locator("#dlPanel").is_hidden(), True, "opening the source closes the download drawer")
+    finally:
+        context.close()
+    print("ok - download history can jump back to its source service")
+
+
 def test_diagnostic_autorefresh(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -452,6 +478,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_download_open_source(browser, base)
             test_diagnostic_autorefresh(browser, base)
             test_manager_controls(browser, base)
             test_manager_group_filter(browser, base)

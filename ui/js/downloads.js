@@ -11,6 +11,18 @@ function nameOf(source) {
   return S.services.find((s) => s.id === source)?.name || source || "Layanan";
 }
 function unseen() { return S.downloads.filter((d) => d.status === "completed" && d.time > S.dlSeenAt).length; }
+function sourceService(source) {
+  if (!source || source === "link-popup" || source === "ramerame-update") return null;
+  const service = S.services.find((s) => s.id === source);
+  return service && !S.disabled.has(service.id) ? service : null;
+}
+async function openDownloadSource(source) {
+  const service = sourceService(source);
+  if (!service) return;
+  await closePanels();
+  const { switchTo } = await import("./services.js");
+  await switchTo(service);
+}
 
 export function renderDlBadge() {
   const count = unseen();
@@ -113,6 +125,7 @@ export function renderDownloads() {
     } else {
       const actions = document.createElement("div");
       actions.className = "row";
+      if (sourceService(row.source)) actions.appendChild(button("Buka layanan", () => openDownloadSource(row.source)));
       if (row.path && !stale) actions.appendChild(button("Buka file", () => invoke("open_file", { path: row.path }).catch((e) => toast(String(e)))));
       if (row.path) actions.appendChild(button("Buka folder", () => invoke("reveal_file", { path: row.path }).catch((e) => toast(String(e)))));
       if (row.path) actions.appendChild(button("Salin path", async () => {
