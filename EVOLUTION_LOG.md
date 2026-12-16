@@ -105,3 +105,10 @@
 - Perubahan : `ui/js/health.js` (cek `bridge`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Peringatan hanya muncul bila ada WebView hidup dan `bridge_attached == 0`; kondisi normal menampilkan cek `bridge` hijau.
+
+## Iteration 10/20 — Umpan balik ekspor konfigurasi
+- Status : success
+- Tujuan : Memberi tahu pengguna bila ekspor konfigurasi dibatalkan atau gagal, bukan diam tanpa respons.
+- Perubahan : `ui/js/settings.js` (toast kegagalan ekspor), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : `export_config` mengembalikan `false` untuk pembatalan dialog maupun kegagalan; pesan toast menyebut kedua kemungkinan.

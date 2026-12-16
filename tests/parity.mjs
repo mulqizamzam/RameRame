@@ -880,6 +880,9 @@ assert.match(downloadsSrcForStale,
   "downloads must not keep stale file markers after a failed existence check");
 assert.match(downloadsSrcForStale, /const pathText = String\(path\);\s*stalePaths\.delete\(pathText\);/,
   "a freshly finished download must clear any stale marker for that path");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /if \(done\) toast\("Konfigurasi diekspor\."\);\s*else toast\("Ekspor dibatalkan atau gagal\."\);/,
+  "config export must report a cancelled or failed export instead of staying silent");
 assert.match(panelsSrc, /const open = PANELS\.some[\s\S]{0,180}if \(!open\) lastFocus = document\.activeElement;/,
   "opening a replacement panel must keep the original focus trigger");
 assert.match(panelsSrc, /const focusTarget = lastFocus;\s*lastFocus = null;[\s\S]{0,1600}focusTarget\.focus\(\)/,

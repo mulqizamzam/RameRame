@@ -188,6 +188,7 @@ export async function exportConfig() {
   }
   const done = await invoke("export_config", { data: JSON.stringify({ rev: S.cfgRev, data }) }).catch(() => false);
   if (done) toast("Konfigurasi diekspor.");
+  else toast("Ekspor dibatalkan atau gagal.");
 }
 
 export async function importConfig() {
