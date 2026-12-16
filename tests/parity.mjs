@@ -1250,3 +1250,7 @@ assert.match(readFileSync(new URL("../ui/js/downloads.js", import.meta.url), "ut
 assert.match(readFileSync(new URL("../ui/js/notifications.js", import.meta.url), "utf8"),
   /export function markAllRead\(\)[\s\S]{0,1500}const previousUnread = new Set\(S\.noticeUnreadKeys\)[\s\S]{0,1700}Semua notifikasi ditandai sudah dibaca[\s\S]{0,900}S\.noticeUnreadKeys = new Set\(previousUnread\)/,
   "mark-all-read must restore the previous unread snapshot from its undo toast");
+
+assert.match(readFileSync(new URL("../ui/js/panels.js", import.meta.url), "utf8"),
+  /PREFERRED_FOCUS = \{ inboxPanel: "inboxFilter", dlPanel: "dlFilter", svcPanel: "svcFilter" \}[\s\S]{0,1800}const preferred = PREFERRED_FOCUS\[id\] \? el\(PREFERRED_FOCUS\[id\]\) : null/,
+  "drawers must focus their search field instead of the header menu button");

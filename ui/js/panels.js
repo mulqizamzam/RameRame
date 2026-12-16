@@ -7,6 +7,7 @@ export const ACTION_MENUS = [
   ["inboxMenu", "inboxMenuBtn"], ["dlMenu", "dlMenuBtn"],
 ];
 let seq = 0;
+const PREFERRED_FOCUS = { inboxPanel: "inboxFilter", dlPanel: "dlFilter", svcPanel: "svcFilter" };
 const call = async (name, args) => { try { await invoke(name, args); } catch {} };
 let lastFocus = null;
 let confirmAction = null;
@@ -54,7 +55,8 @@ export async function openPanel(id) {
   }
   if (seen !== seq) return;
   panel.hidden = false;
-  const first = panel.querySelector("input:not([type=hidden]), button:not([disabled])");
+  const preferred = PREFERRED_FOCUS[id] ? el(PREFERRED_FOCUS[id]) : null;
+  const first = preferred || panel.querySelector("input:not([type=hidden]), button:not([disabled])");
   if (first) first.focus();
 }
 

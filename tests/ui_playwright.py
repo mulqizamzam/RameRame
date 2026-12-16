@@ -496,6 +496,27 @@ def test_tagged_notification_reread_after_update(browser, base):
     print("ok - updated tagged notification gets fresh unread state")
 
 
+def test_drawers_focus_their_search_fields(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("import('./js/notifications.js').then((m) => m.openInbox())")
+        page.wait_for_selector("#inboxPanel:not([hidden])")
+        assert_eq(page.evaluate("document.activeElement.id"), "inboxFilter",
+                  "notification drawer focuses its search field")
+        page.evaluate("""() => import('./js/panels.js').then(async (panels) => {
+          await panels.closePanels();
+          window.__RAME_MOCK__.filesExist = [];
+          const downloads = await import('./js/downloads.js');
+          await downloads.openDownloads();
+        })""")
+        page.wait_for_selector("#dlPanel:not([hidden])")
+        assert_eq(page.evaluate("document.activeElement.id"), "dlFilter",
+                  "download drawer focuses its search field")
+    finally:
+        context.close()
+    print("ok - drawers focus their search field on open")
+
+
 def test_notification_mark_all_read_can_be_undone(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -1166,6 +1187,7 @@ def main():
             test_autostart_setting(browser, base)
             test_skip_update_version(browser, base)
             test_tagged_notification_reread_after_update(browser, base)
+            test_drawers_focus_their_search_fields(browser, base)
             test_notification_mark_all_read_can_be_undone(browser, base)
             test_notification_status_filter(browser, base)
             test_notification_per_item_read(browser, base)
