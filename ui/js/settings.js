@@ -117,16 +117,20 @@ export function paintManage() {
     down.addEventListener("click", () => reorderService(service, 1));
     const edit = document.createElement("button");
     edit.textContent = "Edit";
+    edit.setAttribute("aria-label", "Edit " + service.name);
     edit.addEventListener("click", () => openEditor(service));
     const pin = document.createElement("button");
     pin.textContent = S.pinned.has(service.id) ? "Lepas pin" : "Pin";
+    pin.setAttribute("aria-label", (S.pinned.has(service.id) ? "Lepas pin " : "Pin ") + service.name);
     pin.setAttribute("aria-pressed", S.pinned.has(service.id) ? "true" : "false");
     pin.addEventListener("click", () => { togglePin(service); paintManage(); });
     const off = document.createElement("button");
     off.textContent = S.disabled.has(service.id) ? "Aktifkan" : "Nonaktifkan";
+    off.setAttribute("aria-label", (S.disabled.has(service.id) ? "Aktifkan " : "Nonaktifkan ") + service.name);
     off.addEventListener("click", () => { toggleDisabled(service); paintManage(); });
     const del = document.createElement("button");
     del.textContent = "Hapus";
+    del.setAttribute("aria-label", "Hapus " + service.name);
     del.className = "danger";
     del.addEventListener("click", () => askConfirm("Hapus layanan", "Layanan " + service.name + " dihapus. Sesi login disimpan.", () => {
       invoke(closeCommand(true), { id: service.id }).catch(() => {});

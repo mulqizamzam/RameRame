@@ -893,6 +893,9 @@ assert.match(serviceSrcForSearch,
   "the service editor must expose a copy-URL action with explicit feedback");
 assert.match(html, /id="editCopyUrl"[\s\S]{0,160}id="editSave"/,
   "the service editor must render the copy-URL button next to Save");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /edit\.setAttribute\("aria-label", "Edit " \+ service\.name\)[\s\S]{0,900}del\.setAttribute\("aria-label", "Hapus " \+ service\.name\)/,
+  "managed service row actions must include the service name in their accessible labels");
 assert.match(panelsSrc, /const open = PANELS\.some[\s\S]{0,180}if \(!open\) lastFocus = document\.activeElement;/,
   "opening a replacement panel must keep the original focus trigger");
 assert.match(panelsSrc, /const focusTarget = lastFocus;\s*lastFocus = null;[\s\S]{0,1600}focusTarget\.focus\(\)/,

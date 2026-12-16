@@ -126,3 +126,10 @@
 - Perubahan : `ui/js/core.js` (`splitRatioValue` clamp 0.05–0.95), `ui/js/store.js` (dipakai di `hydrate`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Nilai non-numerik kembali ke 0.5; nilai valid di dalam rentang tidak berubah.
+
+## Iteration 13/20 — Label aksesibel per layanan di pengelola
+- Status : success
+- Tujuan : Membedakan tombol Edit/Pin/Nonaktifkan/Hapus antar baris layanan untuk pembaca layar.
+- Perubahan : `ui/js/settings.js` (aria-label berisi nama layanan), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Tombol panah atas/bawah sudah memiliki aria-label sejak sebelumnya; kini seluruh aksi baris konsisten.
