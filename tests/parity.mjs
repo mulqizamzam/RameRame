@@ -627,7 +627,8 @@ assert.equal(closeCommand(true), "close_webview");
 assert.equal(closeCommand(false), "close_service");
 for (const name of ["services.js", "settings.js"]) {
   const src = readFileSync(new URL("../ui/js/" + name, import.meta.url), "utf8");
-  assert.ok(!src.includes('"close_service"'), name + " must not destroy the profile on delete");
+  assert.match(src, /invoke\(closeCommand\(true\), \{ id: service\.id \}\)/,
+    name + " must preserve the profile when deleting a service");
 }
 assert.match(readFileSync(new URL("../ui/js/services.js", import.meta.url), "utf8"),
   /action === "delete"[\s\S]{0,160}askConfirm/, "context delete must confirm");
@@ -1055,6 +1056,11 @@ assert.match(serviceSrcForSearch,
   "the service editor must expose a copy-URL action with explicit feedback");
 assert.match(html, /id="editCopyUrl"[\s\S]{0,160}id="editSave"/,
   "the service editor must render the copy-URL button next to Save");
+assert.match(html, /id="editCopyUrl"[\s\S]{0,240}id="editClearSession"[\s\S]{0,120}id="editSave"/,
+  "the service editor must render the session-reset button next to Save");
+assert.match(readFileSync(new URL("../ui/js/services.js", import.meta.url), "utf8"),
+  /export function clearEditorSession\(\)[\s\S]{0,320}askConfirm\("Hapus sesi login"[\s\S]{0,500}invoke\("close_service", \{ id: service\.id \}\)[\s\S]{0,300}if \(S\.activeId === service\.id\)[\s\S]{0,80}await switchTo\(service\)/,
+  "session reset must confirm, delete the profile with close_service, and reconnect the active service");
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
   /open\.setAttribute\("aria-label", "Buka " \+ service\.name\)[\s\S]{0,700}await closePanels\(\)[\s\S]{0,160}await switchTo\(service\)/,
   "managed rows must offer an open action that closes settings and switches to the service");

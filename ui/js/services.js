@@ -246,6 +246,30 @@ export async function copyEditorUrl() {
   toast(copied ? "URL layanan disalin." : "Gagal menyalin URL layanan.");
 }
 
+export function clearEditorSession() {
+  if (!editing) return;
+  const service = editing;
+  askConfirm("Hapus sesi login",
+    "Cookie, cache, dan data login " + service.name + " akan dihapus. Layanan dan tautannya tetap tersimpan.", async () => {
+      try {
+        await invoke("close_service", { id: service.id });
+      } catch (error) {
+        toast("Gagal menghapus sesi login: " + String((error && error.message) || error));
+        return;
+      }
+      editing = null;
+      if (S.activeId === service.id) {
+        await switchTo(service);
+      } else if (S.companionId === service.id) {
+        clearServiceSplit(service.id);
+        renderServices();
+      } else {
+        renderServices();
+      }
+      toast("Sesi login " + service.name + " dihapus.");
+    });
+}
+
 export async function saveEditor() {
   if (!editing) return;
   const target = editing;

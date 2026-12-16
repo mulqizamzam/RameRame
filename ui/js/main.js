@@ -179,6 +179,7 @@ function wireChrome() {
   el("ctxDelete").addEventListener("click", () => contextAction("delete"));
   el("editSave").addEventListener("click", () => import("./services.js").then((m) => m.saveEditor()));
   el("editCopyUrl").addEventListener("click", () => import("./services.js").then((m) => m.copyEditorUrl()));
+  el("editClearSession").addEventListener("click", () => import("./services.js").then((m) => m.clearEditorSession()));
   el("permSave").addEventListener("click", savePermDialog);
   el("inboxClear").addEventListener("click", () => {
     closeActionMenus();

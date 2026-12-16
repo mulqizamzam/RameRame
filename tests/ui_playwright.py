@@ -369,6 +369,32 @@ def test_manager_group_filter(browser, base):
     print("ok - service manager filters by group and clears it with the other filters")
 
 
+def test_editor_clear_session(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+          ];
+          store.S.activeId = 'one';
+          return import('./js/services.js').then((m) => m.openEditor(store.S.services[0]));
+        })""")
+        page.wait_for_selector("#editPanel:not([hidden])")
+        page.get_by_role("button", name="Hapus sesi login").click()
+        page.wait_for_selector("#confirmPanel:not([hidden])")
+        page.locator("#confirmOk").click()
+        page.wait_for_function(
+            "window.__RAME_MOCK__.calls.some((call) => call.name === 'close_service' && call.args.id === 'one')",
+            timeout=3000)
+        page.wait_for_function(
+            "window.__RAME_MOCK__.calls.some((call) => call.name === 'switch_service' && call.args.id === 'one')",
+            timeout=3000)
+        assert_eq(page.locator("#editPanel").is_hidden(), True, "confirm closes the editor")
+    finally:
+        context.close()
+    print("ok - editor clears a service session and reconnects the active service")
+
+
 def test_quick_reset_active_zoom(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -671,6 +697,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_editor_clear_session(browser, base)
             test_quick_reset_active_zoom(browser, base)
             test_quick_duplicate_active_service(browser, base)
             test_quick_pin_active_service(browser, base)
