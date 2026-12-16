@@ -94,6 +94,10 @@ export function wireLock() {
     write("ramerame.lockAuto", String(minutes));
     scheduleSave();
     invoke("set_lock_idle", { minutes }).catch(() => {});
+    const hint = el("lockAutoHint");
+    if (hint) hint.textContent = minutes > 0
+      ? "Jendela akan terkunci otomatis setelah " + minutes + " menit tanpa aktivitas."
+      : "Auto-kunci dimatikan — jendela tidak akan terkunci otomatis.";
   });
 }
 
@@ -159,4 +163,11 @@ export async function paintLockSettings() {
   el("lockSetup").disabled = S.lockConfigured;
   el("lockSetup").title = S.lockConfigured ? "Gunakan Ubah PIN" : "";
   el("helloDisable").disabled = !S.lockHello;
+  const hint = el("lockAutoHint");
+  if (hint) {
+    const minutes = Number(el("lockAuto").value) || 0;
+    hint.textContent = minutes > 0
+      ? "Jendela akan terkunci otomatis setelah " + minutes + " menit tanpa aktivitas."
+      : "Auto-kunci dimatikan — jendela tidak akan terkunci otomatis.";
+  }
 }

@@ -85,7 +85,14 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 12/20 — Placeholder
+## Iterasi 12/20 — Penjelasan deadline auto-kunci di tab Keamanan
+- Feature/Change: di bawah pilihan Auto-kunci kini ada baris "Jendela akan terkunci otomatis setelah N menit tanpa aktivitas" (atau "dimatikan" bila 0), ter-update saat berubah dan dipanggil `paintLockSettings`.
+- Rationale: batas waktu auto-lock kini eksplisit di UI, bukan hanya nilai numerik yang harus dihitam sendiri; `aria-live` untuk pembaca layar.
+- Files touched: `ui/index.html`, `ui/js/lock.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 13/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

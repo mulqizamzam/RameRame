@@ -376,6 +376,12 @@ assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
   /N URL duplikat terdeteksi/,
   "the service manager must summarise duplicate-URL detections");
+assert.match(readFileSync(new URL("../ui/js/lock.js", import.meta.url), "utf8"),
+  /lockAutoHint[\s\S]{0,300}terkunci otomatis/,
+  "security settings must explain the auto-lock deadline in plain text");
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /id="lockAutoHint"[\s\S]{0,80}aria-live="polite"/,
+  "the auto-lock hint must be announced to assistive tech on change");
 assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
   /diagHelpDocs[\s\S]{0,300}diagHelpReference/,
   "the diagnostics tab must link troubleshooting, user guide, and technical reference docs");
