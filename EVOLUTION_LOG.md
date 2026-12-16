@@ -42,7 +42,14 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 6/20 — Placeholder
+## Iterasi 6/20 — Jumlah belum-dibaca di kepala inbox
+- Feature/Change: drawer Notifikasi menampilkan "N belum dibaca" di samping judul saat ada yang belum dibaca.
+- Rationale: pengguna yang membuka inbox melihat jumlah yang tersisa tanpa menghitung sendiri; selaras dengan badge sidebar.
+- Files touched: `ui/index.html`, `ui/js/notifications.js`, `EVOLUTION_LOG.md`.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 7/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

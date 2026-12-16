@@ -15,6 +15,8 @@ export function renderInboxBadge(pop = false) {
   button.title = count ? "Notifikasi (" + count + " belum dibaca)" : "Notifikasi";
   button.setAttribute("aria-label", count ? "Notifikasi, " + count + " belum dibaca" : "Notifikasi");
   button.classList.toggle("hasUnread", count > 0 && pop);
+  const heading = el("inboxCount");
+  if (heading) heading.textContent = count ? count + " belum dibaca" : "";
 }
 
 function dayKey(ms) { return new Date(ms).toDateString(); }
