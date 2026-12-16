@@ -760,6 +760,11 @@ assert.notEqual(noticeKey({ service_id: "s", tag: "", at_ms: 1, title: "a", body
 assert.match(notifSrc, /toggleButton\.textContent = read \? "Tandai belum dibaca" : "Tandai dibaca"/,
   "notification cards must expose a per-item read toggle");
 assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /id="inboxStatus"[\s\S]{0,400}Belum dibaca[\s\S]{0,220}Sudah dibaca/,
+  "inbox must expose read-status filtering");
+assert.match(notifSrc, /status === "unread" \? !isRead\(note\) : status === "read" \? isRead\(note\) : true/,
+  "notification status filter must use per-item read state");
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
   /id="inboxMarkRead"[^>]*>Tandai semua dibaca</,
   "inbox must retain the explicit mark-all-read control");
 assert.match(notifSrc, /export async function clearInbox\(\)[\s\S]{0,900}write\("ramerame\.notifSeenAt"[\s\S]{0,300}scheduleSave\(\)/,

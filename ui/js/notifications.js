@@ -65,10 +65,13 @@ export function renderInbox() {
   list.innerHTML = "";
   const names = new Map(S.services.map((service) => [service.id, service.name]));
   const query = el("inboxFilter") ? el("inboxFilter").value : "";
+  const status = el("inboxStatus") ? el("inboxStatus").value : "all";
+  const filtered = Boolean(String(query || "").trim()) || status !== "all";
   const clear = el("inboxClearFilter");
-  if (clear) clear.hidden = !String(query || "").trim();
+  if (clear) clear.hidden = !filtered;
   const notices = filterNotices(S.inboxItems, query,
-    (note) => names.get(note.service_id) || note.service_id);
+    (note) => names.get(note.service_id) || note.service_id)
+    .filter((note) => status === "unread" ? !isRead(note) : status === "read" ? isRead(note) : true);
   let lastDay = "";
   for (const note of notices) {
     const day = dayKey(note.at_ms);
@@ -133,9 +136,9 @@ export function renderInbox() {
     list.appendChild(card);
   }
   if (!list.children.length) {
-    if (S.inboxItems.length && String(query || "").trim()) {
+    if (S.inboxItems.length && filtered) {
       list.appendChild(emptyState("\u2600", "Notifikasi tidak ditemukan",
-        "Coba kata kunci lain, atau kosongkan kolom pencarian."));
+        "Coba kata kunci atau status lain, atau kosongkan filter."));
     } else {
       list.appendChild(emptyState("\u2600", "Belum ada notifikasi", "Notifikasi dari layanan akan muncul di sini, dan dibersihkan otomatis saat Mode Senyap aktif."));
     }
@@ -144,6 +147,7 @@ export function renderInbox() {
 
 export async function openInbox() {
   if (el("inboxFilter")) el("inboxFilter").value = "";
+  if (el("inboxStatus")) el("inboxStatus").value = "all";
   renderInbox();
   renderInboxBadge(false);
   const { openPanel } = await import("./panels.js");
@@ -181,8 +185,10 @@ export function markAllRead() {
 export function wireNotifications() {
   const filter = el("inboxFilter");
   if (filter) filter.addEventListener("input", renderInbox);
+  el("inboxStatus")?.addEventListener("change", renderInbox);
   el("inboxClearFilter")?.addEventListener("click", () => {
     if (el("inboxFilter")) el("inboxFilter").value = "";
+    if (el("inboxStatus")) el("inboxStatus").value = "all";
     renderInbox();
     el("inboxFilter")?.focus();
   });

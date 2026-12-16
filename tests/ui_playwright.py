@@ -406,10 +406,43 @@ def test_skip_update_version(browser, base):
         assert_eq(page.evaluate("localStorage.getItem('ramerame.skippedUpdateVersion')"), "9.9.9",
                   "skipped version is persisted locally")
         assert_eq(page.locator("#updateDot").is_hidden(), True, "background update dot is hidden")
+        page.wait_for_function("document.getElementById('updatePanel').hidden === true", timeout=3000)
         assert_eq(page.locator("#updatePanel").is_hidden(), True, "update panel closes after skipping")
     finally:
         context.close()
     print("ok - update panel skips a version and persists the decision")
+
+
+def test_notification_status_filter(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+          ];
+          store.S.inboxItems = [
+            { service_id: 'one', title: 'Older', body: 'A', at_ms: 1000 },
+            { service_id: 'one', title: 'Newer', body: 'B', at_ms: 2000 },
+          ];
+          store.S.inboxSeenAt = 1500;
+          store.S.noticeReadKeys = new Set();
+          store.S.noticeUnreadKeys = new Set();
+          return import('./js/notifications.js').then((m) => m.openInbox());
+        })""")
+        page.wait_for_selector("#inboxPanel:not([hidden])")
+        page.select_option("#inboxStatus", "unread")
+        page.wait_for_function("document.querySelectorAll('#inboxList .card').length === 1", timeout=3000)
+        assert_eq(page.locator("#inboxList .card strong").text_content(), "Newer",
+                  "unread filter keeps the newer note")
+        page.select_option("#inboxStatus", "read")
+        page.wait_for_function("document.querySelectorAll('#inboxList .card').length === 1", timeout=3000)
+        assert_eq(page.locator("#inboxList .card strong").text_content(), "Older",
+                  "read filter keeps the older note")
+        page.locator("#inboxClearFilter").click()
+        page.wait_for_function("document.querySelectorAll('#inboxList .card').length === 2", timeout=3000)
+    finally:
+        context.close()
+    print("ok - inbox filters notifications by unread/read state")
 
 
 def test_notification_per_item_read(browser, base):
@@ -872,6 +905,7 @@ def main():
             test_panel_focus_restoration(browser, base)
             test_autostart_setting(browser, base)
             test_skip_update_version(browser, base)
+            test_notification_status_filter(browser, base)
             test_notification_per_item_read(browser, base)
             test_diagnostics_reload_config(browser, base)
             test_diagnostics_open_data_folder(browser, base)

@@ -240,7 +240,7 @@
 
 <section id="inboxPanel" class="drawer" hidden><div class="drawerHead"><h2>Notifikasi</h2><span id="inboxCount" class="meta"></span>
   <button id="inboxMenuBtn" aria-haspopup="menu" aria-expanded="false">&#8943;</button><button class="closeBtn">Tutup</button></div>
-  <div class="drawerSearch downloadFilters"><input id="inboxFilter" placeholder="Cari notifikasi" aria-label="Cari notifikasi" autocomplete="off"><button id="inboxClearFilter" class="subtle" hidden>Hapus filter</button></div>
+  <div class="drawerSearch downloadFilters"><input id="inboxFilter" placeholder="Cari notifikasi" aria-label="Cari notifikasi" autocomplete="off"><select id="inboxStatus" aria-label="Status notifikasi"><option value="all">Semua</option><option value="unread">Belum dibaca</option><option value="read">Sudah dibaca</option></select><button id="inboxClearFilter" class="subtle" hidden>Hapus filter</button></div>
   <div id="inboxList" class="drawerList"></div></section>
 <div id="inboxMenu" class="menu" hidden><button id="inboxMarkRead">Tandai semua dibaca</button><button id="inboxClear">Hapus semua</button></div>
 
