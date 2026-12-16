@@ -547,3 +547,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tidak ada.
 - Candidate rejected this round: duplikasi massal; butuh desain dan dapat membebani profil.
+
+## Iteration 20/20 — Reset zoom layanan aktif dari quick palette
+- Feature/Change: command kontekstual `reset-zoom` muncul untuk layanan aktif; mengatur zoom per layanan ke 1 (100%), menyimpan `ramerame.zoomByService`, memanggil `set_service_zoom`, memperbarui label zoom, dan memberi toast.
+- Rationale: reset per layanan sebelumnya hanya bisa dilakukan dengan mengklik label persentase di bilah atas; command ini membuat jalur yang dapat dicari dari palette tanpa mengubah default zoom global.
+- Files touched: `ui/js/quick.js`, `tests/parity.mjs`, `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Approach: memakai state `S.zoomByService`, penyimpanan localStorage yang sudah dikelola, dan command shell yang sudah ada; tidak menambah kontrak.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS, `npm run test:ui` PASS (22 tes Playwright).
+- Status: DONE.
+- Follow-up: verifikasi akhir loop 20 iterasi.
+- Candidate rejected this round: mengubah default zoom global; perilaku tersebut sudah tercakup oleh kontrol reset di Pengaturan Tampilan.

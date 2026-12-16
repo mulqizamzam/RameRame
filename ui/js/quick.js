@@ -1,4 +1,4 @@
-import { el, invoke, listen, nextId, read, S, saveServices } from "./store.js";
+import { el, invoke, listen, nextId, read, S, saveServices, scheduleSave, write } from "./store.js";
 import { copyTextWithFallback, duplicateName, parseImportBackup, quickMatchScore } from "./core.js";
 import { closePanels } from "./panels.js";
 import { openEditor, renderServices, startGroup, switchTo, togglePin } from "./services.js";
@@ -85,6 +85,16 @@ export function commands() {
       saveServices();
       renderServices();
       toast("Layanan " + activeService.name + " diduplikasi menjadi " + copy.name + ".");
+    });
+    if (activeService) push("reset-zoom", "Reset zoom layanan aktif", "zoom ukuran teks reset", () => {
+      closePanels();
+      S.zoomByService[activeService.id] = 1;
+      write("ramerame.zoomByService", JSON.stringify(S.zoomByService));
+      scheduleSave();
+      invoke("set_service_zoom", { id: activeService.id, scale: 1 }).catch(() => {});
+      const label = el("zoomLabel");
+      if (label) label.textContent = "100%";
+      toast("Zoom " + activeService.name + " direset ke 100%.");
     });
   }
   if (S.activeId) push("copy-url", "Salin URL layanan aktif", "salin url copy", async () => {

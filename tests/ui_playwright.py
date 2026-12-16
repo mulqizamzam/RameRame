@@ -369,6 +369,32 @@ def test_manager_group_filter(browser, base):
     print("ok - service manager filters by group and clears it with the other filters")
 
 
+def test_quick_reset_active_zoom(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+          ];
+          store.S.activeId = 'one';
+          store.S.zoomByService = { one: 1.5 };
+          document.getElementById('zoomLabel').textContent = '150%';
+          return import('./js/quick.js').then((quick) => quick.openQuick());
+        })""")
+        page.locator("#quickInput").fill(">zoom")
+        page.wait_for_function("document.querySelectorAll('#quickList [role=option]').length > 0", timeout=3000)
+        page.keyboard.press("Enter")
+        page.wait_for_function(
+            "window.__RAME_MOCK__.calls.some((call) => call.name === 'set_service_zoom'"
+            " && call.args.id === 'one' && call.args.scale === 1)", timeout=3000)
+        assert_eq(page.locator("#zoomLabel").text_content(), "100%", "zoom label resets to 100%")
+        assert_eq(page.evaluate("import('./js/store.js').then((m) => m.S.zoomByService.one)"), 1,
+                  "per-service zoom is stored as 100%")
+    finally:
+        context.close()
+    print("ok - quick palette resets the active service zoom to 100%")
+
+
 def test_quick_duplicate_active_service(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -645,6 +671,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_quick_reset_active_zoom(browser, base)
             test_quick_duplicate_active_service(browser, base)
             test_quick_pin_active_service(browser, base)
             test_manager_duplicate_filter(browser, base)

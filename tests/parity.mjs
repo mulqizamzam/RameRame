@@ -401,6 +401,9 @@ assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8")
   /push\("duplicate-active", "Duplikat layanan aktif"[\s\S]{0,360}duplicateName\(activeService\.name\)[\s\S]{0,240}saveServices\(\)[\s\S]{0,160}renderServices\(\)/,
   "quick palette must duplicate the active service through the existing helpers");
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
+  /push\("reset-zoom", "Reset zoom layanan aktif"[\s\S]{0,420}S\.zoomByService\[activeService\.id\] = 1[\s\S]{0,360}set_service_zoom[\s\S]{0,160}scale: 1/,
+  "quick palette must reset the active service zoom and notify the shell");
+assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
   /restoreBackupAvailable\(\)[\s\S]{0,400}push\("restore-backup", "Pulihkan cadangan sebelum impor…"/,
   "quick palette must expose a restore-backup command only when a valid snapshot exists");
 assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),
