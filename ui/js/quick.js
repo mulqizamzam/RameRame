@@ -15,6 +15,25 @@ import { uniqueGroups } from "./ui.js";
 let selected = 0;
 let rows = [];
 let commandMode = false;
+const RECENT_COMMANDS_KEY = "ramerame.recentCommands";
+const RECENT_COMMANDS_MAX = 5;
+
+function recentCommandIds() {
+  try {
+    const parsed = JSON.parse(read(RECENT_COMMANDS_KEY, "[]"));
+    return Array.isArray(parsed)
+      ? parsed.filter((id) => typeof id === "string").slice(0, RECENT_COMMANDS_MAX)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberCommand(id) {
+  if (!id) return;
+  const next = [id, ...recentCommandIds().filter((item) => item !== id)].slice(0, RECENT_COMMANDS_MAX);
+  write(RECENT_COMMANDS_KEY, JSON.stringify(next));
+}
 
 /** The restore command only makes sense when a valid pre-import snapshot exists. */
 function restoreBackupAvailable() {
@@ -23,7 +42,7 @@ function restoreBackupAvailable() {
 
 export function commands() {
   const out = [];
-  const push = (id, label, keywords, action) => out.push({ id, label, caption: "Perintah", keywords, action });
+  const push = (id, label, keywords, action) => out.push({ id, label, caption: "Perintah", keywords, action, command: true });
   const openSettingsSection = (name) => async () => {
     closePanels();
     const { openSettings } = await import("./settings.js");
@@ -165,6 +184,7 @@ export function renderQuick() {
   const list = el("quickList");
   list.innerHTML = "";
   rows = [];
+  const recent = commandMode ? recentCommandIds() : [];
   const candidate = commandMode ? commands() : S.services.filter((s) => !S.disabled.has(s.id)).map((s) => ({
     id: s.id, label: s.name, caption: "Layanan", keywords: s.url, service: s,
     action: async () => { closePanels(); switchTo(s); }
@@ -173,10 +193,21 @@ export function renderQuick() {
   for (const entry of candidate) {
     const strength = quickMatchScore(query, entry.label, entry.keywords || "");
     if (query && !strength) continue;
-    matched.push({ entry, strength, pinned: entry.service ? S.pinned.has(entry.service.id) : false });
+    matched.push({
+      entry, strength,
+      pinned: entry.service ? S.pinned.has(entry.service.id) : false,
+      recent: entry.command ? recent.indexOf(entry.id) : -1,
+    });
   }
   if (query) {
     matched.sort((a, b) => b.strength - a.strength || Number(b.pinned) - Number(a.pinned));
+  } else if (commandMode) {
+    matched.sort((a, b) => {
+      if (a.recent >= 0 && b.recent >= 0) return a.recent - b.recent;
+      if (a.recent >= 0) return -1;
+      if (b.recent >= 0) return 1;
+      return 0;
+    });
   }
   for (const { entry } of matched) {
     const index = rows.length;
@@ -225,6 +256,7 @@ function paintSelection() {
 
 export async function activate(entry) {
   if (!entry) return;
+  if (entry.command) rememberCommand(entry.id);
   closePanels();
   await entry.action();
 }

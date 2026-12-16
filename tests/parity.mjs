@@ -1258,3 +1258,10 @@ assert.match(readFileSync(new URL("../ui/js/panels.js", import.meta.url), "utf8"
 assert.doesNotMatch(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
   /markAllRead\(\);\s*toast\(/,
   "quick mark-read must preserve markAllRead's undo toast instead of replacing it");
+
+assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
+  /RECENT_COMMANDS_KEY = "ramerame\.recentCommands"[\s\S]{0,900}RECENT_COMMANDS_MAX = 5/,
+  "quick palette must persist a bounded recent-command list");
+assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
+  /else if \(commandMode\) \{\s*matched\.sort\(\(a, b\) => \{[\s\S]{0,300}return a\.recent - b\.recent;/,
+  "empty command query must rank recent commands first");

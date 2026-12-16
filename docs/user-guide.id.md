@@ -165,6 +165,7 @@ Tekan `Alt+Space` untuk membuka palette.
 - Ketik nama layanan untuk mencari, lalu **Enter**.
 - Hasil diurutkan menurut relevansi: nama yang sama persis atau berawalan kata kunci lebih dulu, lalu kecocokan di dalam nama, URL, dan kecocokan parsial. Layanan yang di-pin menang saat skornya sama.
 - Awali dengan `>` untuk mode perintah. Perintah yang tersedia: Pengaturan, Kunci RameRame (jika PIN terpasang), Mode Senyap nyala/mati, Buka Notifikasi, Buka Unduhan, Cek update, Muat ulang layanan aktif, Tambah layanan, **Buka folder data**, Ekspor/impor konfigurasi, Mulai kelompok, Buka/keluar split view, Sembunyikan ke tray.
+- Lima perintah yang terakhir dijalankan tersimpan lokal dan tampil paling atas saat mode perintah `>` masih kosong.
 - `↑`/`↓` memilih, `Enter` menjalankan, `Esc` menutup.
 
 ## 13. Shortcut keyboard
