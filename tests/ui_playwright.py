@@ -371,6 +371,23 @@ def test_manager_group_filter(browser, base):
     print("ok - service manager filters by group and clears it with the other filters")
 
 
+def test_diagnostics_open_data_folder(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/settings.js').then((m) => m.openSettings('diagnostik'))""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.locator("#diagOpenData").click()
+        page.wait_for_function(
+            "window.__RAME_MOCK__.calls.some((call) => call.name === 'open_data_dir')",
+            timeout=3000)
+        page.wait_for_function(
+            "document.getElementById('toast').textContent.includes('Folder data dibuka')",
+            timeout=3000)
+    finally:
+        context.close()
+    print("ok - diagnostics opens the app data folder")
+
+
 def test_restore_auto_config_backup(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -755,6 +772,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_diagnostics_open_data_folder(browser, base)
             test_restore_auto_config_backup(browser, base)
             test_default_zoom_setting(browser, base)
             test_editor_clear_session(browser, base)

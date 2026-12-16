@@ -1027,6 +1027,11 @@ assert.match(settingsSrc, /const storedSection = read\(SECTION_KEY, "layanan"\)[
 assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
   /id="zoomReset"[^>]*>Reset semua ukuran teks ke 100%/,
   "appearance settings must expose a reset-all zoom control");
+assert.match(html, /id="diagOpenData"[^>]*>Buka folder data</,
+  "diagnostics must expose the app data folder action");
+assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),
+  /el\("diagOpenData"\)\.addEventListener\("click"[\s\S]{0,300}invoke\("open_data_dir"\)[\s\S]{0,240}Folder data dibuka/,
+  "diagnostics data-folder action must invoke open_data_dir with feedback");
 assert.match(html, /id="restoreAutoBackup"[^>]*>Pulihkan cadangan otomatis \(config\.bak\.json\)/,
   "data settings must expose automatic config backup restore");
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),

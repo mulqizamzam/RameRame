@@ -102,6 +102,14 @@ export async function copyDiagnosticsReport() {
 export function wireDiagnostics() {
   el("diagRefresh").addEventListener("click", refreshDiagnostics);
   el("diagCopy").addEventListener("click", copyDiagnosticsReport);
+  el("diagOpenData").addEventListener("click", async () => {
+    try {
+      await invoke("open_data_dir");
+      toast("Folder data dibuka di Explorer.");
+    } catch (error) {
+      toast("Tidak bisa membuka folder data: " + String((error && error.message) || error));
+    }
+  });
   for (const link of el("settingsPanel").querySelectorAll("a[data-docs]")) {
     link.addEventListener("click", async (event) => {
       event.preventDefault();

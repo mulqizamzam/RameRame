@@ -26,6 +26,7 @@
     "lock_verify",
     "notifications_clear",
     "notifications_list",
+    "open_data_dir",
     "open_external",
     "open_file",
     "open_link_popup",

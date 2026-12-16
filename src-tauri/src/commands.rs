@@ -491,6 +491,31 @@ pub fn read_config_backup(app: AppHandle) -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
+pub fn open_data_dir(app: AppHandle) -> Result<(), String> {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|_| "Folder data aplikasi tidak tersedia.".to_string())?;
+    if !dir.is_dir() {
+        return Err("Folder data aplikasi belum tersedia.".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    let mut command = {
+        let mut command = std::process::Command::new("explorer");
+        command.arg(&dir);
+        command
+    };
+    #[cfg(not(target_os = "windows"))]
+    let mut command = {
+        let mut command = std::process::Command::new("xdg-open");
+        command.arg(&dir);
+        command
+    };
+    command.spawn().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
 pub fn app_health(app: AppHandle, state: State<'_, AppState>) -> crate::health::HealthSnapshot {
     crate::health::snapshot(&app, &state)
 }

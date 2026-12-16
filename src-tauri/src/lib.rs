@@ -166,6 +166,7 @@ pub fn run() {
             commands::export_config,
             commands::import_config,
             commands::read_config_backup,
+            commands::open_data_dir,
             notifications::notifications_list,
             notifications::notifications_clear,
             lock::lock_status,
