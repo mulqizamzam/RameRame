@@ -112,3 +112,10 @@
 - Perubahan : `ui/js/settings.js` (toast kegagalan ekspor), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : `export_config` mengembalikan `false` untuk pembatalan dialog maupun kegagalan; pesan toast menyebut kedua kemungkinan.
+
+## Iteration 11/20 — Tombol salin URL di editor layanan
+- Status : success
+- Tujuan : Memungkinkan pengguna menyalin URL layanan langsung dari dialog edit dengan umpan balik berhasil/gagal.
+- Perubahan : `ui/index.html`, `ui/js/services.js` (`copyEditorUrl`), `ui/js/main.js` (wiring), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Memakai helper `copyTextWithFallback` dari iterasi 1; tidak ada perubahan kontrak perintah/event/config.

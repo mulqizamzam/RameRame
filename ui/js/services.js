@@ -1,4 +1,4 @@
-import { closeCommand, duplicateName, duplicateUrlService, hostOf, sameGroupName, serviceAriaLabel, validServiceGroup, validServiceName, validServiceUrl, zoomScale } from "./core.js";
+import { closeCommand, copyTextWithFallback, duplicateName, duplicateUrlService, hostOf, sameGroupName, serviceAriaLabel, validServiceGroup, validServiceName, validServiceUrl, zoomScale } from "./core.js";
 import { el, invoke, markOnboarded, nextId, read, S, saveDisabled, saveGroups, savePinned, saveServices, saveSplitPrefs, scheduleSave, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
 import { emptyState, iconVisual, tile, toast, toastUndo, uniqueGroups } from "./ui.js";
@@ -238,6 +238,12 @@ export function openEditor(service) {
     el("groupList").appendChild(option);
   }
   openPanel("editPanel");
+}
+
+export async function copyEditorUrl() {
+  if (!editing) return;
+  const copied = await copyTextWithFallback(editing.url);
+  toast(copied ? "URL layanan disalin." : "Gagal menyalin URL layanan.");
 }
 
 export async function saveEditor() {

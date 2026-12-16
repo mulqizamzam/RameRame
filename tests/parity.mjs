@@ -883,6 +883,11 @@ assert.match(downloadsSrcForStale, /const pathText = String\(path\);\s*stalePath
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
   /if \(done\) toast\("Konfigurasi diekspor\."\);\s*else toast\("Ekspor dibatalkan atau gagal\."\);/,
   "config export must report a cancelled or failed export instead of staying silent");
+assert.match(serviceSrcForSearch,
+  /export async function copyEditorUrl\(\) \{\s*if \(!editing\) return;\s*const copied = await copyTextWithFallback\(editing\.url\);\s*toast\(copied \? "URL layanan disalin\." : "Gagal menyalin URL layanan\."\);/,
+  "the service editor must expose a copy-URL action with explicit feedback");
+assert.match(html, /id="editCopyUrl"[\s\S]{0,160}id="editSave"/,
+  "the service editor must render the copy-URL button next to Save");
 assert.match(panelsSrc, /const open = PANELS\.some[\s\S]{0,180}if \(!open\) lastFocus = document\.activeElement;/,
   "opening a replacement panel must keep the original focus trigger");
 assert.match(panelsSrc, /const focusTarget = lastFocus;\s*lastFocus = null;[\s\S]{0,1600}focusTarget\.focus\(\)/,
