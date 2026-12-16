@@ -364,6 +364,10 @@ fn eviction_victim_over_limit(
     }
 }
 
+/// Exercised by the core tests and `benches/perf.rs`; kept as the pure
+/// domain entry point even though today's shell intentionally does not evict
+/// in bulk (it asks `eviction_victim` for one label).
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn plan_eviction(
     mru: &[String],
     pinned: &HashSet<String>,
@@ -434,12 +438,16 @@ pub fn cap_notices(list: &mut Vec<Notice>, max: usize) {
     }
 }
 
+#[cfg_attr(not(test), allow(dead_code))]
 #[derive(Clone, Debug, PartialEq)]
 pub struct Snapshot {
     pub rev: u64,
     pub data: Vec<(String, String)>,
 }
 
+/// Revisioned snapshot filter, covered by tests and the bench; the UI now
+/// performs the same merge before saving.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn newer_snapshot(
     local_rev: u64,
     incoming: &Snapshot,
@@ -465,6 +473,7 @@ pub fn newer_snapshot(
     })
 }
 
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn with_preserved_lock(
     data: Vec<(String, String)>,
     existing_lock: Option<String>,

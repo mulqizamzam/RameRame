@@ -46,7 +46,6 @@ pub struct Layout {
     pub services_hidden: bool,
     pub drawer_open: bool,
     pub split_dragging: std::sync::Arc<AtomicBool>,
-    pub gate_gen: AtomicU64,
 }
 
 #[derive(Default)]

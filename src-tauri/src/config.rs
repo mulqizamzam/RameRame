@@ -1,4 +1,3 @@
-use crate::core::{newer_snapshot, Snapshot};
 use crate::util::{atomic_write, backup_path};
 use std::sync::{Mutex, MutexGuard};
 use tauri::{AppHandle, Manager};
@@ -13,35 +12,7 @@ fn lock_config() -> MutexGuard<'static, ()> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-/// Exact on-disk contract: config.json is { rev, data: { key: string } }.
-/// The lock credential lives under the reserved top-level key and is
-/// never part of the UI's key mirror.
-pub const CFG_KEYS: &[&str] = &[
-    "ramerame.services",
-    "ramerame.pinned",
-    "ramerame.disabled",
-    "ramerame.groups",
-    "ramerame.showNames",
-    "ramerame.lastActive",
-    "ramerame.onboarded",
-    "ramerame.zoom",
-    "ramerame.zoomByService",
-    "ramerame.maxAlive",
-    "ramerame.downloads",
-    "ramerame.dlSeenAt",
-    "ramerame.lastUpdateCheck",
-    "ramerame.iconSize",
-    "ramerame.ytAdblock",
-    "ramerame.ytAdblockInfo",
-    "ramerame.ytAdblockScript",
-    "ramerame.splitRatio",
-    "ramerame.splitCompanion",
-    "ramerame.splitOn",
-    "ramerame.notifSeenAt",
-    "ramerame.mute",
-    "ramerame.lockAuto",
-];
-
+/// Reserved top-level lock key; never part of the UI's key mirror.
 pub const LOCK_KEY: &str = "ramerame.lock";
 
 pub fn path(app: &AppHandle) -> Option<std::path::PathBuf> {
@@ -92,28 +63,6 @@ pub fn revision(text: &str) -> u64 {
         .ok()
         .and_then(|v| v.get("rev").and_then(|r| r.as_u64()))
         .unwrap_or(0)
-}
-
-fn pairs(value: &serde_json::Value) -> Vec<(String, String)> {
-    value
-        .as_object()
-        .map(|obj| {
-            obj.iter()
-                .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// Apply a remote snapshot only when it is genuinely newer; strip keys
-/// that are not part of the managed contract.
-pub fn apply_snapshot(local_rev: u64, incoming: &str) -> Option<Snapshot> {
-    let value: serde_json::Value = serde_json::from_str(incoming).ok()?;
-    let snap = Snapshot {
-        rev: value.get("rev").and_then(|v| v.as_u64()).unwrap_or(0),
-        data: pairs(value.get("data").unwrap_or(&serde_json::Value::Null)),
-    };
-    newer_snapshot(local_rev, &snap, CFG_KEYS)
 }
 
 /// UI snapshots never carry ramerame.lock; carry the existing one over.
