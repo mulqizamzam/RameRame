@@ -92,7 +92,14 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 13/20 — Placeholder
+## Iterasi 13/20 — Petunjuk pintasan di footer quick palette
+- Feature/Change: footer quick palette kini mendokumentasikan seluruh navigasi keyboard (↑↓ melingkar, Home/End, Enter, Esc, Alt+Space), bukan hanya Enter/Esc.
+- Rationale: setelah iterasi 1 menambah Home/End + wrap, footer lama tidak lagi akurat; dokumentasi inline mencegah pengguna bingung.
+- Files touched: `ui/js/quick.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 14/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

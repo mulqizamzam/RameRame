@@ -379,6 +379,9 @@ assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf
 assert.match(readFileSync(new URL("../ui/js/lock.js", import.meta.url), "utf8"),
   /lockAutoHint[\s\S]{0,300}terkunci otomatis/,
   "security settings must explain the auto-lock deadline in plain text");
+assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
+  /quickFoot\.textContent = rows\.length \+ " hasil · ↑↓ navigasi \(melingkar\), Home\/End lompat, Enter jalankan, Esc tutup · Alt\+Space buka lagi"/,
+  "the quick palette footer must document the full keyboard navigation set");
 assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
   /id="lockAutoHint"[\s\S]{0,80}aria-live="polite"/,
   "the auto-lock hint must be announced to assistive tech on change");

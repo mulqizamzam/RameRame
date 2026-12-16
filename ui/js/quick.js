@@ -135,7 +135,7 @@ export function renderQuick() {
   }
   selected = Math.min(selected, Math.max(0, rows.length - 1));
   paintSelection();
-  el("quickFoot").textContent = rows.length + " hasil · Enter untuk menjalankan · Esc untuk menutup";
+  el("quickFoot").textContent = rows.length + " hasil · ↑↓ navigasi (melingkar), Home/End lompat, Enter jalankan, Esc tutup · Alt+Space buka lagi";
 }
 
 function paintSelection() {
