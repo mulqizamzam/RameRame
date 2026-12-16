@@ -1101,6 +1101,12 @@ assert.match(readFileSync(new URL("../ui/js/store.js", import.meta.url), "utf8")
 assert.match(html, /id="diagReloadConfig"[^>]*>Muat ulang konfigurasi</,
   "diagnostics must expose a config reload recovery action");
 assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),
+  /export async function openDataFolder\(\)[\s\S]{0,450}invoke\("open_data_dir"\)/,
+  "diagnostics must share a reusable data-folder opener");
+assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
+  /push\("open-data-dir", "Buka folder data"[\s\S]{0,350}openDataFolder/,
+  "quick palette must expose the data-folder opener");
+assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),
   /export async function reloadConfigFromDisk\(\)[\s\S]{0,400}await applyDiskConfig\(\)[\s\S]{0,900}hydrate\(\)[\s\S]{0,800}Konfigurasi dimuat ulang dari disk/,
   "diagnostics config reload must retry applyDiskConfig, rehydrate, and report success");
 assert.match(readFileSync(new URL("../ui/js/store.js", import.meta.url), "utf8"),
@@ -1109,8 +1115,11 @@ assert.match(readFileSync(new URL("../ui/js/store.js", import.meta.url), "utf8")
 assert.match(html, /id="diagOpenData"[^>]*>Buka folder data</,
   "diagnostics must expose the app data folder action");
 assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),
-  /el\("diagOpenData"\)\.addEventListener\("click"[\s\S]{0,300}invoke\("open_data_dir"\)[\s\S]{0,240}Folder data dibuka/,
-  "diagnostics data-folder action must invoke open_data_dir with feedback");
+  /el\("diagOpenData"\)\.addEventListener\("click", openDataFolder\);/,
+  "diagnostics data-folder action must delegate to the shared opener");
+assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),
+  /export async function openDataFolder\(\)[\s\S]{0,300}invoke\("open_data_dir"\)[\s\S]{0,220}Folder data dibuka/,
+  "data-folder opener must invoke open_data_dir with feedback");
 assert.match(html, /id="restoreAutoBackup"[^>]*>Pulihkan cadangan otomatis \(config\.bak\.json\)/,
   "data settings must expose automatic config backup restore");
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),

@@ -126,6 +126,17 @@ export async function reloadConfigFromDisk() {
   return S.storage.load;
 }
 
+export async function openDataFolder() {
+  try {
+    await invoke("open_data_dir");
+    toast("Folder data dibuka di Explorer.");
+    return true;
+  } catch (error) {
+    toast("Tidak bisa membuka folder data: " + String((error && error.message) || error));
+    return false;
+  }
+}
+
 export async function retrySaveNow() {
   if (S.storage.load === "timeout" || S.storage.load === "error") {
     toast("Muat ulang konfigurasi dari disk terlebih dahulu sebelum menyimpan.");
@@ -151,14 +162,7 @@ export function wireDiagnostics() {
   el("diagCopy").addEventListener("click", copyDiagnosticsReport);
   el("diagReloadConfig").addEventListener("click", reloadConfigFromDisk);
   el("diagRetrySave").addEventListener("click", retrySaveNow);
-  el("diagOpenData").addEventListener("click", async () => {
-    try {
-      await invoke("open_data_dir");
-      toast("Folder data dibuka di Explorer.");
-    } catch (error) {
-      toast("Tidak bisa membuka folder data: " + String((error && error.message) || error));
-    }
-  });
+  el("diagOpenData").addEventListener("click", openDataFolder);
   for (const link of el("settingsPanel").querySelectorAll("a[data-docs]")) {
     link.addEventListener("click", async (event) => {
       event.preventDefault();

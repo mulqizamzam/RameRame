@@ -212,6 +212,21 @@ def test_quick_palette_keyboard(browser, base):
     print("ok - quick palette supports Home/End and wrap-around arrow navigation")
 
 
+def test_quick_open_data_folder(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("import('./js/quick.js').then((quick) => quick.openQuick())")
+        page.locator("#quickInput").fill(">folder data")
+        page.wait_for_function("document.querySelectorAll('#quickList [role=option]').length > 0", timeout=3000)
+        page.keyboard.press("Enter")
+        page.wait_for_function(
+            "window.__RAME_MOCK__.calls.some((call) => call.name === 'open_data_dir')", timeout=3000)
+        page.wait_for_function("document.getElementById('toast').textContent.includes('Folder data dibuka')", timeout=3000)
+    finally:
+        context.close()
+    print("ok - quick palette opens the app data folder")
+
+
 def test_quick_copy_diagnostics(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -1013,6 +1028,7 @@ def main():
             test_settings_section_persists(browser, base)
             test_quick_palette(browser, base)
             test_quick_palette_keyboard(browser, base)
+            test_quick_open_data_folder(browser, base)
             test_quick_copy_diagnostics(browser, base)
             test_menu_dismissal(browser, base)
             test_clipboard_fallback(browser, base)

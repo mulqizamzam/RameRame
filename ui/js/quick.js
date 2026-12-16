@@ -45,6 +45,11 @@ export function commands() {
     const { copyDiagnosticsReport } = await import("./diagnostics.js");
     await copyDiagnosticsReport();
   });
+  push("open-data-dir", "Buka folder data", "data folder explorer buka direktori", async () => {
+    closePanels();
+    const { openDataFolder } = await import("./diagnostics.js");
+    await openDataFolder();
+  });
   push("settings-data", "Impor/Ekspor data", "data impor ekspor cadangan data", openSettingsSection("data"));
   push("settings-help", "Bantuan dan pintasan", "bantuan help pintasan shortcut panduan", openSettingsSection("bantuan"));
   if (S.lockConfigured) push("lock", "Kunci RameRame", "lock kunci", async () => { closePanels(); lockApp(); });
