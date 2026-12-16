@@ -369,6 +369,26 @@ def test_manager_group_filter(browser, base):
     print("ok - service manager filters by group and clears it with the other filters")
 
 
+def test_manager_open_service(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+          ];
+          return import('./js/settings.js').then((m) => m.openSettings('layanan'));
+        })""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.get_by_role("button", name="Buka One").click()
+        page.wait_for_function(
+            "window.__RAME_MOCK__.calls.some((call) => call.name === 'switch_service' && call.args.id === 'one')",
+            timeout=3000)
+        assert_eq(page.locator("#settingsPanel").is_hidden(), True, "opening a service closes settings")
+    finally:
+        context.close()
+    print("ok - service manager opens a service and closes settings")
+
+
 def test_quick_edit_active_service(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -556,6 +576,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_manager_open_service(browser, base)
             test_quick_edit_active_service(browser, base)
             test_help_docs_links(browser, base)
             test_adblock_error_surface(browser, base)

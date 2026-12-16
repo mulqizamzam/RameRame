@@ -165,6 +165,15 @@ export function paintManage() {
     down.setAttribute("aria-label", "Turunkan " + service.name);
     down.disabled = index < 0 || index === S.services.length - 1;
     down.addEventListener("click", () => reorderService(service, 1));
+    const open = document.createElement("button");
+    open.textContent = "Buka";
+    open.setAttribute("aria-label", "Buka " + service.name);
+    open.disabled = S.disabled.has(service.id);
+    if (open.disabled) open.title = "Layanan nonaktif";
+    open.addEventListener("click", async () => {
+      await closePanels();
+      await switchTo(service);
+    });
     const edit = document.createElement("button");
     edit.textContent = "Edit";
     edit.setAttribute("aria-label", "Edit " + service.name);
@@ -209,11 +218,11 @@ export function paintManage() {
         toast("Layanan " + service.name + " dikembalikan");
       });
     }));
-    for (const [button, action] of [[up, "up"], [down, "down"], [edit, "edit"], [pin, "pin"], [off, "off"], [del, "delete"]]) {
+    for (const [button, action] of [[up, "up"], [down, "down"], [open, "open"], [edit, "edit"], [pin, "pin"], [off, "off"], [del, "delete"]]) {
       button.dataset.action = action;
       button.dataset.svc = service.id;
     }
-    row.append(up, down, edit, pin, off, del);
+    row.append(up, down, open, edit, pin, off, del);
     list.appendChild(row);
   }
   if (!list.children.length) {

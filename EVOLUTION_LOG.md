@@ -497,3 +497,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tidak ada.
 - Candidate rejected this round: edit URL tanpa layanan aktif; membingungkan dan tanpa target jelas.
+
+## Iteration 15/20 — Tombol Buka pada setiap baris pengelola layanan
+- Feature/Change: baris di Pengaturan → Layanan kini memiliki tombol **Buka** (aria-label "Buka <nama>") yang menutup Pengaturan dan berpindah ke layanan lewat `switchTo`; tombol dinonaktifkan untuk layanan nonaktif dengan tooltip.
+- Rationale: pengelola dipakai untuk mencari layanan saat banyak item; setelah menemukan, pengguna harus menutup pengaturan dan kembali ke rail. Sekarang bisa langsung membuka dari baris.
+- Files touched: `ui/js/settings.js`, `tests/parity.mjs`, `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Approach: tombol memakai `switchTo` yang sudah memvalidasi state nonaktif; label aksesibel memuat nama layanan konsisten dengan aksi baris lain.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS, `npm run test:ui` PASS (18 tes Playwright).
+- Status: DONE.
+- Follow-up: tidak ada.
+- Candidate rejected this round: tombol buka di layar layanan nonaktif; perilakunya akan membingungkan.

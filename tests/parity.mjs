@@ -1028,6 +1028,9 @@ assert.match(serviceSrcForSearch,
 assert.match(html, /id="editCopyUrl"[\s\S]{0,160}id="editSave"/,
   "the service editor must render the copy-URL button next to Save");
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /open\.setAttribute\("aria-label", "Buka " \+ service\.name\)[\s\S]{0,700}await closePanels\(\)[\s\S]{0,160}await switchTo\(service\)/,
+  "managed rows must offer an open action that closes settings and switches to the service");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
   /edit\.setAttribute\("aria-label", "Edit " \+ service\.name\)[\s\S]{0,900}del\.setAttribute\("aria-label", "Hapus " \+ service\.name\)/,
   "managed service row actions must include the service name in their accessible labels");
 assert.match(readFileSync(new URL("../ui/js/main.js", import.meta.url), "utf8"),
