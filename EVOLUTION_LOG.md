@@ -84,3 +84,10 @@
 - Perubahan : `ui/index.html` (`#manageCount`), `ui/js/settings.js` (memperbarui ringkasan), `ui/js/core.js` (`manageCountLabel`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Elemen memakai `aria-live="polite"`; teks ringkasan memakai bahasa Indonesia konsisten dengan UI.
+
+## Iteration 7/20 — Deteksi ukuran log melewati batas rotasi
+- Status : success
+- Tujuan : Menandai di diagnostik bila `ramerame.log` melewati batas rotasi 512 KiB (indikasi rotasi gagal).
+- Perubahan : `ui/js/health.js` (cek `log-size`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Ambang mengikuti `MAX_LOG_BYTES` di `src-tauri/src/util.rs` (512 * 1024). Check `log-size` selalu hadir saat snapshot shell tersedia.

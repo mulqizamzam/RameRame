@@ -248,6 +248,8 @@ assert.deepEqual(healthy.counts, {
   downloads: 1, notifications: 4, bridge: 2,
 });
 assert.ok(healthy.checks.some((check) => check.id === "runtime-sync" && check.level === "ok"));
+assert.equal(healthy.checks.find((check) => check.id === "log-size")?.level, "ok",
+  "a log below the rotation cap must be healthy");
 const healthText = formatHealthReport(healthy);
 assert.match(healthText, /RameRame v0\.16\.1 — OK/);
 assert.match(healthText, /Tidak ada/);
@@ -328,6 +330,12 @@ const updateHealthy = buildHealthReport({
 });
 assert.equal(checkLevel(updateHealthy, "update-check"), undefined,
   "successful update checks should not add a warning");
+const bigLog = buildHealthReport({
+  snapshot: { ...healthSnapshot, storage: { ...healthSnapshot.storage, log_bytes: 600000 } },
+  services: healthServices, errors: [], storage: { load: "loaded" }, now: healthNow,
+});
+assert.equal(checkLevel(bigLog, "log-size"), "warn");
+assert.match(formatHealthReport(bigLog), /Log aplikasi melebihi batas rotasi/);
 assert.match(formatStorageStatus({ savedAt: 1000, load: "loaded" }, 7),
   /^Revisi 7 · tersimpan /, "Data status must show revision and last save time");
 assert.match(formatStorageStatus({ saveError: "disk penuh", retryAt: 5000 }, 8, 2000),

@@ -2,6 +2,7 @@ import { formatBytes } from "./core.js";
 
 const LEVELS = ["ok", "warn", "fail"];
 const ERROR_WINDOW_MS = 15 * 60 * 1000;
+const LOG_ROTATE_LIMIT_BYTES = 512 * 1024;
 
 function asSet(value) {
   if (value instanceof Set) return value;
@@ -63,6 +64,7 @@ export function buildHealthReport(input) {
   const errors = Array.isArray(data.errors) ? data.errors.filter((e) => e && typeof e === "object") : [];
   const storage = data.storage && typeof data.storage === "object" ? data.storage : {};
   const facts = snapshot.storage && typeof snapshot.storage === "object" ? snapshot.storage : {};
+  const logBytes = Number(facts.log_bytes) || 0;
   const now = Number(data.now) || Date.now();
   const updateCheck = data.updateCheck && typeof data.updateCheck === "object" ? data.updateCheck : null;
   const configRev = Number.isFinite(Number(data.configRev)) ? Number(data.configRev) : null;
@@ -162,6 +164,13 @@ export function buildHealthReport(input) {
     check("tray", "warn", "Ikon tray tidak tersedia",
       "Menutup jendela mungkin tidak menyembunyikan aplikasi ke tray.");
   }
+  if (hasSnapshot && logBytes > LOG_ROTATE_LIMIT_BYTES) {
+    check("log-size", "warn", "Log aplikasi melebihi batas rotasi",
+      "Ukuran log " + logBytes + " B melebihi batas " + LOG_ROTATE_LIMIT_BYTES + " B; periksa izin tulis folder data.");
+  } else if (hasSnapshot) {
+    check("log-size", "ok", "Log aplikasi dalam batas",
+      "Ukuran log " + logBytes + " B di bawah batas " + LOG_ROTATE_LIMIT_BYTES + " B.");
+  }
   if (recentErrors.length) {
     const last = recentErrors[0];
     check("errors", "warn", recentErrors.length + " kesalahan dalam 15 menit terakhir",
@@ -217,7 +226,7 @@ export function buildHealthReport(input) {
       configBackup: !!facts.config_backup,
       notifications: !!facts.notifications,
       notificationsBackup: !!facts.notifications_backup,
-      logBytes: Number(facts.log_bytes) || 0,
+      logBytes,
     },
   };
 }
