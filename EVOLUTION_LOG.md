@@ -120,7 +120,14 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 17/20 — Placeholder
+## Iterasi 17/20 — Test Playwright perilaku quick palette
+- Feature/Change: test UI baru `test_quick_palette_keyboard` memverifikasi perilaku Home/End dan panah melingkar (iterasi 1) di DOM nyata, bukan cuma regex sumber.
+- Rationale: iterasi 1 hanya punya jaminan source-regex; gap verifikasi ini kini ditutup.
+- Files touched: `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS, test:ui PASS (9/9).
+- Status: DONE.
+
+## Iterasi 18/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

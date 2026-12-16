@@ -161,6 +161,34 @@ def test_quick_palette(browser, base):
     print("ok - quick palette exposes combobox state and keeps selection visible")
 
 
+def test_quick_palette_keyboard(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+            { id: 'two', name: 'Two', url: 'https://two.test/', color: '#222222', iconColor: '#ffffff' },
+            { id: 'three', name: 'Three', url: 'https://three.test/', color: '#333333', iconColor: '#ffffff' },
+          ];
+          return import('./js/quick.js').then((quick) => quick.openQuick());
+        })""")
+        input_ = page.locator("#quickInput")
+        input_.press("End")
+        assert_eq(page.locator("#quickList [role=option]").nth(2).get_attribute("aria-selected"), "true",
+                  "End jumps to the last result")
+        input_.press("Home")
+        assert_eq(page.locator("#quickList [role=option]").nth(0).get_attribute("aria-selected"), "true",
+                  "Home jumps to the first result")
+        for _ in range(3):
+            input_.press("ArrowDown")
+        assert_eq(page.locator("#quickList [role=option]").nth(0).get_attribute("aria-selected"), "true",
+                  "arrows wrap around past the end of the list")
+        page.keyboard.press("Escape")
+    finally:
+        context.close()
+    print("ok - quick palette supports Home/End and wrap-around arrow navigation")
+
+
 def test_menu_dismissal(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -354,6 +382,7 @@ def main():
             browser = p.chromium.launch(headless=not args.headed, executable_path=exe)
             test_settings_keyboard(browser, base)
             test_quick_palette(browser, base)
+            test_quick_palette_keyboard(browser, base)
             test_menu_dismissal(browser, base)
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
