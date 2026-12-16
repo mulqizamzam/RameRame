@@ -131,6 +131,10 @@ export function buildHealthReport(input) {
   } else {
     check("config", "ok", "Konfigurasi tersedia", "Membaca dan menyimpan konfigurasi lokal aktif.");
   }
+  if (hasSnapshot && !facts.notifications && facts.notifications_backup) {
+    check("notifications", "warn", "Berkas notifikasi utama tidak ada",
+      "Cadangan notifikasi tersedia dan dapat dipulihkan otomatis saat startup berikutnya.");
+  }
   if (hasSnapshot && configRev !== null && diskRev !== null) {
     if (diskRev > configRev) {
       check("config-rev", "warn", "Konfigurasi disk lebih baru",

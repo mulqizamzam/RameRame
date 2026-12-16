@@ -265,6 +265,19 @@ assert.equal(healthy.checks.find((check) => check.id === "log-size")?.level, "ok
   "a log below the rotation cap must be healthy");
 assert.equal(healthy.checks.find((check) => check.id === "bridge")?.level, "ok",
   "attached pages are a healthy bridge state");
+const recoveredNotices = buildHealthReport({
+  snapshot: { ...healthSnapshot, storage: { ...healthSnapshot.storage, notifications: false, notifications_backup: true } },
+  services: healthServices,
+  pinned: new Set(),
+  disabled: new Set(),
+  errors: [],
+  storage: { load: "loaded", saveError: "" },
+  now: healthNow,
+});
+assert.equal(recoveredNotices.checks.find((check) => check.id === "notifications")?.level, "warn",
+  "missing primary notifications with a valid backup must be surfaced");
+assert.match(recoveredNotices.checks.find((check) => check.id === "notifications")?.detail || "",
+  /dipulihkan otomatis/);
 const healthText = formatHealthReport(healthy);
 assert.match(healthText, /RameRame v0\.16\.1 — OK/);
 assert.match(healthText, /Tidak ada/);
