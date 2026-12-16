@@ -99,7 +99,14 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 14/20 — Placeholder
+## Iterasi 14/20 — Ringkasan status unduhan di kepala drawer
+- Feature/Change: kepala drawer Unduhan kini menampilkan rincian "N unduhan · X berjalan, Y selesai, Z bermasalah" yang ter-update tiap render.
+- Rationale: pengguna melihat komposisi unduhan sekilas tanpa membuka filter; selaras dengan iterasi 5 (jumlah).
+- Files touched: `ui/js/downloads.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 15/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

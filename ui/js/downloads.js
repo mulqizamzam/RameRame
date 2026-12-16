@@ -62,7 +62,13 @@ export function renderDownloads() {
   const filtered = Boolean(String(filterValue || "").trim()) || statusValue !== "all";
   const visible = filterDownloads(rows, filterValue, statusValue, (row) => nameOf(row.source));
   const dlCount = el("dlCount");
-  if (dlCount) dlCount.textContent = manageCountLabel(visible.length, rows.length, filtered);
+  if (dlCount) {
+    const activeCount = rows.filter((row) => row.id).length;
+    const completed = rows.filter((row) => row.status === "completed").length;
+    const problem = rows.length - activeCount - completed;
+    dlCount.textContent = manageCountLabel(visible.length, rows.length, filtered)
+      + " · " + activeCount + " berjalan, " + completed + " selesai, " + problem + " bermasalah";
+  }
   let lastDay = "";
   for (const row of visible) {
     if (!row.id && row.time) {
