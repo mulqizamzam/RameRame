@@ -106,7 +106,14 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 15/20 — Placeholder
+## Iterasi 15/20 — Afordansi hasil-kosong pencarian di pengelola layanan
+- Feature/Change: saat pencarian/status terfilter dan tidak ada hasil, pesan kosong kini mengarahkan ke tombol "Hapus filter" yang memang muncul di bar filter; pesan "tidak ada layanan" khusus untuk daftar benar-benar kosong.
+- Rationale: pengguna yang tersesat di filter tak tahu cara keluar; teks sebelumnya ("kosongkan filter") tidak menyebut tombol yang tersedia.
+- Files touched: `ui/js/settings.js`, `EVOLUTION_LOG.md`.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 16/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

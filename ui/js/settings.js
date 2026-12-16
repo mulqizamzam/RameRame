@@ -167,8 +167,11 @@ export function paintManage() {
   }
   if (!list.children.length) {
     if (S.services.length) {
+      const filteredActive = Boolean(String(query || "").trim()) || status !== "all";
       list.appendChild(emptyState("?", "Layanan tidak ditemukan",
-        "Coba kata kunci atau status lain, atau kosongkan filter."));
+        filteredActive
+          ? "Coba kata kunci atau status lain, atau tekan \u201cHapus filter\u201d."
+          : "Tambahkan layanan dari katalog lewat tombol + di sidebar."));
     } else {
       list.appendChild(emptyState("+", "Belum ada layanan", "Tambahkan layanan dari katalog lewat tombol + di sidebar."));
     }
