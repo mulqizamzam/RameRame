@@ -4,15 +4,20 @@ import { closeActionMenus, closePanels } from "./panels.js";
 import { emptyState, toast } from "./ui.js";
 import { renderServices } from "./services.js";
 
-function isRead(note) {
+function readKey(note) {
   const key = noticeKey(note);
+  return note && note.tag ? key + "\u0000" + String(note.at_ms) : key;
+}
+
+function isRead(note) {
+  const key = readKey(note);
   if (S.noticeUnreadKeys.has(key)) return false;
   if (S.noticeReadKeys.has(key)) return true;
   return Number(note.at_ms) <= S.inboxSeenAt;
 }
 
 function persistNoticeReadState() {
-  const current = new Set(S.inboxItems.map(noticeKey).filter(Boolean));
+  const current = new Set(S.inboxItems.map(readKey).filter(Boolean));
   const read = [...S.noticeReadKeys].filter((key) => current.has(key)).slice(-200);
   const unread = [...S.noticeUnreadKeys].filter((key) => current.has(key)).slice(-200);
   S.noticeReadKeys = new Set(read);
@@ -22,7 +27,7 @@ function persistNoticeReadState() {
 }
 
 export function setNoticeRead(note, read) {
-  const key = noticeKey(note);
+  const key = readKey(note);
   if (!key) return;
   if (read) {
     S.noticeReadKeys.add(key);

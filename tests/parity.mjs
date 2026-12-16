@@ -777,6 +777,8 @@ assert.match(notifSrc, /export async function openInbox\(\)[\s\S]{0,260}renderIn
   "opening the inbox must render per-item read state without bulk-clearing it");
 assert.match(notifSrc, /export function setNoticeRead\(note, read\)[\s\S]{0,500}S\.noticeReadKeys\.add\(key\)[\s\S]{0,200}S\.noticeUnreadKeys\.add\(key\)/,
   "per-item read/unread overrides must be persisted");
+assert.match(notifSrc, /function readKey\(note\)[\s\S]{0,220}note\.tag[\s\S]{0,140}note\.at_ms/,
+  "tagged notifications must separate read state per replacement timestamp");
 assert.equal(noticeKey({ service_id: "s", tag: "t", at_ms: 1 }), "s\u0000tag\u0000t");
 assert.notEqual(noticeKey({ service_id: "s", tag: "", at_ms: 1, title: "a", body: "b" }),
   noticeKey({ service_id: "s", tag: "", at_ms: 2, title: "a", body: "b" }));

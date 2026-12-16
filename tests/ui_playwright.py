@@ -413,6 +413,41 @@ def test_skip_update_version(browser, base):
     print("ok - update panel skips a version and persists the decision")
 
 
+def test_tagged_notification_reread_after_update(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+          ];
+          store.S.inboxItems = [
+            { service_id: 'one', tag: 'update', title: 'Original', body: 'A', at_ms: 1000 },
+          ];
+          store.S.inboxSeenAt = 0;
+          store.S.noticeReadKeys = new Set();
+          store.S.noticeUnreadKeys = new Set();
+          return import('./js/notifications.js').then((m) => m.openInbox());
+        })""")
+        page.wait_for_selector("#inboxPanel:not([hidden])")
+        assert_eq(page.locator("#inboxCount").text_content(), "1 belum dibaca", "tagged note starts unread")
+        page.get_by_role("button", name="Tandai dibaca notifikasi Original").click()
+        assert_eq(page.locator("#inboxCount").text_content(), "", "tagged note becomes read")
+        page.evaluate("import('./js/panels.js').then((m) => m.closePanels())")
+        page.evaluate("""window.__RAME_MOCK__.emit('notif-added', {
+          service_id: 'one', tag: 'update', title: 'Updated', body: 'B', at_ms: 2000,
+        })""")
+        page.wait_for_function(
+            "import('./js/store.js').then((m) => m.S.inboxItems.length === 1 && m.S.inboxItems[0].at_ms === 2000)",
+            timeout=3000)
+        page.evaluate("import('./js/notifications.js').then((m) => m.openInbox())")
+        page.wait_for_selector("#inboxPanel:not([hidden])")
+        assert_eq(page.locator("#inboxCount").text_content(), "1 belum dibaca",
+                  "a replaced tagged notification is unread again")
+    finally:
+        context.close()
+    print("ok - updated tagged notification gets fresh unread state")
+
+
 def test_notification_status_filter(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -963,6 +998,7 @@ def main():
             test_panel_focus_restoration(browser, base)
             test_autostart_setting(browser, base)
             test_skip_update_version(browser, base)
+            test_tagged_notification_reread_after_update(browser, base)
             test_notification_status_filter(browser, base)
             test_notification_per_item_read(browser, base)
             test_diagnostics_reload_config(browser, base)
