@@ -597,3 +597,23 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - `npm run tauri -- build --bundles nsis,msi` Windows exit 0 — NSIS 2.22 MiB, MSI 3.39 MiB.
 
 **Keterbatasan:** perilaku runtime Registry autostart dan `open_data_dir` di Windows belum diuji langsung di mesin Windows bersih; verifikasi baru berupa kompilasi build Windows, test Rust, dan mock UI Playwright. Tidak dilakukan push.
+
+
+---
+
+## Evolution loop 3 — 10 iterations (2026-12-17)
+
+1. **Retry memuat konfigurasi dari disk** — fitur baru di Diagnostik: memanggil ulang `applyDiskConfig`, rehidrasi state, menyinkronkan shell, dan melanjutkan simpan yang tertunda setelah load timeout/error. Commit `99a3c86`. Bukti: 29 tes UI.
+2. **Status baca notifikasi per item** — tombol **Tandai dibaca** / **Tandai belum dibaca**; status dibaca disimpan per kunci item di localStorage, bukan hanya timestamp. Commit `9e38313`. Bukti: 30 tes UI.
+3. **Filter status notifikasi** — filter **Semua / Belum dibaca / Sudah dibaca** di inbox dengan reset filter dan empty state yang sesuai. Commit `a879d7c`. Bukti: 31 tes UI.
+4. **Aksi massal layanan tersaring** — **Aktifkan/Nonaktifkan/Pin/Lepas pin tersaring** hanya mengubah layanan yang lolos filter, menutup WebView dan membersihkan split saat menonaktifkan. Commit `8a5cb68`. Bukti: 32 tes UI.
+5. **Cadangan keselamatan sebelum restore** — restore cadangan impor maupun cadangan otomatis menyimpan konfigurasi saat ini ke `ramerame.preImportBackup` lebih dulu. Commit `8a5cb68` (digabung dengan iterasi 4). Bukti: 32 tes UI.
+6. **Urungkan hapus satu riwayat unduhan** — tombol **Urungkan** pada toast mengembalikan entri di posisi semula. Commit `04b4241`. Bukti: 33 tes UI.
+7. **Peringatan kesehatan cadangan notifikasi** — laporan Diagnostik memberi peringatan bila `notifications.json` hilang tetapi cadangan tersedia. Commit `754b6bf`. Bukti: unit test health report + semua gate.
+8. **Identitas status baca notifikasi bertag** — notifikasi dengan tag yang sama tetapi `at_ms` baru dianggap belum dibaca lagi. Commit `36d924d`. Bukti: 34 tes UI.
+9. **Coba simpan konfigurasi sekarang** — `flushSave` dapat di-await, deteksi perubahan tertunda, tombol Diagnostik melaporkan sukses/gagal dan memperbarui status. Commit `7bb7671`. Bukti: 35 tes UI.
+10. **Buka folder data dari palette cepat** — helper `openDataFolder` dipakai ulang oleh Diagnostik dan perintah palette. Commit `0b1a643`. Bukti: 36 tes UI.
+
+**Verifikasi akhir loop 3:** lihat bagian verifikasi akhir di laporan sesi; semua gate (test, lint, typecheck, check:build, 36 tes UI, cargo test, build Windows) dijalankan ulang setelah perubahan terakhir.
+
+**Catatan:** Iterasi 4 dan 5 berbagi satu commit karena commit dilakukan setelah keduanya terverifikasi; keduanya tetap diimplementasikan dan diuji secara berurutan. Kandidat focus trap dialog dibatalkan setelah audit menemukan implementasinya sudah ada di `ui/js/panels.js`, sehingga tidak diulang.

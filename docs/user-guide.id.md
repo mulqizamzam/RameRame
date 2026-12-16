@@ -12,7 +12,7 @@ Panduan ini menjelaskan semua fitur yang terlihat oleh pengguna. Untuk instalasi
 
 ### Daftar layanan (drawer)
 
-Klik **☰** (tombol teratas di sidebar) untuk membuka drawer **Layanan** di kanan: setiap baris menampilkan ikon, nama, grup atau domain, badge belum dibaca, dan tanda pin. Kolom **Cari layanan** menyaring berdasarkan nama, URL, atau grup; **↑/↓** memindahkan fokus antar baris. Tombol **Kelola layanan** membuka Pengaturan → Layanan, **Tambah layanan** membuka katalog.
+Klik **☰** (tombol teratas di sidebar) untuk membuka drawer **Layanan** di kanan: setiap baris menampilkan ikon, nama, grup atau domain, badge belum dibaca, dan tanda pin. Kolom **Cari layanan** menyaring berdasarkan nama, URL, atau grup; **↑/↓** memindahkan fokus antar baris. Tombol **Kelola layanan** membuka Pengaturan → Layanan, **Tambah layanan** membuka katalog. Di Pengaturan → Layanan, tombol **Aktifkan tersaring**, **Nonaktifkan tersaring**, **Pin tersaring**, dan **Lepas pin tersaring** berlaku untuk daftar yang sedang terfilter.
 
 ### Berpindah layanan
 
@@ -89,7 +89,7 @@ Skrip `bridge/bridge.js` disuntikkan ke setiap halaman layanan. Skrip ini membun
 
 ### Memakai inbox
 
-Klik tombol **☼** di sidebar. Entri dikelompokkan menurut hari; klik entri untuk membuka layanan asalnya. Kartu dapat difokuskan dengan `Tab` dan dibuka dengan `Enter`/`Space`. Kolom **Cari notifikasi** menyaring judul, isi, dan nama layanan tanpa mengubah riwayat. Menu `⋯` berisi **Tandai semua dibaca** dan **Hapus semua**.
+Klik tombol **☼** di sidebar. Entri dikelompokkan menurut hari dan dikelompokkan sebagai belum dibaca/sudah dibaca. Setiap kartu memiliki tombol **Tandai dibaca** / **Tandai belum dibaca**; membuka entri menandainya dibaca. Kolom **Cari notifikasi** dan filter status (**Semua**, **Belum dibaca**, **Sudah dibaca**) menyaring judul, isi, status, dan nama layanan tanpa mengubah riwayat. Notifikasi bertag yang diperbarui dianggap belum dibaca lagi. Menu `⋯` berisi **Tandai semua dibaca** dan **Hapus semua**; membuka inbox saja tidak lagi menandai semua entri dibaca.
 
 ### Izin per layanan
 
@@ -104,7 +104,7 @@ Klik tombol **☼** di sidebar. Entri dikelompokkan menurut hari; klik entri unt
 - Klik tombol **⇩** untuk membuka drawer **Unduhan**. Riwayat dikelompokkan menurut hari; UI menyimpan hingga 50 entri.
 - Kolom **Cari unduhan** dan filter status (**Semua**, **Berjalan**, **Selesai**, **Bermasalah**) menyaring tampilan tanpa menghapus riwayat. Status *Berjalan* mencakup unduhan yang sedang berjalan, dijeda, atau terputus.
 - Aksi untuk unduhan aktif: **Jeda**, **Batal**; untuk yang terjeda/terputus: **Lanjut** (jika bisa dilanjutkan), **Hapus**.
-- Aksi untuk berkas selesai: **Buka file**, **Buka folder**, **Hapus**.
+- Aksi untuk berkas selesai: **Buka file**, **Buka folder**, **Hapus**. Menghapus satu entri menampilkan **Urungkan** selama 8 detik.
 - Berkas yang sudah dihapus dari disk ditandai *"Berkas tidak ditemukan"*. Unduhan yang sumber WebView-nya ditutup menjadi entri gagal/terputus, bukan proses menggantung.
 - Menu `⋯` → **Hapus riwayat** mengosongkan daftar, bukan berkas di disk.
 
@@ -154,7 +154,7 @@ Di Pengaturan → **Data**:
 
 - **Ekspor konfigurasi** menyimpan `ramerame-config.json` berisi `{ rev, data }` dengan hanya 24 kunci yang dikelola. Kunci `ramerame.lock` dan backup impor tidak ikut.
 - **Impor konfigurasi** membaca berkas maks. **16 MB**, memvalidasi bentuknya, lalu menampilkan ringkasan perubahan (layanan ditambah/dihapus/diubah dan jumlah pengaturan lain yang berubah) sebelum mengganti seluruh pengaturan lokal. Sebelum impor, salinan `ramerame.preImportBackup` disimpan di localStorage (tidak diekspor).
-- **Pulihkan cadangan sebelum impor** memulihkan pengaturan dari salinan tersebut. Tombol hanya tampil bila cadangan valid tersedia, dan pemulihan memakai jalur rekonsiliasi yang sama dengan impor.
+- **Pulihkan cadangan sebelum impor** dan **Pulihkan cadangan otomatis** memulihkan pengaturan dari salinan yang dipilih; kedua jalur menyimpan konfigurasi saat ini ke `ramerame.preImportBackup` lebih dulu sehingga pemulihan terakhir tetap bisa diurungkan. Pemulihan memakai jalur rekonsiliasi yang sama dengan impor.
 - Validasi impor menolak: lebih dari **200 layanan**, nama/grup lebih dari **80 karakter**, URL lebih dari **2048 karakter**, id layanan bukan `[a-z0-9-]{1,64}`, atau URL bukan http/https. Warna yang tidak valid diganti `#262a33`.
 - Profil login per layanan **tidak** dihapus saat impor.
 
@@ -164,7 +164,7 @@ Tekan `Alt+Space` untuk membuka palette.
 
 - Ketik nama layanan untuk mencari, lalu **Enter**.
 - Hasil diurutkan menurut relevansi: nama yang sama persis atau berawalan kata kunci lebih dulu, lalu kecocokan di dalam nama, URL, dan kecocokan parsial. Layanan yang di-pin menang saat skornya sama.
-- Awali dengan `>` untuk mode perintah. Perintah yang tersedia: Pengaturan, Kunci RameRame (jika PIN terpasang), Mode Senyap nyala/mati, Buka Notifikasi, Buka Unduhan, Cek update, Muat ulang layanan aktif, Tambah layanan, Ekspor/impor konfigurasi, Mulai kelompok, Buka/keluar split view, Sembunyikan ke tray.
+- Awali dengan `>` untuk mode perintah. Perintah yang tersedia: Pengaturan, Kunci RameRame (jika PIN terpasang), Mode Senyap nyala/mati, Buka Notifikasi, Buka Unduhan, Cek update, Muat ulang layanan aktif, Tambah layanan, **Buka folder data**, Ekspor/impor konfigurasi, Mulai kelompok, Buka/keluar split view, Sembunyikan ke tray.
 - `↑`/`↓` memilih, `Enter` menjalankan, `Esc` menutup.
 
 ## 13. Shortcut keyboard
@@ -200,11 +200,11 @@ Pintasan yang sama ada di dalam aplikasi: **Pengaturan → Bantuan**, lengkap de
 | **Tampilan** | Ukuran ikon: 40 / 48 / 56 px. Mode tema: **Ikuti sistem**, **Gelap**, atau **Terang** (pilihan tema disimpan lokal di perangkat, tidak ikut ekspor). |
 | **Adblock** | Aktif/nonaktif, info versi, Cek sekarang |
 | **Data** | Ekspor / impor konfigurasi dan status revisi/penyimpanan |
-| **Diagnostik** | Ringkasan kesehatan WebView, penyimpanan lokal, kesalahan terbaru, dan status pembaruan; tombol Segarkan dan Salin laporan; diperbarui otomatis |
+| **Diagnostik** | Ringkasan kesehatan WebView, penyimpanan lokal, kesalahan terbaru, dan status pembaruan; tombol Segarkan, Salin laporan, Buka folder data, Muat ulang konfigurasi, dan Coba simpan sekarang; diperbarui otomatis |
 
 Catatan: opsi *"Mulai otomatis saat komputer menyala"* tersedia di Windows melalui Pengaturan → Umum; aplikasi menulis entri Registry Run pengguna saat ini. Di non-Windows opsi ini tidak tersedia.
 
-Di Pengaturan → **Diagnostik**, RameRame membandingkan state layanan lokal dengan snapshot WebView dari shell. Pemeriksaan mencakup layanan nonaktif yang masih hidup, WebView tanpa entri layanan, layanan aktif yang belum berjalan, batas **Hidup bareng**, ketersediaan tray, kegagalan muat/simpan atau tulis localStorage, selisih revisi konfigurasi UI/disk, kegagalan pemeriksaan pembaruan, dan kesalahan aksi dalam 15 menit terakhir. Laporan hanya berisi id/nama layanan dan ukuran berkas, tanpa URL layanan atau isi halaman; **Salin laporan** menyalin teks ke clipboard untuk lampiran laporan bug.
+Di Pengaturan → **Diagnostik**, RameRame membandingkan state layanan lokal dengan snapshot WebView dari shell. Pemeriksaan mencakup layanan nonaktif yang masih hidup, WebView tanpa entri layanan, layanan aktif yang belum berjalan, batas **Hidup bareng**, ketersediaan tray, kegagalan muat/simpan atau tulis localStorage, selisih revisi konfigurasi UI/disk, kegagalan pemeriksaan pembaruan, notifikasi utama yang hilang padahal cadangannya tersedia, dan kesalahan aksi dalam 15 menit terakhir. **Muat ulang konfigurasi** mencoba membaca ulang disk setelah muat gagal/timeout; **Coba simpan sekarang** memaksa penyimpanan tertunda tanpa menunggu jadwal ulang. Laporan hanya berisi id/nama layanan dan ukuran berkas, tanpa URL layanan atau isi halaman; **Salin laporan** menyalin teks ke clipboard untuk lampiran laporan bug.
 
 ## 16. Tips untuk pemula
 
