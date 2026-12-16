@@ -98,3 +98,10 @@
 - Perubahan : `ui/js/downloads.js` (`openDownloads`, `download-finished`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Saat hasil pemeriksaan tidak array, semua penanda basi dihapus alih-alih mempertahankan status lama.
+
+## Iteration 9/20 — Cek kesehatan jembatan halaman
+- Status : success
+- Tujuan : Mendeteksi kondisi WebView hidup tetapi tidak ada halaman yang terhubung ke jembatan lokal.
+- Perubahan : `ui/js/health.js` (cek `bridge`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Peringatan hanya muncul bila ada WebView hidup dan `bridge_attached == 0`; kondisi normal menampilkan cek `bridge` hijau.

@@ -79,6 +79,7 @@ export function buildHealthReport(input) {
     : (data.companionId || null);
   const maxAlive = Number.isFinite(Number(snapshot.max_alive)) ? Number(snapshot.max_alive)
     : (Number(data.maxAlive) || 0);
+  const bridgeAttached = Number(snapshot.bridge_attached) || 0;
   const recentErrors = errors.filter((error) => {
     const at = Number(error.at);
     return Number.isFinite(at) && at > 0 && now - at <= ERROR_WINDOW_MS;
@@ -171,6 +172,13 @@ export function buildHealthReport(input) {
     check("log-size", "ok", "Log aplikasi dalam batas",
       "Ukuran log " + logBytes + " B di bawah batas " + LOG_ROTATE_LIMIT_BYTES + " B.");
   }
+  if (hasSnapshot && alive.length > 0 && bridgeAttached === 0) {
+    check("bridge", "warn", "Jembatan halaman belum terpasang",
+      "Ada " + alive.length + " WebView hidup tetapi belum ada halaman yang terhubung; notifikasi dan tautan mungkin tidak berfungsi.");
+  } else if (hasSnapshot && bridgeAttached > 0) {
+    check("bridge", "ok", "Jembatan halaman terpasang",
+      bridgeAttached + " halaman terhubung ke jembatan lokal.");
+  }
   if (recentErrors.length) {
     const last = recentErrors[0];
     check("errors", "warn", recentErrors.length + " kesalahan dalam 15 menit terakhir",
@@ -207,7 +215,7 @@ export function buildHealthReport(input) {
       recentErrors: recentErrors.length,
       downloads: Number(snapshot.downloads_active) || 0,
       notifications: Number(snapshot.notifications_count) || 0,
-      bridge: Number(snapshot.bridge_attached) || 0,
+      bridge: bridgeAttached,
     },
     checks,
     services: services.map((service) => ({
