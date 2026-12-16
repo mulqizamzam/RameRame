@@ -367,3 +367,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Follow-up: verifikasi count kontrak tetap 24 pada CI.
 - Candidate rejected this round: tidak ada.
 
+
+## Iteration 2/20 — Quick palette dapat membuka Bantuan dan pintasan
+- Feature/Change: menambah perintah `settings-help` pada quick palette yang membuka Pengaturan → Bantuan/pintasan, dengan kata kunci bantuan/help/shortcut/panduan.
+- Rationale: fitur bantuan sebelumnya hanya dapat ditemukan setelah membuka Pengaturan; palette adalah jalan masuk cepat yang sudah dipakai untuk layanan.
+- Files touched: `ui/js/quick.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Approach: menambah satu entri conditional command dengan handler `openSettingsSection("bantuan")` yang sudah ada; tidak menambah IPC atau contract.
+- Verification: test PASS (`npm test`, 6 gate), lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+- Follow-up: dokumentasikan daftar perintah quick palette.
+- Candidate rejected this round: perubahan nama file/kosmetik; tidak menambah kemampuan.

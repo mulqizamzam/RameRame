@@ -361,7 +361,7 @@ assert.match(formatStorageStatus({ saveError: "disk penuh", retryAt: 5000 }, 8, 
 assert.match(formatStorageStatus({ saving: true, localError: "quota" }, 9),
   /Revisi 9 · menyimpan… · penyimpanan lokal gagal: quota/);
 const quickIds = new Set(quickCommands().map((entry) => entry.id));
-for (const id of ["settings", "settings-services", "settings-umum", "settings-security", "settings-tampilan", "settings-adblock", "settings-diagnostics", "settings-data", "mark-read"]) {
+for (const id of ["settings", "settings-services", "settings-umum", "settings-security", "settings-tampilan", "settings-adblock", "settings-diagnostics", "settings-data", "settings-help", "mark-read"]) {
   assert.ok(quickIds.has(id), "quick palette must expose command " + id);
 }
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),

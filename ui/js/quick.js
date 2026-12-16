@@ -41,6 +41,7 @@ export function commands() {
   push("settings-adblock", "Adblock YouTube", "adblock youtube iklan", openSettingsSection("adblock"));
   push("settings-diagnostics", "Buka Diagnostik", "diagnostik kesehatan status health", openSettingsSection("diagnostik"));
   push("settings-data", "Impor/Ekspor data", "data impor ekspor cadangan data", openSettingsSection("data"));
+  push("settings-help", "Bantuan dan pintasan", "bantuan help pintasan shortcut panduan", openSettingsSection("bantuan"));
   if (S.lockConfigured) push("lock", "Kunci RameRame", "lock kunci", async () => { closePanels(); lockApp(); });
   push("mute", S.muteOn ? "Matikan Mode Senyap" : "Nyalakan Mode Senyap", "mute senyap quiet", async () => {
     closePanels();
