@@ -437,3 +437,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: dukung pengurutan berdasarkan kelompok di masa depan bila diperlukan.
 - Candidate rejected this round: tombol bulk nonaktifkan semua; dampak terlalu luas untuk satu iterasi.
+
+## Iteration 9/20 — Salin laporan diagnostik dari quick palette
+- Feature/Change: perintah `>salin laporan diagnostik` di quick palette langsung menyegarkan dan menyalin laporan diagnostik tanpa membuka Pengaturan.
+- Rationale: saat melaporkan bug, pengguna perlu laporan teks lengkap; jalur sebelumnya harus membuka Pengaturan → Diagnostik terlebih dahulu.
+- Files touched: `ui/js/diagnostics.js` (fungsi `copyDiagnosticsReport`), `ui/js/quick.js`, `tests/parity.mjs`, `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Approach: logika tombol diagnostik diekstrak menjadi fungsi reusable, tombol lama memanggil fungsi itu, command baru memakai jalur yang sama.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS, `npm run test:ui` PASS (12 tes Playwright).
+- Status: DONE.
+- Follow-up: tidak ada.
+- Candidate rejected this round: menambah tombol ekspor laporan ke berkas; membutuhkan kontrak shell baru.

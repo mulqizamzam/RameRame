@@ -206,6 +206,27 @@ def test_quick_palette_keyboard(browser, base):
     print("ok - quick palette supports Home/End and wrap-around arrow navigation")
 
 
+def test_quick_copy_diagnostics(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => {
+          Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { writeText: async (text) => { window.__copied = text; } },
+          });
+          return import('./js/quick.js').then((quick) => quick.openQuick());
+        }""")
+        page.locator("#quickInput").fill(">salin laporan")
+        page.wait_for_function("document.querySelectorAll('#quickList [role=option]').length > 0", timeout=3000)
+        page.keyboard.press("Enter")
+        page.wait_for_function("window.__copied && window.__copied.includes('RameRame v')", timeout=5000)
+        assert_eq(page.locator("#toast").inner_text(), "Laporan diagnostik disalin.",
+                  "quick palette reports the copied diagnostics report")
+    finally:
+        context.close()
+    print("ok - quick palette copies the diagnostics report without opening settings")
+
+
 def test_menu_dismissal(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -426,6 +447,7 @@ def main():
             test_settings_section_persists(browser, base)
             test_quick_palette(browser, base)
             test_quick_palette_keyboard(browser, base)
+            test_quick_copy_diagnostics(browser, base)
             test_menu_dismissal(browser, base)
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)

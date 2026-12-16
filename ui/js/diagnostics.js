@@ -90,14 +90,17 @@ export async function refreshDiagnostics() {
   }
 }
 
+export async function copyDiagnosticsReport() {
+  if (!lastReport) await refreshDiagnostics();
+  if (!lastReport) return false;
+  const copied = await copyTextWithFallback(formatHealthReport(lastReport));
+  toast(copied ? "Laporan diagnostik disalin." : "Gagal menyalin laporan diagnostik.");
+  return copied;
+}
+
 export function wireDiagnostics() {
   el("diagRefresh").addEventListener("click", refreshDiagnostics);
-  el("diagCopy").addEventListener("click", async () => {
-    if (!lastReport) await refreshDiagnostics();
-    if (!lastReport) return;
-    const copied = await copyTextWithFallback(formatHealthReport(lastReport));
-    toast(copied ? "Laporan diagnostik disalin." : "Gagal menyalin laporan diagnostik.");
-  });
+  el("diagCopy").addEventListener("click", copyDiagnosticsReport);
   for (const link of el("settingsPanel").querySelectorAll("a[data-docs]")) {
     link.addEventListener("click", async (event) => {
       event.preventDefault();

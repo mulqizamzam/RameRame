@@ -366,7 +366,7 @@ assert.match(formatStorageStatus({ saveError: "disk penuh", retryAt: 5000 }, 8, 
 assert.match(formatStorageStatus({ saving: true, localError: "quota" }, 9),
   /Revisi 9 · menyimpan… · penyimpanan lokal gagal: quota/);
 const quickIds = new Set(quickCommands().map((entry) => entry.id));
-for (const id of ["settings", "settings-services", "settings-umum", "settings-security", "settings-tampilan", "settings-adblock", "settings-diagnostics", "settings-data", "settings-help", "mark-read"]) {
+for (const id of ["settings", "settings-services", "settings-umum", "settings-security", "settings-tampilan", "settings-adblock", "settings-diagnostics", "settings-data", "settings-help", "copy-diagnostics", "mark-read"]) {
   assert.ok(quickIds.has(id), "quick palette must expose command " + id);
 }
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
@@ -375,6 +375,12 @@ assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8")
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
   /restoreBackupAvailable\(\)[\s\S]{0,400}push\("restore-backup", "Pulihkan cadangan sebelum impor…"/,
   "quick palette must expose a restore-backup command only when a valid snapshot exists");
+assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),
+  /export async function copyDiagnosticsReport\(\)[\s\S]{0,400}formatHealthReport\(lastReport\)/,
+  "diagnostics must expose a reusable copy-report action");
+assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
+  /push\("copy-diagnostics", "Salin laporan diagnostik"[\s\S]{0,360}copyDiagnosticsReport\(\)/,
+  "quick palette must copy the diagnostics report directly");
 assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),
   /data-docs[\s\S]{0,400}invoke\("reveal_file"/,
   "diagnostics must offer documentation links that reveal the local docs folder");

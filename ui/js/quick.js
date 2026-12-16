@@ -40,6 +40,11 @@ export function commands() {
   push("settings-tampilan", "Pengaturan tampilan", "tampilan tema gelap terang", openSettingsSection("tampilan"));
   push("settings-adblock", "Adblock YouTube", "adblock youtube iklan", openSettingsSection("adblock"));
   push("settings-diagnostics", "Buka Diagnostik", "diagnostik kesehatan status health", openSettingsSection("diagnostik"));
+  push("copy-diagnostics", "Salin laporan diagnostik", "diagnostik laporan salin health copy", async () => {
+    closePanels();
+    const { copyDiagnosticsReport } = await import("./diagnostics.js");
+    await copyDiagnosticsReport();
+  });
   push("settings-data", "Impor/Ekspor data", "data impor ekspor cadangan data", openSettingsSection("data"));
   push("settings-help", "Bantuan dan pintasan", "bantuan help pintasan shortcut panduan", openSettingsSection("bantuan"));
   if (S.lockConfigured) push("lock", "Kunci RameRame", "lock kunci", async () => { closePanels(); lockApp(); });
