@@ -169,6 +169,22 @@ async function slowLoadDoesNotOverwrite() {
   console.log("ok - timed-out disk load never clobbers newer config");
 }
 
+async function timedOutLoadBootDoesNotOverwriteDisk() {
+  const { store, calls, setDisk } = await fresh({ loadDelay: 1500 });
+  store.hydrate();
+  const data = { "ramerame.services": JSON.stringify([{ id: "remote", name: "Remote", url: "https://remote.test/" }]), "ramerame.maxAlive": "3" };
+  setDisk(JSON.stringify({ rev: 9, data }));
+  await settle(store.applyDiskConfig());
+  assert.equal(store.S.storage.load, "timeout", "slow load must be reported as timeout");
+  // The boot sequence continues after the timeout and must not echo the
+  // stale local state back to disk while a newer snapshot may exist there.
+  store.saveSplit();
+  await wait(400);
+  assert.equal(calls.filter(([name]) => name === "save_config").length, 0,
+    "boot after a timed-out load must not overwrite a newer disk snapshot");
+  console.log("ok - boot after a timed-out load does not overwrite newer disk config");
+}
+
 async function malformedStorageSurvivesHydrate() {
   const { store } = await fresh();
   localStorage.setItem("ramerame.services", "{}");
@@ -309,3 +325,4 @@ await overlappingSavesAreSerialized();
 await localStorageWriteFailureIsSurfaced();
 await downloadHistoryStaysBounded();
 await flushSavePersistsPendingChangeImmediately();
+await timedOutLoadBootDoesNotOverwriteDisk();

@@ -332,6 +332,9 @@ async function applySnapshotState(snap) {
   }
   layoutChrome();
   renderSplitButton();
+  document.documentElement.dataset.theme = S.themeMode;
+  document.documentElement.style.setProperty("--svc", S.iconSize + "px");
+  document.documentElement.style.setProperty("--svc-sm", Math.round(S.iconSize * 28 / 48) + "px");
   await pushAdblockToRust();
   renderServices();
 }

@@ -90,6 +90,7 @@ let saveInFlight = false;
 let saveQueued = false;
 let saveFailures = 0;
 let saveDirty = false;
+let savePendingWhileApplying = false;
 
 export function hydrate() {
   const stored = storedServices(readJson("ramerame.services", null));
@@ -149,7 +150,7 @@ export async function invokeSafe(scope, name, args = {}) {
 }
 
 export function scheduleSave() {
-  if (S.applying) return;
+  if (S.applying) { savePendingWhileApplying = true; return; }
   saveDirty = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -160,7 +161,7 @@ export function scheduleSave() {
 
 /** Flush a debounced change immediately, without waiting for the timer. */
 export function flushSave() {
-  if (S.applying) return;
+  if (S.applying) { savePendingWhileApplying = true; return; }
   clearTimeout(saveTimer);
   saveTimer = null;
   if (!saveDirty && !saveQueued && !S.storage.saveError) return;
@@ -168,6 +169,13 @@ export function flushSave() {
 }
 
 async function performSave() {
+  // Writing a local snapshot before the disk read has resolved can replace a
+  // newer on-disk revision (slow load timeout or failed read). Defer until
+  // applyDiskConfig knows the disk state.
+  if (S.storage.load === "timeout" || S.storage.load === "error") {
+    saveDirty = true;
+    return;
+  }
   if (saveInFlight) {
     saveQueued = true;
     return;
@@ -244,8 +252,10 @@ export async function applyDiskConfig() {
     write("ramerame.cfgRev", String(snap.rev));
     S.applying = false;
     S.storage.load = "loaded";
+    savePendingWhileApplying = false;
     hydrate();
   } catch {
+    savePendingWhileApplying = false;
     S.storage.load = "error";
     S.applying = false;
   }

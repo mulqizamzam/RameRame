@@ -86,7 +86,7 @@ export function commands() {
   }
   if (S.splitGate && S.activeId && !S.splitOn) push("split-enter", "Buka split view", "split", async () => { closePanels(); enterSplit(); });
   if (S.splitOn) push("split-exit", "Keluar dari split view", "split", async () => { closePanels(); exitSplit(); });
-  if (S.splitGate && S.activeId && S.splitOn) push("split-swap", "Tukar panel kiri/kanan", "split tukar swap", async () => {
+  if (S.splitGate && S.activeId && S.splitOn && S.companionId) push("split-swap", "Tukar panel kiri/kanan", "split tukar swap", async () => {
     closePanels();
     try {
       await invoke("split_swap");

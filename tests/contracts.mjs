@@ -79,7 +79,7 @@ assert.ok(!rustSources.includes("split_protected"),
   "eviction must not call into layout while holding the services lock (deadlock)");
 assert.match(readNew("src-tauri/src/notifications.rs"), /record_notice\(&mut guard\.items/,
   "notification reports must update the store in place");
-assert.match(readNew("src-tauri/src/util.rs"), /cv\.wait_timeout/,
+assert.match(readNew("src-tauri/src/util.rs"), /let \(guard, _\) = cv\s*\.wait_timeout\(state, wait\)/,
   "debounced writers must share one coalescing timer");
 const lockSource = readNew("src-tauri/src/lock.rs");
 for (const name of ["lock_change", "lock_disable", "lock_hello_setup"]) {

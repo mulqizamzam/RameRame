@@ -86,8 +86,7 @@ pub fn atomic_write(path: &Path, text: &str) -> Result<(), String> {
 }
 
 struct Timer {
-    deadline: Instant,
-    job: Option<Box<dyn FnOnce() + Send>>,
+    jobs: std::collections::HashMap<usize, (Instant, Box<dyn FnOnce() + Send>)>,
 }
 type TimerPair = Arc<(Mutex<Timer>, Condvar)>;
 static TIMER: OnceLock<TimerPair> = OnceLock::new();
@@ -97,8 +96,7 @@ fn timer() -> TimerPair {
         .get_or_init(|| {
             let pair: TimerPair = Arc::new((
                 Mutex::new(Timer {
-                    deadline: Instant::now(),
-                    job: None,
+                    jobs: std::collections::HashMap::new(),
                 }),
                 Condvar::new(),
             ));
@@ -106,20 +104,38 @@ fn timer() -> TimerPair {
             std::thread::spawn(move || loop {
                 let (lock, cv) = &*worker;
                 let mut state = lock.lock().unwrap();
-                while state.job.is_none() {
+                while state.jobs.is_empty() {
                     state = cv.wait(state).unwrap();
                 }
-                loop {
-                    let now = Instant::now();
-                    if now >= state.deadline {
-                        let job = state.job.take().unwrap();
-                        drop(state);
-                        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
-                        break;
-                    }
-                    let wait = state.deadline - now;
-                    let (guard, _) = cv.wait_timeout(state, wait).unwrap();
+                let wait = state
+                    .jobs
+                    .values()
+                    .map(|(deadline, _)| deadline.saturating_duration_since(Instant::now()))
+                    .min()
+                    .unwrap_or(Duration::ZERO);
+                if !wait.is_zero() {
+                    let (guard, _) = cv
+                        .wait_timeout(state, wait)
+                        .unwrap_or_else(|poisoned| poisoned.into_inner());
                     state = guard;
+                    continue;
+                }
+                let now = Instant::now();
+                let due: Vec<usize> = state
+                    .jobs
+                    .iter()
+                    .filter(|(_, (deadline, _))| *deadline <= now)
+                    .map(|(id, _)| *id)
+                    .collect();
+                let mut run = Vec::with_capacity(due.len());
+                for id in due {
+                    if let Some((_, job)) = state.jobs.remove(&id) {
+                        run.push(job);
+                    }
+                }
+                drop(state);
+                for job in run {
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
                 }
             });
             pair
@@ -127,25 +143,33 @@ fn timer() -> TimerPair {
         .clone()
 }
 
-/// Coalescing debounce: only the last call inside the delay runs. One
-/// timer thread serves every caller instead of one sleeping thread per
-/// event (window resize and notification bursts were spawning hundreds).
+/// Coalescing debounce: only the last call inside the delay runs. Each
+/// debouncer stream is keyed by its generation counter so unrelated
+/// streams (window resize vs. notification persistence) never overwrite
+/// each other's pending jobs. One timer thread serves every caller.
 pub fn debounced<F>(generation: Arc<AtomicU64>, delay_ms: u64, f: F)
 where
     F: FnOnce() + Send + 'static,
 {
     let ticket = generation.fetch_add(1, Ordering::SeqCst) + 1;
     let guard = generation.clone();
+    let key = Arc::as_ptr(&generation) as usize;
     let (lock, cv) = &*timer();
-    let mut state = lock.lock().unwrap();
-    state.deadline = Instant::now() + Duration::from_millis(delay_ms);
-    state.job = Some(Box::new(move || {
-        // A caller that bumps the generation (for example notifications::flush)
-        // cancels the pending job instead of letting it run after the fact.
-        if guard.load(Ordering::SeqCst) == ticket {
-            f();
-        }
-    }));
+    let mut state = lock.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    state.jobs.insert(
+        key,
+        (
+            Instant::now() + Duration::from_millis(delay_ms),
+            Box::new(move || {
+                // A caller that bumps the generation (for example
+                // notifications::flush) cancels the pending job instead of
+                // letting it run after the fact.
+                if guard.load(Ordering::SeqCst) == ticket {
+                    f();
+                }
+            }),
+        ),
+    );
     cv.notify_one();
 }
 
@@ -283,5 +307,32 @@ mod tests {
         });
         std::thread::sleep(Duration::from_millis(120));
         assert_eq!(hits.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn independent_debouncers_do_not_overwrite_each_other() {
+        let _guard = DEBOUNCE_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let first = Arc::new(AtomicU64::new(0));
+        let second = Arc::new(AtomicU64::new(0));
+        let first_hits = Arc::new(AtomicU64::new(0));
+        let second_hits = Arc::new(AtomicU64::new(0));
+        let hits = first_hits.clone();
+        debounced(first.clone(), 60, move || {
+            hits.fetch_add(1, Ordering::SeqCst);
+        });
+        std::thread::sleep(Duration::from_millis(10));
+        let hits = second_hits.clone();
+        debounced(second, 20, move || {
+            hits.fetch_add(1, Ordering::SeqCst);
+        });
+        std::thread::sleep(Duration::from_millis(140));
+        assert_eq!(
+            first_hits.load(Ordering::SeqCst),
+            1,
+            "a second debouncer must not cancel the first stream's job"
+        );
+        assert_eq!(second_hits.load(Ordering::SeqCst), 1);
     }
 }

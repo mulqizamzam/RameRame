@@ -107,7 +107,7 @@ export function renderDownloads() {
         actions.appendChild(button("Batal", () => control("download_cancel", row.id)));
       } else {
         if (row.canResume) actions.appendChild(button("Lanjut", () => control("download_resume", row.id)));
-        actions.appendChild(button("Hapus", () => control("download_forget", row.id)));
+        actions.appendChild(button("Hapus", () => forget(row.id)));
       }
       card.appendChild(actions);
     } else {
@@ -147,6 +147,14 @@ async function control(command, id) {
   try { await invoke(command, { id }); }
   catch (error) { toast(String(error)); retire(id, "Unduhan berhenti"); }
   renderDownloads();
+}
+async function forget(id) {
+  try { await invoke("download_forget", { id }); }
+  catch (error) { toast(String(error)); }
+  S.running.delete(id);
+  renderDownloads();
+  pill();
+  renderDlBadge();
 }
 
 export async function openDownloads() {
