@@ -575,3 +575,25 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Tidak dilakukan push/PR.
 - Keterbatasan yang tersisa (tidak diverifikasi loop ini): instalasi MSI/NSIS di Windows bersih, runtime WebView2 native/tray/Windows Hello, penandatanganan installer, pengujian fuzz, serta pembaruan menyeluruh user guide untuk seluruh fitur baru.
 - Catatan riwayat: dua commit perantara log-only (`dd8707d`) dan revert-nya (`8ca4809`) masih ada di riwayat, tetapi tidak memengaruhi isi kode akhir; semua commit iterasi final memakai pesan `evolve(N/20)`.
+
+---
+
+## Feature batch 1–6 (2026-12-17)
+
+1. **Reset sesi/login per layanan** — tombol **Hapus sesi login** di editor layanan dengan konfirmasi; memakai command `close_service` yang sudah ada untuk menghapus profil layanan, lalu menyambungkan kembali layanan aktif. Commit `b9ab512`.
+2. **Zoom default di Pengaturan → Tampilan** — kontrol `zoomDefault` memakai kunci terkelola `ramerame.zoom`, menyimpan perubahan, memperbarui layanan tanpa zoom khusus, dan label topbar. Commit `f528cb5`.
+3. **Pulihkan cadangan otomatis `config.bak.json`** — command baru `read_config_backup` (#56), validasi, ringkasan perubahan, konfirmasi, apply, dan save; juga menerima cadangan valid tanpa layanan. Commit `312cee3` dan `3455497`.
+4. **Buka folder data dari Diagnostik** — command baru `open_data_dir` (#57) dan tombol **Buka folder data**. Commit `007cd90`.
+5. **Lewati versi pembaruan** — tombol **Lewati versi ini** di panel update; versi yang dilewati disimpan lokal (`ramerame.skippedUpdateVersion`), menyembunyikan dot untuk pemeriksaan otomatis, sementara pemeriksaan manual tetap tersedia. Commit `0407eb1`.
+6. **Mulai otomatis di Windows** — command `autostart_status` dan `set_autostart` (#58–#59) memakai Registry `HKCU\...\Run`; checkbox di Pengaturan → Umum membaca dan menulis status. Commit `ff91494`.
+
+**Verifikasi akhir batch:**
+- `npm test` PASS — 6 gerbang, kontrak kini 59 commands, 16 events, 24 config keys, versi 0.16.1.
+- `npm run lint` PASS — 79 file.
+- `npm run typecheck` PASS.
+- `npm run check:build` PASS.
+- `npm run test:ui` PASS — 28 tes Playwright.
+- `cargo test --offline --locked` di `src-tauri/` PASS — 29 tes (retry setelah satu kegagalan I/O archive sementara).
+- `npm run tauri -- build --bundles nsis,msi` Windows exit 0 — NSIS 2.22 MiB, MSI 3.39 MiB.
+
+**Keterbatasan:** perilaku runtime Registry autostart dan `open_data_dir` di Windows belum diuji langsung di mesin Windows bersih; verifikasi baru berupa kompilasi build Windows, test Rust, dan mock UI Playwright. Tidak dilakukan push.
