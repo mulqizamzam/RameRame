@@ -1,7 +1,7 @@
 import { el, invoke, invokeSafe, listen, S, scheduleSave, write } from "./store.js";
 import { copyTextWithFallback, filterNotices, mergeNotice, mergeNoticeLists, noticeKey } from "./core.js";
 import { closeActionMenus, closePanels } from "./panels.js";
-import { emptyState, toast } from "./ui.js";
+import { emptyState, toast, toastUndo } from "./ui.js";
 import { renderServices } from "./services.js";
 
 function readKey(note) {
@@ -178,6 +178,8 @@ export async function clearInbox() {
 
 export function markAllRead() {
   closeActionMenus();
+  const previousSeenAt = S.inboxSeenAt;
+  const previousUnread = new Set(S.noticeUnreadKeys);
   S.inboxSeenAt = Date.now();
   S.noticeUnreadKeys.clear();
   write("ramerame.notifSeenAt", String(S.inboxSeenAt));
@@ -185,6 +187,16 @@ export function markAllRead() {
   scheduleSave();
   renderInbox();
   renderInboxBadge(false);
+  toastUndo("Semua notifikasi ditandai sudah dibaca", "Urungkan", () => {
+    S.inboxSeenAt = previousSeenAt;
+    S.noticeUnreadKeys = new Set(previousUnread);
+    write("ramerame.notifSeenAt", String(previousSeenAt));
+    persistNoticeReadState();
+    scheduleSave();
+    renderInbox();
+    renderInboxBadge(false);
+    toast("Status baca notifikasi dikembalikan.");
+  });
 }
 
 export function wireNotifications() {

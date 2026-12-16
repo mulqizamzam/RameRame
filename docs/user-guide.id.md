@@ -89,7 +89,7 @@ Skrip `bridge/bridge.js` disuntikkan ke setiap halaman layanan. Skrip ini membun
 
 ### Memakai inbox
 
-Klik tombol **☼** di sidebar. Entri dikelompokkan menurut hari dan dikelompokkan sebagai belum dibaca/sudah dibaca. Setiap kartu memiliki tombol **Tandai dibaca** / **Tandai belum dibaca**; membuka entri menandainya dibaca. Kolom **Cari notifikasi** dan filter status (**Semua**, **Belum dibaca**, **Sudah dibaca**) menyaring judul, isi, status, dan nama layanan tanpa mengubah riwayat. Notifikasi bertag yang diperbarui dianggap belum dibaca lagi. Menu `⋯` berisi **Tandai semua dibaca** dan **Hapus semua**; membuka inbox saja tidak lagi menandai semua entri dibaca.
+Klik tombol **☼** di sidebar. Entri dikelompokkan menurut hari dan dikelompokkan sebagai belum dibaca/sudah dibaca. Setiap kartu memiliki tombol **Tandai dibaca** / **Tandai belum dibaca**; membuka entri menandainya dibaca. Kolom **Cari notifikasi** dan filter status (**Semua**, **Belum dibaca**, **Sudah dibaca**) menyaring judul, isi, status, dan nama layanan tanpa mengubah riwayat. Notifikasi bertag yang diperbarui dianggap belum dibaca lagi. Menu `⋯` berisi **Tandai semua dibaca** (menampilkan **Urungkan** untuk mengembalikan status baca sebelumnya) dan **Hapus semua**; membuka inbox saja tidak lagi menandai semua entri dibaca.
 
 ### Izin per layanan
 

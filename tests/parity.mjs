@@ -1246,3 +1246,7 @@ assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
 assert.match(readFileSync(new URL("../ui/js/downloads.js", import.meta.url), "utf8"),
   /export async function recheckDownloadFiles\(\)[\s\S]{0,900}Semua berkas unduhan masih ada/,
   "download recheck must report fresh file existence");
+
+assert.match(readFileSync(new URL("../ui/js/notifications.js", import.meta.url), "utf8"),
+  /export function markAllRead\(\)[\s\S]{0,1500}const previousUnread = new Set\(S\.noticeUnreadKeys\)[\s\S]{0,1700}Semua notifikasi ditandai sudah dibaca[\s\S]{0,900}S\.noticeUnreadKeys = new Set\(previousUnread\)/,
+  "mark-all-read must restore the previous unread snapshot from its undo toast");

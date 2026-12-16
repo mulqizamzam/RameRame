@@ -496,6 +496,39 @@ def test_tagged_notification_reread_after_update(browser, base):
     print("ok - updated tagged notification gets fresh unread state")
 
 
+def test_notification_mark_all_read_can_be_undone(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => Promise.all([import('./js/store.js'), import('./js/core.js')]).then(([store, core]) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+          ];
+          store.S.inboxItems = [
+            { service_id: 'one', title: 'First', body: 'A', at_ms: 1000 },
+            { service_id: 'one', title: 'Second', body: 'B', at_ms: 2000 },
+          ];
+          store.S.inboxSeenAt = 3000;
+          store.S.noticeReadKeys = new Set();
+          store.S.noticeUnreadKeys = new Set(store.S.inboxItems.map(core.noticeKey));
+          return import('./js/notifications.js').then((m) => m.openInbox());
+        })""")
+        page.wait_for_selector("#inboxPanel:not([hidden])")
+        assert_eq(page.locator("#inboxCount").text_content(), "2 belum dibaca", "both notes start unread")
+        page.locator("#inboxMenuBtn").click()
+        page.locator("#inboxMarkRead").click()
+        page.wait_for_function("document.getElementById('inboxCount').textContent === ''", timeout=3000)
+        page.wait_for_selector(".toastUndo")
+        page.locator(".toastUndo").click()
+        page.wait_for_function("document.getElementById('inboxCount').textContent === '2 belum dibaca'", timeout=3000)
+        assert_eq(page.evaluate("import('./js/store.js').then((m) => m.S.noticeUnreadKeys.size)"), 2,
+                  "undo restores both unread keys")
+        assert_eq(page.evaluate("import('./js/store.js').then((m) => m.S.inboxSeenAt)"), 3000,
+                  "undo restores the previous seen timestamp")
+    finally:
+        context.close()
+    print("ok - marking all notifications read can be undone")
+
+
 def test_notification_status_filter(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -1133,6 +1166,7 @@ def main():
             test_autostart_setting(browser, base)
             test_skip_update_version(browser, base)
             test_tagged_notification_reread_after_update(browser, base)
+            test_notification_mark_all_read_can_be_undone(browser, base)
             test_notification_status_filter(browser, base)
             test_notification_per_item_read(browser, base)
             test_diagnostics_reload_config(browser, base)
