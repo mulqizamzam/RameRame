@@ -13,7 +13,15 @@
 - Verification: test PASS (parity baru lulus), lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 2/20 — Placeholder
+## Iterasi 2/20 — Pesan error impor yang deskriptif
+- Feature/Change: kegagalan `importConfig` kini menjelaskan *jenis* ketidakvalidan (bukan cuma "tidak valid").
+- Rationale: pengguna bisa memperbaiki berkas (mis. URL rusak vs id duplikat) tanpa trial-and-error.
+- Files touched: `ui/js/settings.js`, `EVOLUTION_LOG.md`.
+- Approach: peta error-message validator → hint Indonesia; fallback tetap generik untuk alasan tak dikenal.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 3/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

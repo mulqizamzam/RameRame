@@ -204,7 +204,28 @@ export async function importConfig() {
   try {
     snap = JSON.parse(text);
     validateImport(snap);
-  } catch { toast("File konfigurasi tidak valid."); return; }
+  } catch (error) {
+    // Map the validator's terse reasons to actionable user messages instead
+    // of one undifferentiated "tidak valid".
+    const detail = String((error && error.message) || "");
+    const hints = {
+      "value": "beberapa nilai pengaturan bukan teks; hapus atau perbaiki berkas sumber ekspor.",
+      "services": "bagian daftar layanan tidak ada atau tidak berupa JSON string.",
+      "services list": "daftar layanan kosong, terlalu panjang, atau tidak berupa array.",
+      "entry": "ada entri layanan yang bukan objek.",
+      "id": "ada layanan dengan id tidak valid atau kosong.",
+      "duplicate id": "ada dua layanan dengan id yang sama.",
+      "name": "ada layanan dengan nama kosong atau melebihi 80 karakter.",
+      "url": "ada layanan dengan URL bukan http/https atau melebihi 2048 karakter.",
+      "group": "ada layanan dengan kelompok melebihi 80 karakter.",
+      "rev": "nomor revisi berkas tidak valid.",
+      "data": "bagian data berkas tidak ada atau bukan objek.",
+      "shape": "berkas bukan objek JSON; pilih ulang hasil ekspor RameRame.",
+    };
+    const hint = hints[detail];
+    toast(hint ? "File konfigurasi tidak valid: " + hint : "File konfigurasi tidak valid.");
+    return;
+  }
   const summary = summarizeImport(S.services, localConfigData(), snap);
   const changes = describeImportSummary(summary);
   askConfirm("Impor konfigurasi", "Seluruh pengaturan lokal akan diganti." + changes + " Profil sesi tetap disimpan.", async () => {
