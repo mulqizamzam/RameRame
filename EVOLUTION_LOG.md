@@ -64,7 +64,14 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 9/20 — Placeholder
+## Iterasi 9/20 — Stempel waktu hasil cek pembaruan di laporan
+- Feature/Change: laporan diagnostik yang disalin kini mencantumkan baris "Pemeriksaan pembaruan: berhasil/gagal <waktu> — <pesan>" dari `S.updateCheck`; field `updateCheck` juga ikut dalam objek report.
+- Rationale: saat debug masalah update, pembaca laporan tak perlu menebak kapan terakhir cek dilakukan.
+- Files touched: `ui/js/health.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 10/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

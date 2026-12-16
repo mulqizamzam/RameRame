@@ -337,6 +337,8 @@ const updateHealthy = buildHealthReport({
 });
 assert.equal(checkLevel(updateHealthy, "update-check"), undefined,
   "successful update checks should not add a warning");
+assert.match(formatHealthReport(updateFailure), /Pemeriksaan pembaruan: gagal 1970-01-01[\s\S]{0,80}http 503/,
+  "copied report must carry the explicit update-check timestamp and result");
 const bigLog = buildHealthReport({
   snapshot: { ...healthSnapshot, storage: { ...healthSnapshot.storage, log_bytes: 600000 } },
   services: healthServices, errors: [], storage: { load: "loaded" }, now: healthNow,

@@ -240,6 +240,11 @@ export function buildHealthReport(input) {
       configBytes,
       notificationsBytes,
     },
+    updateCheck: updateCheck ? {
+      at: Number(updateCheck.at) || 0,
+      ok: updateCheck.ok === true,
+      message: String(updateCheck.message || "").slice(0, 180),
+    } : null,
   };
 }
 
@@ -267,6 +272,12 @@ export function formatHealthReport(report) {
       + "; ukuran config " + formatBytes(storage.configBytes)
       + "; ukuran notifikasi " + formatBytes(storage.notificationsBytes)
       + "; log " + formatBytes(storage.logBytes),
+    ...(data.updateCheck && Number(data.updateCheck.at) > 0
+      ? ["Pemeriksaan pembaruan: "
+        + (data.updateCheck.ok ? "berhasil" : "gagal")
+        + " " + new Date(Number(data.updateCheck.at)).toLocaleString("id-ID")
+        + (data.updateCheck.message ? " — " + data.updateCheck.message : "")]
+      : []),
     "",
     "Pemeriksaan:",
     ...(Array.isArray(data.checks) ? data.checks : []).map((check) =>
