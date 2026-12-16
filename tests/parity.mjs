@@ -367,6 +367,12 @@ assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8")
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
   /restoreBackupAvailable\(\)[\s\S]{0,400}push\("restore-backup", "Pulihkan cadangan sebelum impor…"/,
   "quick palette must expose a restore-backup command only when a valid snapshot exists");
+assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),
+  /data-docs[\s\S]{0,400}invoke\("reveal_file"/,
+  "diagnostics must offer documentation links that reveal the local docs folder");
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /diagHelpDocs[\s\S]{0,300}diagHelpReference/,
+  "the diagnostics tab must link troubleshooting, user guide, and technical reference docs");
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
   /event\.key === "Home" \|\| event\.key === "End"[\s\S]{0,220}selected = event\.key === "Home" \? 0 : Math\.max\(0, rows\.length - 1\);[\s\S]{0,120}event\.key === "Enter"/,
   "quick palette must support Home/End plus wrap-around arrow navigation");

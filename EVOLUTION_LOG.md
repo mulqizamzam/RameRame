@@ -71,7 +71,14 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 10/20 — Placeholder
+## Iterasi 10/20 — Tautan dokumen dari tab Diagnostik
+- Feature/Change: tab Diagnostik kini punya tiga tautan "Bantuan" (Troubleshooting, Panduan pengguna, Referensi teknis) yang menunjukkan berkas lokal di folder `docs` lewat `reveal_file`.
+- Rationale: pengguna yang sedang membaca laporan diagnostik bisa langsung melompat ke panduan tanpa mencari folder sendiri.
+- Files touched: `ui/index.html`, `ui/js/diagnostics.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 11/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

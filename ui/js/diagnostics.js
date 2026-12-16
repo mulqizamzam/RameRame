@@ -98,6 +98,18 @@ export function wireDiagnostics() {
     const copied = await copyTextWithFallback(formatHealthReport(lastReport));
     toast(copied ? "Laporan diagnostik disalin." : "Gagal menyalin laporan diagnostik.");
   });
+  for (const link of el("settingsPanel").querySelectorAll("a[data-docs]")) {
+    link.addEventListener("click", async (event) => {
+      event.preventDefault();
+      const relative = link.dataset.docs;
+      try {
+        await invoke("reveal_file", { path: relative });
+        toast("Dokumen ditunjukkan: " + relative);
+      } catch {
+        toast("Tidak bisa membuka " + relative + ".");
+      }
+    });
+  }
   if (!ticker) {
     ticker = setInterval(() => {
       const panel = el("settingsPanel");
