@@ -1,21 +1,13 @@
-// Contract parity checks: original repo is read-only behavioral reference.
+// Contract parity checks: frozen inventory always, plus read-only comparison
+// against the original Sodium repository when it is available locally.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const newRoot = process.env.RAMERAME_NEW_ROOT || fileURLToPath(new URL("..", import.meta.url));
 const candidate = process.env.RAMERAME_OLD_ROOT
   || (existsSync("/home/administrator/workspace/Sodium/") ? "/home/administrator/workspace/Sodium/" : "");
 const oldRoot = candidate && existsSync(candidate + "src-tauri/src/lib.rs") ? candidate : "";
-if (!oldRoot) {
-  const message = "contracts: original Sodium baseline not found (set RAMERAME_OLD_ROOT=/path/to/Sodium/ with trailing slash)";
-  if (process.env.RAMERAME_REQUIRE_BASELINE === "1") {
-    console.error(message);
-    process.exit(2);
-  }
-  console.error(message + " - skipping baseline comparison");
-  process.exit(0);
-}
 const readOld = (p) => readFileSync(oldRoot + p, "utf8");
 const readNew = (p) => readFileSync(newRoot + p, "utf8");
 
@@ -37,22 +29,52 @@ function keys(text) {
   return [...block.matchAll(/"\w+\.([A-Za-z]+)"/g)].map((m) => m[1]);
 }
 
-const oldCommands = commands(readOld("src-tauri/src/lib.rs"));
+const rustSources = readdirSync(newRoot + "src-tauri/src")
+  .filter((name) => name.endsWith(".rs"))
+  .map((name) => readNew("src-tauri/src/" + name))
+  .join("\n");
 const newCommands = commands(
   ["commands.rs", "downloads.rs", "notifications.rs", "lock.rs"]
     .map((f) => readNew("src-tauri/src/" + f)).join("\n")
 );
+const newEvents = events(rustSources);
+const newKeys = keys(readNew("ui/js/core.js"));
+const version = JSON.parse(readNew("src-tauri/tauri.conf.json")).version;
+
+// A checked-in snapshot keeps public-contract drift detectable on CI hosts
+// where the original repository is not present.
+const snapshot = JSON.parse(readFileSync(new URL("./contract.snapshot.json", import.meta.url), "utf8"));
+assert.deepEqual(newCommands, snapshot.commands,
+  "command inventory drifted from the frozen contract; update the snapshot only for approved changes");
+assert.deepEqual(newEvents, snapshot.events,
+  "event inventory drifted from the frozen contract; update the snapshot only for approved changes");
+assert.deepEqual(newKeys, snapshot.configKeys,
+  "config-key inventory drifted from the frozen contract; update the snapshot only for approved changes");
+assert.equal(newKeys.length, 23, "cfg keys must stay exactly 23");
+assert.equal(version, snapshot.version, "app version drifted from the frozen contract");
+for (const type of snapshot.bridgeTypes) {
+  assert.match(readNew("bridge/bridge.js"), new RegExp('"' + type + '"'));
+}
+console.log(`ok - frozen contract: ${newCommands.length} commands, ${newEvents.length} events, `
+  + `${newKeys.length} config keys, version ${version}`);
+
+if (!oldRoot) {
+  const message = "contracts: original Sodium baseline not found (set RAMERAME_OLD_ROOT=/path/to/Sodium/ with trailing slash)";
+  if (process.env.RAMERAME_REQUIRE_BASELINE === "1") {
+    console.error(message);
+    process.exit(2);
+  }
+  console.error(message + " - skipping baseline comparison");
+  process.exit(0);
+}
+
+const oldCommands = commands(readOld("src-tauri/src/lib.rs"));
 // Added commands are allowed; every original command must survive.
 assert.deepEqual(oldCommands.filter((name) => !newCommands.includes(name)), [],
   "original public commands must remain available");
 assert.ok(newCommands.length > 53, "expected evolved command inventory");
 
-import { readdirSync } from "node:fs";
-const rustSources = readdirSync(newRoot + "src-tauri/src")
-  .filter((name) => name.endsWith(".rs"))
-  .map((name) => readNew("src-tauri/src/" + name))
-  .join("\n");
-assert.deepEqual(events(rustSources), events(readOld("src-tauri/src/lib.rs")), "event names differ");
+assert.deepEqual(newEvents, events(readOld("src-tauri/src/lib.rs")), "event names differ");
 assert.ok(!rustSources.includes("split_protected"),
   "eviction must not call into layout while holding the services lock (deadlock)");
 assert.match(readNew("src-tauri/src/notifications.rs"), /record_notice\(&mut guard\.items/,
@@ -88,11 +110,10 @@ const bundle = JSON.parse(readNew("src-tauri/tauri.conf.json")).bundle;
 assert.ok(bundle.icon && bundle.icon.length > 0, "bundle must declare app icons");
 assert.equal(bundle.windows?.nsis?.installerIcon, "icons/icon.ico");
 
-assert.deepEqual(keys(readNew("ui/js/core.js")), keys(readOld("ui/main.js")), "config keys differ");
+assert.deepEqual(newKeys, keys(readOld("ui/main.js")), "config keys differ");
 for (const type of ["hello", "notif", "pagepointer"]) {
   assert.match(readNew("bridge/bridge.js"), new RegExp('"' + type + '"'));
   assert.match(readOld("bridge/bridge.js"), new RegExp('"' + type + '"'));
 }
-assert.equal(JSON.parse(readNew("src-tauri/tauri.conf.json")).version,
-  JSON.parse(readOld("package.json")).version);
-console.log("ok - 53 commands, 16 events, 23 config keys and bridge reports match the original");
+assert.equal(version, JSON.parse(readOld("package.json")).version);
+console.log("ok - original Sodium commands, events, config keys and bridge reports match");
