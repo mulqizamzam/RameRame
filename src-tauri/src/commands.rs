@@ -467,6 +467,71 @@ pub fn import_config() -> Result<Option<String>, String> {
         .map_err(|e| e.to_string())
 }
 
+#[cfg(target_os = "windows")]
+const AUTOSTART_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+#[cfg(target_os = "windows")]
+const AUTOSTART_VALUE: &str = "RameRame";
+
+#[tauri::command]
+pub fn autostart_status() -> Result<bool, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let output = std::process::Command::new("reg")
+            .args(["query", AUTOSTART_KEY, "/v", AUTOSTART_VALUE])
+            .output()
+            .map_err(|e| e.to_string())?;
+        Ok(output.status.success())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(false)
+    }
+}
+
+#[tauri::command]
+pub fn set_autostart(enabled: bool) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        if enabled {
+            let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+            let value = format!("\"{}\"", exe.display());
+            let status = std::process::Command::new("reg")
+                .args([
+                    "add",
+                    AUTOSTART_KEY,
+                    "/v",
+                    AUTOSTART_VALUE,
+                    "/t",
+                    "REG_SZ",
+                    "/d",
+                    &value,
+                    "/f",
+                ])
+                .status()
+                .map_err(|e| e.to_string())?;
+            if !status.success() {
+                return Err("Gagal menulis entri autostart.".to_string());
+            }
+            crate::util::log("INFO", "autostart-enabled");
+        } else {
+            let output = std::process::Command::new("reg")
+                .args(["delete", AUTOSTART_KEY, "/v", AUTOSTART_VALUE, "/f"])
+                .output()
+                .map_err(|e| e.to_string())?;
+            if !output.status.success() && autostart_status()? {
+                return Err("Gagal menghapus entri autostart.".to_string());
+            }
+            crate::util::log("INFO", "autostart-disabled");
+        }
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = enabled;
+        Err("Mulai otomatis hanya tersedia di Windows.".to_string())
+    }
+}
+
 #[tauri::command]
 pub fn read_config_backup(app: AppHandle) -> Result<Option<String>, String> {
     let Some(primary) = crate::config::path(&app) else {

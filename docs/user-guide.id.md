@@ -202,7 +202,7 @@ Pintasan yang sama ada di dalam aplikasi: **Pengaturan → Bantuan**, lengkap de
 | **Data** | Ekspor / impor konfigurasi dan status revisi/penyimpanan |
 | **Diagnostik** | Ringkasan kesehatan WebView, penyimpanan lokal, kesalahan terbaru, dan status pembaruan; tombol Segarkan dan Salin laporan; diperbarui otomatis |
 
-Catatan: opsi *"Mulai otomatis saat komputer menyala"* ditampilkan tetapi **tidak tersedia**.
+Catatan: opsi *"Mulai otomatis saat komputer menyala"* tersedia di Windows melalui Pengaturan → Umum; aplikasi menulis entri Registry Run pengguna saat ini. Di non-Windows opsi ini tidak tersedia.
 
 Di Pengaturan → **Diagnostik**, RameRame membandingkan state layanan lokal dengan snapshot WebView dari shell. Pemeriksaan mencakup layanan nonaktif yang masih hidup, WebView tanpa entri layanan, layanan aktif yang belum berjalan, batas **Hidup bareng**, ketersediaan tray, kegagalan muat/simpan atau tulis localStorage, selisih revisi konfigurasi UI/disk, kegagalan pemeriksaan pembaruan, dan kesalahan aksi dalam 15 menit terakhir. Laporan hanya berisi id/nama layanan dan ukuran berkas, tanpa URL layanan atau isi halaman; **Salin laporan** menyalin teks ke clipboard untuk lampiran laporan bug.
 

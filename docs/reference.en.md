@@ -1,8 +1,8 @@
 # RameRame Technical Reference
 
-Complete public contract: 57 Tauri commands, 16 events, 24 config keys, bridge protocol, data files, and constants. All counts are verified by `npm test`.
+Complete public contract: 59 Tauri commands, 16 events, 24 config keys, bridge protocol, data files, and constants. All counts are verified by `npm test`.
 
-## 1. 57 Tauri commands
+## 1. 59 Tauri commands
 
 Every command is called from the UI with `invoke(name, args)`. Argument names use Rust `snake_case`.
 
@@ -74,6 +74,8 @@ Every command is called from the UI with `invoke(name, args)`. Argument names us
 | `import_config` | — | Open dialog; max 16 MB; returns text |
 | `read_config_backup` | — | Read and validate `config.bak.json`; returns text or `null` |
 | `open_data_dir` | — | Open the app data folder in Explorer (Windows) or xdg-open |
+| `autostart_status` | — | Read Windows Run-key autostart state; false on non-Windows |
+| `set_autostart` | `enabled` | Add or remove the Windows Run-key entry for this executable |
 
 ### Notifications (2)
 
@@ -215,7 +217,7 @@ All under `%APPDATA%\id.ramerame.desktop\`:
 | `profiles/<service-id>/` | WebView2 profile per service |
 | `profiles/link-popup/` | Link popup profile |
 
-Common log events: `startup`, `health-config-ok|health-config-empty`, `health-notices-*`, `service-created`, `service-evicted`, `shutdown-requested`, `config-backup-failed`, `config-recovered-from-backup`, `notifications-write-failed`. Logs carry no user content.
+Common log events: `startup`, `health-config-ok|health-config-empty`, `health-notices-*`, `service-created`, `service-evicted`, `shutdown-requested`, `config-backup-failed`, `config-recovered-from-backup`, `notifications-write-failed`, `autostart-enabled`, `autostart-disabled`. Logs carry no user content.
 
 ## 6. Important constants
 

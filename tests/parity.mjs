@@ -1027,6 +1027,13 @@ assert.match(settingsSrc, /const storedSection = read\(SECTION_KEY, "layanan"\)[
 assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
   /id="zoomReset"[^>]*>Reset semua ukuran teks ke 100%/,
   "appearance settings must expose a reset-all zoom control");
+assert.match(html, /id="autostartOn" type="checkbox"/,
+  "Umum settings must expose the autostart checkbox");
+assert.match(html, /id="autostartHint"/,
+  "Umum settings must expose autostart status feedback");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /el\("autostartOn"\)\.addEventListener\("change"[\s\S]{0,500}invoke\("set_autostart", \{ enabled: wanted \}\)[\s\S]{0,300}invoke\("autostart_status"\)[\s\S]{0,260}box\.checked = enabled/,
+  "autostart toggle must write the shell state and re-read status");
 assert.match(html, /id="updateSkip"[^>]*>Lewati versi ini</,
   "update panel must expose skip-this-version action");
 assert.match(readFileSync(new URL("../ui/js/updater.js", import.meta.url), "utf8"),

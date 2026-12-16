@@ -11,7 +11,7 @@ Install Rust (stable) and make sure `cargo`/`rustc` are on `PATH`. The contract 
 Representative passing output:
 
 ```
-ok - frozen contract: 57 commands, 16 events, 24 config keys, version 0.16.1
+ok - frozen contract: 59 commands, 16 events, 24 config keys, version 0.16.1
 test result: ok. 18 passed; 0 failed   # core
 test result: ok. 6 passed; 0 failed    # util
 ok - all 6 test gates passed
@@ -129,7 +129,7 @@ Double gate: window ≥ **1180 logical px** and monitor ≥ **1280 logical px**.
 | How many services can be added? | No UI limit; import caps at 200 services. |
 | Is the original code modified? | No. This repo is a clean-room sibling implementation. |
 | Does the PIN encrypt data? | No. It is a screen gate; a DPAPI token is stored in `ramerame.lock`. |
-| Can it auto-start with the computer? | The option is displayed but **not available**. |
+| Can it auto-start with the computer? | Yes on Windows: enable **Mulai otomatis saat komputer menyala** in Settings → Umum. It writes the current user Run-key entry; non-Windows reports unavailable. |
 | Why does the session survive deletion? | The WebView2 profile is intentionally preserved so login survives. |
 | Where are operational logs? | `ramerame.log` and `ramerame.log.1`, 512 KB max each. They contain events without user content. |
 | How do I check app health? | Open Settings → **Diagnostics** (it refreshes automatically) or click **Refresh**. Use **Copy report** for a bug report; the report contains no URLs or page content. |

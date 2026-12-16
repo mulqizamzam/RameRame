@@ -1,8 +1,8 @@
 # Referensi Teknis RameRame
 
-Daftar lengkap kontrak publik: 57 perintah Tauri, 16 event, 24 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
+Daftar lengkap kontrak publik: 59 perintah Tauri, 16 event, 24 kunci konfigurasi, protokol bridge, berkas data, dan konstanta. Semua angka di sini diverifikasi oleh `npm test`.
 
-## 1. 57 perintah Tauri
+## 1. 59 perintah Tauri
 
 Semua perintah dipanggil dari UI dengan `invoke(nama, args)`. Argumen memakai `snake_case` sesuai tanda tangan Rust.
 
@@ -74,6 +74,8 @@ Semua perintah dipanggil dari UI dengan `invoke(nama, args)`. Argumen memakai `s
 | `import_config` | — | Dialog open; maks 16 MB; mengembalikan teks |
 | `read_config_backup` | — | Baca dan validasi `config.bak.json`; mengembalikan teks atau `null` |
 | `open_data_dir` | — | Buka folder data aplikasi di Explorer (Windows) atau xdg-open |
+| `autostart_status` | — | Baca status autostart Registry Run Windows; false di non-Windows |
+| `set_autostart` | `enabled` | Tambah atau hapus entri Registry Run untuk executable ini |
 
 ### Notifikasi (2)
 
@@ -215,7 +217,7 @@ Semua di `%APPDATA%\id.ramerame.desktop\`:
 | `profiles/<service-id>/` | Profil WebView2 per layanan |
 | `profiles/link-popup/` | Profil popup tautan |
 
-Event log yang umum: `startup`, `health-config-ok|health-config-empty`, `health-notices-*`, `service-created`, `service-evicted`, `shutdown-requested`, `config-backup-failed`, `config-recovered-from-backup`, `notifications-write-failed`. Log tidak memuat konten pengguna.
+Event log yang umum: `startup`, `health-config-ok|health-config-empty`, `health-notices-*`, `service-created`, `service-evicted`, `shutdown-requested`, `config-backup-failed`, `config-recovered-from-backup`, `notifications-write-failed`, `autostart-enabled`, `autostart-disabled`. Log tidak memuat konten pengguna.
 
 ## 6. Konstanta penting
 

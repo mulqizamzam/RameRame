@@ -11,7 +11,7 @@ Pasang Rust stabil dan pastikan `cargo`/`rustc` ada di `PATH`. Gate kontrak juga
 Contoh keluaran lulus:
 
 ```
-ok - frozen contract: 57 commands, 16 events, 24 config keys, version 0.16.1
+ok - frozen contract: 59 commands, 16 events, 24 config keys, version 0.16.1
 test result: ok. 18 passed; 0 failed   # core
 test result: ok. 6 passed; 0 failed    # util
 ok - all 6 test gates passed
@@ -129,7 +129,7 @@ Syarat ganda: jendela ≥ **1180 px logis** dan monitor ≥ **1280 px logis**. P
 | Berapa layanan yang bisa ditambahkan? | Tidak ada batas di UI; impor dibatasi 200 layanan. |
 | Apakah kode asli diubah? | Tidak. Repositori ini adalah implementasi saudara (clean-room). |
 | Apakah PIN mengenkripsi data? | Tidak. PIN hanya gerbang layar; token DPAPI disimpan di `ramerame.lock`. |
-| Apakah bisa auto-start saat komputer menyala? | Opsi ditampilkan tetapi **tidak tersedia**. |
+| Apakah bisa auto-start saat komputer menyala? | Bisa di Windows: aktifkan **Mulai otomatis saat komputer menyala** di Pengaturan → Umum. Ini menulis entri Run untuk pengguna saat ini; non-Windows melaporkan tidak tersedia. |
 | Mengapa sesi tetap ada saat layanan dihapus? | Profil WebView2 sengaja dipertahankan agar login tidak hilang. |
 | Di mana log operasional? | `ramerame.log` dan `ramerame.log.1`, maks 512 KB per berkas. Isinya event tanpa konten pengguna. |
 | Bagaimana memeriksa kesehatan aplikasi? | Buka Pengaturan → **Diagnostik** (diperbarui otomatis) atau klik **Segarkan**. Gunakan **Salin laporan** untuk laporan bug; laporan tidak memuat URL atau isi halaman. |

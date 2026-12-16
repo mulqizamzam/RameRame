@@ -63,10 +63,13 @@ def mock_script():
   const calls = [];
   const listeners = new Map();
   let saveFailures = 0;
+  let autostartEnabled = false;
   const save = (name, args) => {
     calls.push({ name, args });
     if (name === 'save_config' && saveFailures > 0) { saveFailures -= 1; throw new Error('disk write failed'); }
     if (name === 'lock_status') return { configured: false, hello_on: false };
+    if (name === 'autostart_status') return autostartEnabled;
+    if (name === 'set_autostart') { autostartEnabled = !!(args && args.enabled); return null; }
     if (name === 'tray_ready') return true;
     if (name === 'split_gate') return false;
     if (name === 'app_health') return { version: '0.16.1', config_rev: 0 };
@@ -369,6 +372,24 @@ def test_manager_group_filter(browser, base):
     finally:
         context.close()
     print("ok - service manager filters by group and clears it with the other filters")
+
+
+def test_autostart_setting(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/settings.js').then((m) => m.openSettings('umum'))""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.wait_for_function("document.getElementById('autostartOn').disabled === false", timeout=3000)
+        page.locator("#autostartOn").check()
+        page.wait_for_function(
+            "window.__RAME_MOCK__.calls.some((call) => call.name === 'set_autostart' && call.args.enabled === true)",
+            timeout=3000)
+        page.wait_for_function("document.getElementById('autostartOn').checked === true", timeout=3000)
+        assert_eq(page.locator("#autostartHint").text_content().startswith("Aktif"), True,
+                  "autostart hint reflects the enabled state")
+    finally:
+        context.close()
+    print("ok - autostart setting reads and writes the shell state")
 
 
 def test_skip_update_version(browser, base):
@@ -791,6 +812,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_autostart_setting(browser, base)
             test_skip_update_version(browser, base)
             test_diagnostics_open_data_folder(browser, base)
             test_restore_auto_config_backup(browser, base)

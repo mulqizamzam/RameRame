@@ -3,6 +3,7 @@
   "commands": [
     "alive_services",
     "app_health",
+    "autostart_status",
     "close_link_popup",
     "close_service",
     "close_webview",
@@ -38,6 +39,7 @@
     "set_adblock_enabled",
     "set_adblock_script",
     "set_app_locked",
+    "set_autostart",
     "set_drawer_open",
     "set_global_mute",
     "set_lock_idle",

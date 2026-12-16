@@ -43,6 +43,7 @@ export function paintSettings() {
     pane.setAttribute("aria-labelledby", "setTab-" + pane.dataset.section);
   }
   el("showNames").checked = S.showNames;
+  if (section === "umum") refreshAutostartStatus();
   el("iconSize").value = String(S.iconSize);
   el("themeMode").value = S.themeMode;
   const zoomDefault = el("zoomDefault");
@@ -91,6 +92,7 @@ export function paintSettings() {
   if (storageStatus) storageStatus.textContent = formatStorageStatus(S.storage, S.cfgRev);
   if (section === "diagnostik") refreshDiagnostics();
   if (section === "data") refreshAutoBackupInfo();
+  if (section === "umum") refreshAutostartStatus();
 }
 
 export function paintManage() {
@@ -490,6 +492,24 @@ export function clearImportBackup() {
     });
 }
 
+async function refreshAutostartStatus() {
+  const box = el("autostartOn");
+  const hint = el("autostartHint");
+  if (!box || !hint) return;
+  try {
+    const enabled = await invoke("autostart_status");
+    box.disabled = false;
+    box.checked = !!enabled;
+    hint.textContent = enabled
+      ? "Aktif — RameRame dijalankan saat Windows mulai."
+      : "Nonaktif — tidak dijalankan otomatis saat Windows mulai.";
+  } catch (error) {
+    box.checked = false;
+    box.disabled = true;
+    hint.textContent = "Tidak tersedia: " + String((error && error.message) || error);
+  }
+}
+
 export function wireSettings() {
   const tabs = [...el("settingsPanel").querySelectorAll(".setNavItem")];
   const selectSection = (name, focus = false) => {
@@ -577,6 +597,27 @@ export function wireSettings() {
     scheduleSave();
   });
   const commitMute = () => { saveMute(); applyMute(); };
+  el("autostartOn").addEventListener("change", async () => {
+    const box = el("autostartOn");
+    const hint = el("autostartHint");
+    const wanted = box.checked;
+    box.disabled = true;
+    try {
+      await invoke("set_autostart", { enabled: wanted });
+      const enabled = !!(await invoke("autostart_status"));
+      box.checked = enabled;
+      hint.textContent = enabled
+        ? "Aktif — RameRame dijalankan saat Windows mulai."
+        : "Nonaktif — tidak dijalankan otomatis saat Windows mulai.";
+      toast(enabled ? "Mulai otomatis diaktifkan." : "Mulai otomatis dinonaktifkan.");
+    } catch (error) {
+      box.checked = !wanted;
+      hint.textContent = "Gagal mengubah mulai otomatis: " + String((error && error.message) || error);
+      toast("Gagal mengubah mulai otomatis: " + String((error && error.message) || error));
+    } finally {
+      box.disabled = false;
+    }
+  });
   el("zoomDefault")?.addEventListener("change", () => {
     const scale = zoomScale(el("zoomDefault").value, S.zoom);
     S.zoom = scale;
