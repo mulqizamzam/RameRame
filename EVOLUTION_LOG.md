@@ -387,3 +387,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tampilkan ukuran cadangan di status (opsional).
 - Candidate rejected this round: menambah shortcut global baru; berisiko konflik keyboard dan belum ada permintaan pengguna.
+
+## Iteration 4/20 — Batas waktu jaringan untuk cek update dan adblock
+- Feature/Change: `checkUpdate` dan `checkAdblock` kini memakai `fetchWithTimeout` (15 detik + `AbortController`) sehingga jaringan lambat tidak menggantung aksi pemeriksaan selamanya.
+- Rationale: pemeriksaan update/adblock adalah satu-satunya jaringan keluar; koneksi macet sebelumnya dapat membuat tombol menunggu tanpa batas.
+- Files touched: `ui/js/updater.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Approach: helper lokal 15 detik yang fallback ke `fetch` bila `AbortController` tidak tersedia; semua pemanggilan jaringan memakai helper tersebut.
+- Verification: test PASS (6 gate), lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+- Follow-up: tambahkan timeout/retry behavior ke `checkAdblock` toast.
+- Candidate rejected this round: auto-retry fetch berkala; menambah lalu lintas jaringan dan tidak diminta.

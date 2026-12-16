@@ -22,6 +22,18 @@ export async function hash(text) {
 
 // After a failed check, avoid hammering the release endpoint for 10 minutes.
 const FAILURE_COOLDOWN_MS = 10 * 60 * 1000;
+const NETWORK_TIMEOUT_MS = 15000;
+
+async function fetchWithTimeout(url, options = {}) {
+  if (typeof AbortController !== "function") return fetch(url, options);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), NETWORK_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export async function checkUpdate(manual = false) {
   if (!manual && !S.updateCheck.ok
@@ -29,7 +41,7 @@ export async function checkUpdate(manual = false) {
     return; // still cooling down from a recent failure
   }
   try {
-    const response = await fetch(RELEASES, { headers: { Accept: "application/vnd.github+json" } });
+    const response = await fetchWithTimeout(RELEASES, { headers: { Accept: "application/vnd.github+json" } });
     if (!response.ok) throw new Error("http " + response.status);
     const release = await response.json();
     write("ramerame.lastUpdateCheck", new Date().toDateString());
@@ -104,14 +116,14 @@ export async function pushAdblockToRust() {
 
 export async function checkAdblock(manual = false) {
   try {
-    const response = await fetch(MANIFEST);
+    const response = await fetchWithTimeout(MANIFEST);
     if (!response.ok) throw new Error("http " + response.status);
     const manifest = await response.json();
     const version = String(manifest.version || "").trim();
     if (!version) throw new Error("no version");
     S.adblockInfo.lastCheck = Date.now();
     if (compareVersions(version, S.adblockInfo.version || ADBLOCK_VERSION) > 0) {
-      const scriptResponse = await fetch(SCRIPT);
+      const scriptResponse = await fetchWithTimeout(SCRIPT);
       if (!scriptResponse.ok) throw new Error("http " + scriptResponse.status);
       const script = await scriptResponse.text();
       const digest = await hash(script);

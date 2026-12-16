@@ -710,6 +710,12 @@ assert.match(notifSrc, /filterNotices\(S\.inboxItems, query/,
 assert.match(notifSrc, /card\.tabIndex = 0;[\s\S]{0,220}setAttribute\("role", "button"\)[\s\S]{0,1200}event\.key !== "Enter" && event\.key !== " "/,
   "notification cards must be keyboard-operable buttons");
 const updaterSrc = readFileSync(new URL("../ui/js/updater.js", import.meta.url), "utf8");
+assert.match(updaterSrc, /async function fetchWithTimeout[\s\S]{0,500}controller\.abort\(\)[\s\S]{0,300}fetch\(url/,
+  "update and adblock network checks must be bounded by a timeout");
+assert.match(updaterSrc, /fetchWithTimeout\(RELEASES/,
+  "release check must use the timeout wrapper");
+assert.match(updaterSrc, /fetchWithTimeout\(MANIFEST\)/,
+  "adblock manifest check must use the timeout wrapper");
 assert.match(updaterSrc, /const asset = pickInstallerAsset\(release\.assets\)/,
   "updates must select only an executable installer asset");
 assert.match(updaterSrc, /el\("updateDownload"\)\.hidden = !asset/,
