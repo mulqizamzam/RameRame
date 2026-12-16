@@ -75,7 +75,7 @@ def mock_script():
     if (name === 'app_health') return { version: '0.16.1', config_rev: 0 };
     if (name === 'download_live_ids') return [];
     if (name === 'notifications_list') return [];
-    if (name === 'load_config') return null;
+    if (name === 'load_config') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.loadConfig : null;
     if (name === 'read_config_backup') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.configBackup : null;
     if (name === 'get_effective_split_ratio') return 0.5;
     return null;
@@ -83,6 +83,7 @@ def mock_script():
   window.__RAME_MOCK__ = {
     calls,
     configBackup: null,
+    loadConfig: null,
     setSaveFailures(n) { saveFailures = n; },
     emit(name, payload) {
       const handlers = listeners.get(name) || [];
@@ -409,6 +410,34 @@ def test_skip_update_version(browser, base):
     finally:
         context.close()
     print("ok - update panel skips a version and persists the decision")
+
+
+def test_diagnostics_reload_config(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.storage.load = 'error';
+          store.S.services = [];
+          window.__RAME_MOCK__.loadConfig = JSON.stringify({
+            rev: 3,
+            data: {
+              'ramerame.services': JSON.stringify([
+                { id: 'two', name: 'Two', url: 'https://two.test/', color: '#222222', iconColor: '#ffffff' },
+              ]),
+            },
+          });
+          return import('./js/settings.js').then((m) => m.openSettings('diagnostik'));
+        })""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.locator("#diagReloadConfig").click()
+        page.wait_for_function(
+            "import('./js/store.js').then((m) => m.S.storage.load === 'loaded' && m.S.services.length === 1"
+            " && m.S.services[0].id === 'two')", timeout=3000)
+        assert_eq(page.evaluate("localStorage.getItem('ramerame.cfgRev')"), "3",
+                  "reloaded disk revision is applied")
+    finally:
+        context.close()
+    print("ok - diagnostics reloads configuration from disk after a load error")
 
 
 def test_diagnostics_open_data_folder(browser, base):
@@ -814,6 +843,7 @@ def main():
             test_panel_focus_restoration(browser, base)
             test_autostart_setting(browser, base)
             test_skip_update_version(browser, base)
+            test_diagnostics_reload_config(browser, base)
             test_diagnostics_open_data_folder(browser, base)
             test_restore_auto_config_backup(browser, base)
             test_default_zoom_setting(browser, base)

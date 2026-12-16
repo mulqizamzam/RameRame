@@ -1,4 +1,4 @@
-import { el, invoke, S } from "./store.js";
+import { applyDiskConfig, el, hydrate, invoke, pushMaxAlive, pushPinned, pushPolicies, S } from "./store.js";
 import { buildHealthReport, formatHealthReport, shouldAutoRefreshHealth } from "./health.js";
 import { copyTextWithFallback } from "./core.js";
 import { toast } from "./ui.js";
@@ -99,9 +99,37 @@ export async function copyDiagnosticsReport() {
   return copied;
 }
 
+export async function reloadConfigFromDisk() {
+  await applyDiskConfig();
+  if (S.storage.load === "loaded" || S.storage.load === "empty") {
+    hydrate();
+    document.documentElement.dataset.theme = S.themeMode;
+    document.documentElement.style.setProperty("--svc", S.iconSize + "px");
+    document.documentElement.style.setProperty("--svc-sm", Math.round(S.iconSize * 28 / 48) + "px");
+    pushMaxAlive();
+    pushPinned();
+    pushPolicies();
+    const { renderServices } = await import("./services.js");
+    renderServices();
+    const { layoutChrome, renderSplitButton } = await import("./split.js");
+    layoutChrome();
+    renderSplitButton();
+    const maxAlive = el("maxAlive");
+    if (maxAlive) maxAlive.value = String(S.maxAlive);
+    toast("Konfigurasi dimuat ulang dari disk.");
+    await refreshDiagnostics();
+  } else if (S.storage.load === "timeout") {
+    toast("Muat ulang konfigurasi melewati batas waktu. Coba lagi.");
+  } else {
+    toast("Konfigurasi disk tidak dapat dibaca.");
+  }
+  return S.storage.load;
+}
+
 export function wireDiagnostics() {
   el("diagRefresh").addEventListener("click", refreshDiagnostics);
   el("diagCopy").addEventListener("click", copyDiagnosticsReport);
+  el("diagReloadConfig").addEventListener("click", reloadConfigFromDisk);
   el("diagOpenData").addEventListener("click", async () => {
     try {
       await invoke("open_data_dir");

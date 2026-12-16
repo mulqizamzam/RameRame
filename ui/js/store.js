@@ -225,6 +225,7 @@ async function performSave() {
 }
 
 export async function applyDiskConfig() {
+  const wasBlocked = S.storage.load === "timeout" || S.storage.load === "error";
   let timedOut = false;
   let text;
   try {
@@ -235,16 +236,27 @@ export async function applyDiskConfig() {
   } catch {
     S.storage.load = "error";
     S.applying = false;
+    notifyStorage();
     return;
   }
   // A slow read is not the same as an empty config. Writing local defaults
   // here would replace a newer on-disk snapshot with a lower revision.
-  if (timedOut) { S.storage.load = "timeout"; return; }
-  if (!text) { S.storage.load = "empty"; scheduleSave(); return; }
+  if (timedOut) { S.storage.load = "timeout"; notifyStorage(); return; }
+  if (!text) {
+    S.storage.load = "empty";
+    notifyStorage();
+    scheduleSave();
+    return;
+  }
   try {
     const snap = JSON.parse(text);
-    if (!snap || !snap.data) { S.storage.load = "error"; return; }
-    if (!(snap.rev > S.cfgRev)) { S.storage.load = "loaded"; return; }
+    if (!snap || !snap.data) { S.storage.load = "error"; notifyStorage(); return; }
+    if (!(snap.rev > S.cfgRev)) {
+      S.storage.load = "loaded";
+      notifyStorage();
+      if (wasBlocked && saveDirty) scheduleSave();
+      return;
+    }
     S.applying = true;
     for (const key of CFG_KEYS) {
       if (key in snap.data) write(key, snap.data[key]);
@@ -256,10 +268,13 @@ export async function applyDiskConfig() {
     S.storage.load = "loaded";
     savePendingWhileApplying = false;
     hydrate();
+    notifyStorage();
+    if (wasBlocked && saveDirty) scheduleSave();
   } catch {
     savePendingWhileApplying = false;
     S.storage.load = "error";
     S.applying = false;
+    notifyStorage();
   }
 }
 
