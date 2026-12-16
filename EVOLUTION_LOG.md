@@ -154,3 +154,10 @@
 - Perubahan : `ui/js/health.js` (storage facts + format laporan), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Hanya ukuran byte dan status keberadaan; tidak ada isi berkas atau URL yang diekspos.
+
+## Iteration 17/20 — Reset filter di drawer unduhan dan notifikasi
+- Status : success
+- Tujuan : Menyamakan pengalaman filter dengan pengelola layanan: tombol hapus filter muncul saat pencarian/status aktif dan mengembalikan fokus ke kolom cari.
+- Perubahan : `ui/index.html`, `ui/js/downloads.js`, `ui/js/notifications.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Tombol disembunyikan saat filter kosong dan tidak mengubah data apa pun.

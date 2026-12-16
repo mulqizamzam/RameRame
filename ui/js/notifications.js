@@ -31,6 +31,8 @@ export function renderInbox() {
   list.innerHTML = "";
   const names = new Map(S.services.map((service) => [service.id, service.name]));
   const query = el("inboxFilter") ? el("inboxFilter").value : "";
+  const clear = el("inboxClearFilter");
+  if (clear) clear.hidden = !String(query || "").trim();
   const notices = filterNotices(S.inboxItems, query,
     (note) => names.get(note.service_id) || note.service_id);
   let lastDay = "";
@@ -120,6 +122,11 @@ export function markAllRead() {
 export function wireNotifications() {
   const filter = el("inboxFilter");
   if (filter) filter.addEventListener("input", renderInbox);
+  el("inboxClearFilter")?.addEventListener("click", () => {
+    if (el("inboxFilter")) el("inboxFilter").value = "";
+    renderInbox();
+    el("inboxFilter")?.focus();
+  });
   el("inboxMarkRead").addEventListener("click", () => {
     markAllRead();
   });

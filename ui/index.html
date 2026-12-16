@@ -203,6 +203,7 @@
       <option value="all">Semua</option><option value="active">Berjalan</option>
       <option value="completed">Selesai</option><option value="problem">Bermasalah</option>
     </select>
+    <button id="dlClearFilter" class="subtle" hidden>Hapus filter</button>
   </div>
   <div id="dlList" class="drawerList"></div></section>
 <div id="dlMenu" class="menu" hidden><button id="dlClear">Hapus riwayat</button></div>
@@ -217,7 +218,7 @@
 
 <section id="inboxPanel" class="drawer" hidden><div class="drawerHead"><h2>Notifikasi</h2>
   <button id="inboxMenuBtn" aria-haspopup="menu" aria-expanded="false">&#8943;</button><button class="closeBtn">Tutup</button></div>
-  <div class="drawerSearch"><input id="inboxFilter" placeholder="Cari notifikasi" aria-label="Cari notifikasi" autocomplete="off"></div>
+  <div class="drawerSearch downloadFilters"><input id="inboxFilter" placeholder="Cari notifikasi" aria-label="Cari notifikasi" autocomplete="off"><button id="inboxClearFilter" class="subtle" hidden>Hapus filter</button></div>
   <div id="inboxList" class="drawerList"></div></section>
 <div id="inboxMenu" class="menu" hidden><button id="inboxMarkRead">Tandai semua dibaca</button><button id="inboxClear">Hapus semua</button></div>
 

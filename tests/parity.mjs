@@ -594,7 +594,7 @@ assert.match(dlSrc, /ramerame\.dlSeenAt[\s\S]{0,120}scheduleSave\(\)/, "opening 
 assert.match(dlSrc, /files_exist/, "download drawer must detect stale files");
 assert.match(dlSrc, /\/dtk/, "download drawer must show speed");
 assert.match(dlSrc, /toLocaleDateString/, "download history must be grouped by day");
-assert.match(dlSrc, /filterDownloads\(rows, el\("dlFilter"\)[\s\S]{0,250}nameOf\(row\.source\)/,
+assert.match(dlSrc, /filterDownloads\(rows, filterValue, statusValue, \(row\) => nameOf\(row\.source\)\)/,
   "download drawer must filter rows by query, status, and resolved service label");
 assert.match(dlSrc, /Tidak ada unduhan yang cocok/,
   "download drawer must distinguish filtered-empty from no history");
@@ -902,6 +902,12 @@ assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf
 assert.match(readFileSync(new URL("../ui/js/main.js", import.meta.url), "utf8"),
   /boot\(\)\.catch\(\(error\) => \{\s*const detail = String\(\(error && error\.message\) \|\| error \|\| "tidak diketahui"\);\s*toast\("Aplikasi gagal dimuat sepenuhnya: " \+ detail, "Kesalahan"\);\s*\}\);/,
   "startup must surface a boot failure instead of leaving an unhandled rejection");
+assert.match(downloadsSrcForStale,
+  /el\("dlClearFilter"\)\?\.addEventListener\("click",[\s\S]{0,260}el\("dlStatus"\)\.value = "all"[\s\S]{0,120}el\("dlFilter"\)\?\.focus\(\)/,
+  "download filters must have a one-click reset that returns focus");
+assert.match(readFileSync(new URL("../ui/js/notifications.js", import.meta.url), "utf8"),
+  /el\("inboxClearFilter"\)\?\.addEventListener\("click",[\s\S]{0,160}el\("inboxFilter"\)\.value = ""[\s\S]{0,120}el\("inboxFilter"\)\?\.focus\(\)/,
+  "inbox search must have a one-click reset that returns focus");
 assert.match(panelsSrc, /const open = PANELS\.some[\s\S]{0,180}if \(!open\) lastFocus = document\.activeElement;/,
   "opening a replacement panel must keep the original focus trigger");
 assert.match(panelsSrc, /const focusTarget = lastFocus;\s*lastFocus = null;[\s\S]{0,1600}focusTarget\.focus\(\)/,

@@ -55,8 +55,11 @@ export function renderDownloads() {
     rows.push({ doneRef: done, name: done.name, path: done.path, source: done.source, time: done.time,
       received: done.size || 0, total: done.size || -1, status: done.status || "completed", reason: done.reason || "" });
   }
-  const visible = filterDownloads(rows, el("dlFilter") ? el("dlFilter").value : "",
-    el("dlStatus") ? el("dlStatus").value : "all", (row) => nameOf(row.source));
+  const filterValue = el("dlFilter") ? el("dlFilter").value : "";
+  const statusValue = el("dlStatus") ? el("dlStatus").value : "all";
+  const clear = el("dlClearFilter");
+  if (clear) clear.hidden = !String(filterValue || "").trim() && statusValue === "all";
+  const visible = filterDownloads(rows, filterValue, statusValue, (row) => nameOf(row.source));
   let lastDay = "";
   for (const row of visible) {
     if (!row.id && row.time) {
@@ -165,6 +168,12 @@ export function wireDownloads() {
   if (filter) filter.addEventListener("input", renderDownloads);
   const status = el("dlStatus");
   if (status) status.addEventListener("change", renderDownloads);
+  el("dlClearFilter")?.addEventListener("click", () => {
+    if (el("dlFilter")) el("dlFilter").value = "";
+    if (el("dlStatus")) el("dlStatus").value = "all";
+    renderDownloads();
+    el("dlFilter")?.focus();
+  });
   listen("download-started", (event) => {
     const name = String(event.payload || "file");
     el("dlPill").textContent = "Mengunduh: " + name + "…";
