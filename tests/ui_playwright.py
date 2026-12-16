@@ -76,6 +76,7 @@ def mock_script():
     if (name === 'download_live_ids') return [];
     if (name === 'notifications_list') return [];
     if (name === 'load_config') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.loadConfig : null;
+    if (name === 'import_config') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.importText : null;
     if (name === 'read_config_backup') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.configBackup : null;
     if (name === 'get_effective_split_ratio') return 0.5;
     return null;
@@ -84,6 +85,7 @@ def mock_script():
     calls,
     configBackup: null,
     loadConfig: null,
+    importText: null,
     setSaveFailures(n) { saveFailures = n; },
     emit(name, payload) {
       const handlers = listeners.get(name) || [];
@@ -591,6 +593,28 @@ def test_diagnostics_open_data_folder(browser, base):
     print("ok - diagnostics opens the app data folder")
 
 
+def test_import_rejects_empty_services(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          window.__RAME_MOCK__.importText = JSON.stringify({
+            rev: 1,
+            data: { 'ramerame.services': '[]' },
+          });
+          window.__beforeImport = store.S.services.length;
+          return import('./js/settings.js').then((m) => m.openSettings('data'));
+        })""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.locator("#importConfig").click()
+        page.wait_for_function(
+            "document.getElementById('toast').textContent.includes('File konfigurasi tidak valid')", timeout=3000)
+        assert_eq(page.evaluate("import('./js/store.js').then((m) => m.S.services.length)"),
+                  page.evaluate("window.__beforeImport"), "empty manual import leaves services unchanged")
+    finally:
+        context.close()
+    print("ok - manual import rejects an empty service list")
+
+
 def test_restore_auto_config_backup(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -1042,6 +1066,7 @@ def main():
             test_diagnostics_reload_config(browser, base)
             test_diagnostics_retry_save(browser, base)
             test_diagnostics_open_data_folder(browser, base)
+            test_import_rejects_empty_services(browser, base)
             test_restore_auto_config_backup(browser, base)
             test_default_zoom_setting(browser, base)
             test_editor_clear_session(browser, base)

@@ -344,7 +344,7 @@ export async function importConfig() {
   let snap;
   try {
     snap = JSON.parse(text);
-    validateImport(snap, true);
+    validateImport(snap);
   } catch (error) {
     // Map the validator's terse reasons to actionable user messages instead
     // of one undifferentiated "tidak valid".

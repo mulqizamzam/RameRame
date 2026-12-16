@@ -753,7 +753,7 @@ export function parseImportBackup(raw) {
   if (!parsed.data || typeof parsed.data !== "object" || Array.isArray(parsed.data)) return null;
   if (Object.keys(parsed.data).some((key) => !CFG_KEYS.includes(key))) return null;
   try {
-    validateImport(parsed);
+    validateImport(parsed, true);
   } catch {
     return null;
   }

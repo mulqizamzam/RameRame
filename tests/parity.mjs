@@ -584,6 +584,9 @@ const snapshot = { rev: 2, data: {
 const services = validateImport(snapshot);
 assert.equal(services[0].id, "wa-2");
 assert.equal(services[0].color, "#262a33", "malformed colour must be coerced");
+assert.equal(parseImportBackup(JSON.stringify({ data: { "ramerame.services": "[]" } }))?.serviceCount, 0,
+  "pre-import recovery must remain restorable when it contains zero services");
+assert.equal(parseImportBackup(JSON.stringify({ data: { "ramerame.services": "[]" } }))?.snap?.data?.["ramerame.services"], "[]");
 assert.deepEqual(validateImport({ data: { "ramerame.services": "[]" } }, true), [],
   "automatic backup restore must accept a valid config with zero services");
 assert.throws(() => validateImport({ data: { "ramerame.services": "[]" } }),
