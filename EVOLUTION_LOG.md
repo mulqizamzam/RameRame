@@ -407,3 +407,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tambahkan status hasil terakhir (berhasil/gagal).
 - Candidate rejected this round: mengubah format manifest adblock; kontrak hash tidak berubah.
+
+## Iteration 6/20 — Mengingat tab Pengaturan terakhir
+- Feature/Change: Pengaturan kini mengingat bagian terakhir yang dibuka (`ramerame.settingsSection` di localStorage) dan mengembalikannya saat panel dibuka lagi atau setelah reload.
+- Rationale: pengguna yang sering membuka Diagnostik/Data harus mengklik ulang tab setiap kali; preferensi UI lokal ini tidak perlu disinkronkan ke config.
+- Files touched: `ui/js/settings.js`, `tests/parity.mjs`, `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Approach: daftar section divalidasi (`SETTINGS_SECTIONS`), `openSettings`/`selectSection` menormalkan dan menyimpan pilihan; bukan bagian `CFG_KEYS` sehingga kontrak 24 kunci tetap.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS, `npm run test:ui` PASS (10 tes Playwright).
+- Status: DONE.
+- Follow-up: tidak ada.
+- Candidate rejected this round: bulk disable layanan; membutuhkan konfirmasi/dampak lebih luas.

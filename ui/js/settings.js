@@ -10,10 +10,19 @@ import { layoutChrome, renderSplitButton } from "./split.js";
 import { refreshDiagnostics, wireDiagnostics } from "./diagnostics.js";
 import { formatStorageStatus } from "./health.js";
 
-let section = "layanan";
+const SETTINGS_SECTIONS = ["layanan", "umum", "keamanan", "tampilan", "adblock", "data", "diagnostik", "bantuan"];
+const SECTION_KEY = "ramerame.settingsSection";
+const storedSection = read(SECTION_KEY, "layanan");
+let section = SETTINGS_SECTIONS.includes(storedSection) ? storedSection : "layanan";
+
+function rememberSection(name) {
+  if (!SETTINGS_SECTIONS.includes(name)) return;
+  section = name;
+  write(SECTION_KEY, name);
+}
 
 export function openSettings(name = section) {
-  section = name;
+  rememberSection(name);
   paintSettings();
   openPanel("settingsPanel");
 }
@@ -379,7 +388,7 @@ export function clearImportBackup() {
 export function wireSettings() {
   const tabs = [...el("settingsPanel").querySelectorAll(".setNavItem")];
   const selectSection = (name, focus = false) => {
-    section = name;
+    rememberSection(name);
     paintSettings();
     if (focus) tabs.find((tab) => tab.dataset.section === name)?.focus();
   };

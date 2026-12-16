@@ -969,6 +969,8 @@ assert.match(diagnosticsSrc, /invoke\("app_health"\)[\s\S]{0,1500}errors: S\.err
 const coreSrcForCopy = readFileSync(new URL("../ui/js/core.js", import.meta.url), "utf8");
 assert.match(coreSrcForCopy, /export async function copyTextWithFallback\(text\)[\s\S]{0,900}document\.execCommand\("copy"\)[\s\S]{0,160}area\.remove\(\)/,
   "diagnostics copy must fall back to a temporary textarea when the Clipboard API is unavailable");
+assert.match(settingsSrc, /const storedSection = read\(SECTION_KEY, "layanan"\)[\s\S]{0,180}rememberSection\(name\)[\s\S]{0,160}write\(SECTION_KEY, name\)/,
+  "settings must remember the last selected section locally");
 assert.match(settingsSrc, /if \(section === "diagnostik"\) refreshDiagnostics\(\)/,
   "opening the diagnostics tab must refresh its report");
 assert.match(settingsSrc, /wireDiagnostics\(\);/,

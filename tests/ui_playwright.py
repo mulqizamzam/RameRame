@@ -133,6 +133,23 @@ def test_settings_keyboard(browser, base):
     print("ok - settings tabs support keyboard navigation and ARIA state")
 
 
+def test_settings_section_persists(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("import('./js/settings.js').then((m) => m.openSettings('tampilan'))")
+        page.evaluate("import('./js/panels.js').then((m) => m.closePanels())")
+        page.reload()
+        wait_for_app(page)
+        page.evaluate("import('./js/settings.js').then((m) => m.openSettings())")
+        assert_eq(page.locator("#setTab-tampilan").get_attribute("aria-selected"), "true",
+                  "reopening settings restores the last section")
+        assert_eq(page.locator("#setSection-tampilan").is_hidden(), False,
+                  "restored settings section is visible")
+    finally:
+        context.close()
+    print("ok - settings remembers the last selected section across reloads")
+
+
 def test_quick_palette(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -381,6 +398,7 @@ def main():
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=not args.headed, executable_path=exe)
             test_settings_keyboard(browser, base)
+            test_settings_section_persists(browser, base)
             test_quick_palette(browser, base)
             test_quick_palette_keyboard(browser, base)
             test_menu_dismissal(browser, base)
