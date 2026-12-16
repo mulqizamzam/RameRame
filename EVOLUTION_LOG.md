@@ -21,7 +21,14 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
 - Status: DONE.
 
-## Iterasi 3/20 — Placeholder
+## Iterasi 3/20 — Cooldown pemeriksaan update setelah gagal
+- Feature/Change: `checkUpdate` otomatis melewatkan panggilan berkala dalam 10 menit setelah kegagalan; cek manual tetap langsung.
+- Rationale: menghindari spam jaringan/endpoint saat offline atau rate-limit; perilaku manual tak berubah.
+- Files touched: `ui/js/updater.js`, `EVOLUTION_LOG.md`.
+- Verification: test PASS, lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+
+## Iterasi 4/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

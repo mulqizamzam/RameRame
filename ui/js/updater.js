@@ -20,7 +20,14 @@ export async function hash(text) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// After a failed check, avoid hammering the release endpoint for 10 minutes.
+const FAILURE_COOLDOWN_MS = 10 * 60 * 1000;
+
 export async function checkUpdate(manual = false) {
+  if (!manual && !S.updateCheck.ok
+    && Date.now() - Number(S.updateCheck.at) < FAILURE_COOLDOWN_MS) {
+    return; // still cooling down from a recent failure
+  }
   try {
     const response = await fetch(RELEASES, { headers: { Accept: "application/vnd.github+json" } });
     if (!response.ok) throw new Error("http " + response.status);
