@@ -705,7 +705,7 @@ export function iconSizeValue(raw) {
 
 /** Import guard: same contract as the original, plus script sanitising. */
 /** @param {any} snap */
-export function validateImport(snap) {
+export function validateImport(snap, allowEmpty = false) {
   if (!snap || typeof snap !== "object" || Array.isArray(snap)) throw new Error("shape");
   if (!snap.data || typeof snap.data !== "object" || Array.isArray(snap.data)) throw new Error("data");
   if (snap.rev !== undefined && (!Number.isInteger(snap.rev) || snap.rev < 0)) throw new Error("rev");
@@ -715,7 +715,7 @@ export function validateImport(snap) {
   const raw = snap.data["ramerame.services"];
   if (typeof raw !== "string") throw new Error("services");
   const list = JSON.parse(raw);
-  if (!Array.isArray(list) || !list.length || list.length > MAX_IMPORT_SERVICES) throw new Error("services list");
+  if (!Array.isArray(list) || (!allowEmpty && !list.length) || list.length > MAX_IMPORT_SERVICES) throw new Error("services list");
   const seenIds = new Set();
   for (const s of list) {
     if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("entry");

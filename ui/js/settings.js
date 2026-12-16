@@ -291,7 +291,7 @@ export async function importConfig() {
   let snap;
   try {
     snap = JSON.parse(text);
-    validateImport(snap);
+    validateImport(snap, true);
   } catch (error) {
     // Map the validator's terse reasons to actionable user messages instead
     // of one undifferentiated "tidak valid".
@@ -463,7 +463,7 @@ export async function restoreAutoBackup() {
   let snap;
   try {
     snap = JSON.parse(text);
-    validateImport(snap);
+    validateImport(snap, true);
   } catch {
     toast("Cadangan otomatis tidak valid atau tidak dapat dipulihkan.");
     return;

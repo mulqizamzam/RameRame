@@ -571,6 +571,10 @@ const snapshot = { rev: 2, data: {
 const services = validateImport(snapshot);
 assert.equal(services[0].id, "wa-2");
 assert.equal(services[0].color, "#262a33", "malformed colour must be coerced");
+assert.deepEqual(validateImport({ data: { "ramerame.services": "[]" } }, true), [],
+  "automatic backup restore must accept a valid config with zero services");
+assert.throws(() => validateImport({ data: { "ramerame.services": "[]" } }),
+  "manual import still requires at least one service");
 assert.throws(() => validateImport({ data: { "ramerame.services": JSON.stringify([{ id: "../x", name: "x", url: "https://x.test" }]) } }));
 assert.throws(() => validateImport({ data: { "ramerame.services": JSON.stringify([{ id: "x", name: "x", url: "file:///etc/passwd" }]) } }));
 const many = { data: { "ramerame.services": JSON.stringify(
@@ -1047,7 +1051,7 @@ assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "
 assert.match(html, /id="restoreAutoBackup"[^>]*>Pulihkan cadangan otomatis \(config\.bak\.json\)/,
   "data settings must expose automatic config backup restore");
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
-  /export async function restoreAutoBackup\(\)[\s\S]{0,900}invoke\("read_config_backup"\)[\s\S]{0,800}validateImport\(snap\)[\s\S]{0,600}askConfirm\("Pulihkan cadangan otomatis"[\s\S]{0,800}applySnapshotState\(snap\)[\s\S]{0,300}scheduleSave\(\)/,
+  /export async function restoreAutoBackup\(\)[\s\S]{0,900}invoke\("read_config_backup"\)[\s\S]{0,800}validateImport\(snap, true\)[\s\S]{0,600}askConfirm\("Pulihkan cadangan otomatis"[\s\S]{0,800}applySnapshotState\(snap\)[\s\S]{0,300}scheduleSave\(\)/,
   "automatic backup restore must read, validate, confirm, apply, and save");
 assert.match(html, /id="zoomDefault"[\s\S]{0,900}id="zoomReset"/,
   "appearance settings must expose the default zoom control");
