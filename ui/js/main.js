@@ -1,4 +1,4 @@
-import { ZOOM_STEPS, listNavigationIndex, lockIdleMinutes, maxAliveValue, notifModeOf, zoomScale } from "./core.js";
+import { ZOOM_STEPS, copyTextWithFallback, listNavigationIndex, lockIdleMinutes, maxAliveValue, notifModeOf, zoomScale } from "./core.js";
 import { CATALOG, applyDiskConfig, el, flushSave, hydrate, invoke, listen, markOnboarded, pushMaxAlive, pushPinned, pushPolicies, read, S, saveDownloads, saveServices, saveSplit, scheduleSave, write } from "./store.js";
 import { ACTION_MENUS, closeActionMenus, openPanel, closePanels, wirePanelDismiss, askConfirm } from "./panels.js";
 import { renderPicker, renderServices, switchTo, addCustom, togglePin, openEditor, toggleDisabled, openPermDialog, savePermDialog, contextAction, updateBadge, openServiceList, renderServiceList, wireRailKeys } from "./services.js";
@@ -267,16 +267,9 @@ function askLink(url) {
 async function copyLink() {
   const url = S.updateUrl;
   if (!url) return;
-  try { await navigator.clipboard.writeText(url); }
-  catch {
-    const field = document.createElement("textarea");
-    field.value = url;
-    document.body.appendChild(field);
-    field.select();
-    try { document.execCommand("copy"); } catch {}
-    field.remove();
-  }
-  el("linkCopy").textContent = "Tersalin ✓";
+  const copied = await copyTextWithFallback(url);
+  el("linkCopy").textContent = copied ? "Tersalin ✓" : "Gagal menyalin";
+  if (!copied) toast("Tidak bisa menyalin tautan; salin alamat dari jendela ini.");
   setTimeout(() => { el("linkCopy").textContent = "Salin link"; }, 1500);
 }
 

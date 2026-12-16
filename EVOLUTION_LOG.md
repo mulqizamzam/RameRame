@@ -49,3 +49,10 @@
 - Perubahan : `ui/js/core.js` (export `copyTextWithFallback`), `ui/js/diagnostics.js` (pakai helper bersama), `tests/parity.mjs` (uji fallback headless).
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Helper mengembalikan `false` bila Clipboard API gagal dan DOM tidak tersedia; perilaku diagnostics tetap sama, hanya jalur salin yang kini terpusat.
+
+## Iteration 2/20 — Link copy failure feedback
+- Status : success
+- Tujuan : Memberi tahu pengguna saat menyalin tautan popup gagal, bukan mengklaim “Tersalin ✓” tanpa bukti.
+- Perubahan : `ui/js/main.js` (memakai `copyTextWithFallback` dan toast kegagalan), `EVOLUTION_LOG.md`.
+- Bukti : `npm run typecheck` passed; `npm run lint` passed; `npm run check:build` passed; `npm run test:ui` passed.
+- Catatan : Di lingkungan DOM tanpa Clipboard API dan tanpa `execCommand`, tombol kembali ke label semula setelah 1,5 detik dan pengguna mendapat instruksi salin manual.
