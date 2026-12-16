@@ -58,7 +58,7 @@ The UI uses native ES modules — **no framework, no bundler**. `ui/js/core.js` 
 | `src-tauri/src/bridge.rs` | WebView2 WebMessage receiver (Windows only) |
 | `src-tauri/src/downloads.rs` | Save As, progress observer, cancel/pause/resume/forget (6 commands) |
 | `src-tauri/src/notifications.rs` | Bridge report parsing, store, 2 commands |
-| `src-tauri/src/config.rs` | `config.json` `{rev,data}`, backup, lock key, 23 keys |
+| `src-tauri/src/config.rs` | `config.json` `{rev,data}`, backup, lock key, 24 keys |
 | `src-tauri/src/lock.rs` | DPAPI, Hello, 11 commands, Rust brake, idle watcher |
 | `src-tauri/src/shortcuts.rs` | Shortcut list + dispatch events |
 | `src-tauri/src/util.rs` | Log, atomic write, shared debounce + 3 tests |

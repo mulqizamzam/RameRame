@@ -15,7 +15,7 @@ Istilah yang sering muncul di kode dan dokumentasi, dijelaskan untuk pemula.
 | **laporan bridge** | Pesan `{v:1,t:"hello"|"notif"|"pagepointer"}` dari halaman ke host | `bridge/bridge.js` |
 | **config rev** | Nomor revisi konfigurasi; snapshot dengan `rev` lebih besar yang menang | `{rev,data}` |
 | **snapshot** | Salinan lengkap pengaturan berisi `rev` dan `data` | `config.json`, ekspor |
-| **CFG_KEYS** | Daftar 23 kunci konfigurasi yang dikelola aplikasi | `ui/js/core.js`, `config.rs` |
+| **CFG_KEYS** | Daftar 24 kunci konfigurasi yang dikelola aplikasi | `ui/js/core.js`, `config.rs` |
 | **localStorage** | Penyimpanan sementara di browser/webview; working copy sebelum ditulis ke disk | `ui/js/store.js` |
 | **hydrate** | Mengisi state UI dari localStorage saat aplikasi mulai | `store.js::hydrate()` |
 | **profil** | Folder `profiles/<id>/` berisi cookie/login/cache per layanan | `%APPDATA%\id.ramerame.desktop\` |

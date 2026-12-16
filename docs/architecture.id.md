@@ -58,7 +58,7 @@ Lapis UI memakai ES module native — **tidak ada framework dan tidak ada bundle
 | `src-tauri/src/bridge.rs` | Penerima WebMessage WebView2 (khusus Windows) |
 | `src-tauri/src/downloads.rs` | Save As, observer progres, cancel/pause/resume/forget (6 command) |
 | `src-tauri/src/notifications.rs` | Parse laporan bridge, simpan, 2 command |
-| `src-tauri/src/config.rs` | `config.json` `{rev,data}`, backup, lock key, 23 kunci |
+| `src-tauri/src/config.rs` | `config.json` `{rev,data}`, backup, lock key, 24 kunci |
 | `src-tauri/src/lock.rs` | DPAPI, Hello, 11 command, brake Rust, idle watcher |
 | `src-tauri/src/shortcuts.rs` | Daftar shortcut + dispatch event |
 | `src-tauri/src/util.rs` | Log, atomic write, debounce bersama + 3 tes |
@@ -139,7 +139,7 @@ Rust: config::save_snapshot
 
 Saat startup, `config::load_text` memakai `config.json` jika JSON valid; jika tidak, memakai `config.bak.json` dan menulis log `config-recovered-from-backup`. `apply_snapshot`/`newer_snapshot` hanya menerima snapshot dengan `rev` lebih besar dan membuang kunci di luar daftar yang dikelola. `ramerame.lock` tidak pernah masuk ke snapshot UI maupun ekspor.
 
-`store.js` menyimpan `ramerame.cfgRev` di localStorage sebagai penanda revisi lokal; kunci itu **bukan** salah satu dari 23 kunci yang disalin ke `config.json`.
+`store.js` menyimpan `ramerame.cfgRev` di localStorage sebagai penanda revisi lokal; kunci itu **bukan** salah satu dari 24 kunci yang disalin ke `config.json`.
 Hanya satu panggilan `save_config` yang berjalan pada satu waktu; perubahan selama
 penulisan digabung ke snapshot berikutnya, kegagalan dicoba ulang dengan backoff
 eksponensial berbatas, dan `pagehide`/visibility tersembunyi segera mem-flush simpanan

@@ -181,7 +181,7 @@ Example file (simplified):
 }
 ```
 
-`ramerame.lock` is top-level (not inside `data`) and never enters an export or UI snapshot. `ramerame.cfgRev` exists only in localStorage as a local revision marker; it is not one of the 23 keys.
+`ramerame.lock` is top-level (not inside `data`) and never enters an export or UI snapshot. `ramerame.cfgRev` exists only in localStorage as a local revision marker; it is not one of the 24 keys.
 
 ## 4. Bridge protocol
 
@@ -246,7 +246,7 @@ Common log events: `startup`, `health-config-ok|health-config-empty`, `health-no
 | Color | `#RGB` / `#RRGGBB` / 3–8 hex digits; otherwise fallback |
 | PIN | 4–6 digits |
 | Import | max 16 MB, 200 services, 80-char name/group, 2048-char URL |
-| Export | 23 keys only; no `ramerame.lock` / `ramerame.preImportBackup` |
+| Export | 24 keys only; no `ramerame.lock` / `ramerame.preImportBackup` |
 | CSP | `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-src 'none'`; GitHub in `connect-src` |
 
 Versi bahasa Indonesia: [Referensi teknis](reference.id.md).

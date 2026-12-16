@@ -181,7 +181,7 @@ Contoh bentuk file (disederhanakan):
 }
 ```
 
-`ramerame.lock` ada di tingkat atas (bukan di dalam `data`) dan tidak pernah masuk ekspor maupun snapshot UI. `ramerame.cfgRev` hanya ada di localStorage sebagai penanda revisi lokal; bukan salah satu dari 23 kunci.
+`ramerame.lock` ada di tingkat atas (bukan di dalam `data`) dan tidak pernah masuk ekspor maupun snapshot UI. `ramerame.cfgRev` hanya ada di localStorage sebagai penanda revisi lokal; bukan salah satu dari 24 kunci.
 
 ## 4. Protokol bridge
 
@@ -246,7 +246,7 @@ Event log yang umum: `startup`, `health-config-ok|health-config-empty`, `health-
 | Warna | `#RGB` / `#RRGGBB` / hex 3–8 digit; selain itu → fallback |
 | PIN | 4–6 digit angka |
 | Impor | maks 16 MB, 200 layanan, nama/grup 80 char, URL 2048 char |
-| Ekspor | hanya 23 kunci; tanpa `ramerame.lock` / `ramerame.preImportBackup` |
+| Ekspor | hanya 24 kunci; tanpa `ramerame.lock` / `ramerame.preImportBackup` |
 | CSP | `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-src 'none'`; GitHub di `connect-src` |
 
 English version: [Technical reference](reference.en.md).

@@ -11,7 +11,7 @@ Pasang Rust stabil dan pastikan `cargo`/`rustc` ada di `PATH`. Gate kontrak juga
 Contoh keluaran lulus:
 
 ```
-ok - frozen contract: 55 commands, 16 events, 23 config keys, version 0.16.1
+ok - frozen contract: 55 commands, 16 events, 24 config keys, version 0.16.1
 test result: ok. 18 passed; 0 failed   # core
 test result: ok. 6 passed; 0 failed    # util
 ok - all 6 test gates passed

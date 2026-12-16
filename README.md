@@ -90,7 +90,7 @@ Ikon aplikasi sudah tersedia di `src-tauri/icons/` (dibuat dari `icon-source.png
 | [Memulai](docs/getting-started.id.md) | Instal, pertama kali jalan, layanan pertama |
 | [Panduan pengguna](docs/user-guide.id.md) | Semua fitur yang terlihat pengguna |
 | [Arsitektur & pengembangan](docs/architecture.id.md) | Modul, alur data, keamanan, build, CI |
-| [Referensi teknis](docs/reference.id.md) | 55 perintah, 16 event, 23 kunci config, protokol bridge |
+| [Referensi teknis](docs/reference.id.md) | 55 perintah, 16 event, 24 kunci config, protokol bridge |
 | [Troubleshooting & FAQ](docs/troubleshooting.id.md) | Masalah umum, pemulihan, batasan |
 | [Glosarium](docs/glossary.id.md) | Istilah untuk pemula |
 | [Operasi (existing)](docs/OPERATIONS.md) | Catatan operasional ringkas dalam bahasa Inggris |

@@ -152,7 +152,7 @@ Tidak ada *auto-updater* biner; pengguna yang menekan unduh lalu pasang.
 
 Di Pengaturan → **Data**:
 
-- **Ekspor konfigurasi** menyimpan `ramerame-config.json` berisi `{ rev, data }` dengan hanya 23 kunci yang dikelola. Kunci `ramerame.lock` dan backup impor tidak ikut.
+- **Ekspor konfigurasi** menyimpan `ramerame-config.json` berisi `{ rev, data }` dengan hanya 24 kunci yang dikelola. Kunci `ramerame.lock` dan backup impor tidak ikut.
 - **Impor konfigurasi** membaca berkas maks. **16 MB**, memvalidasi bentuknya, lalu menampilkan ringkasan perubahan (layanan ditambah/dihapus/diubah dan jumlah pengaturan lain yang berubah) sebelum mengganti seluruh pengaturan lokal. Sebelum impor, salinan `ramerame.preImportBackup` disimpan di localStorage (tidak diekspor).
 - **Pulihkan cadangan sebelum impor** memulihkan pengaturan dari salinan tersebut. Tombol hanya tampil bila cadangan valid tersedia, dan pemulihan memakai jalur rekonsiliasi yang sama dengan impor.
 - Validasi impor menolak: lebih dari **200 layanan**, nama/grup lebih dari **80 karakter**, URL lebih dari **2048 karakter**, id layanan bukan `[a-z0-9-]{1,64}`, atau URL bukan http/https. Warna yang tidak valid diganti `#262a33`.

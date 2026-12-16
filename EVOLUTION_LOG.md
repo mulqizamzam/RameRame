@@ -345,3 +345,24 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Perintah : `npm test`; `npm run lint`; `npm run typecheck`; `npm run check:build`; `PYTHONDONTWRITEBYTECODE=1 npm run test:ui`; `cargo test --manifest-path src-tauri/Cargo.toml --offline --locked --lib`.
 - Hasil : kontrak 53 perintah/16 event/23 kunci config utuh; 285 import UI valid; 18 tes core + 5 tes util Rust lulus; 8 tes Playwright lulus; 28 tes lib Rust lulus.
 - Catatan : Semua perubahan hanya lokal; tidak ada push, PR, perubahan dependensi, CI, atau dokumen legal.
+
+---
+
+# COMMAND — 20× ITERATIVE FEATURE EVOLUTION (2026-12-17)
+
+## Pre-flight (di luar hitungan iterasi)
+- State inspect: branch `opt/repo-100x`, HEAD `03dddc4`, working tree bersih, fan-out build artifacts Windows ada di `src-tauri/target/release/bundle/`.
+- Stack: Tauri 2 desktop shell, Rust std-only domain core + shell modules, vanilla ES-module UI tanpa bundler, Node test gates, Python Playwright UI tests, Windows NSIS/MSI packaging.
+- Baseline: `npm test` PASS (6 gate, core 18 + util 6), `npm run lint` PASS, `npm run typecheck` PASS, `npm run check:build` PASS, `npm run test:ui` PASS (9 tes).
+- Safety point: tag `pre-evolution-20` pada `03dddc4`; branch `evolution/auto` dibuat pada `03dddc4`.
+- Kandidat awal: (1) error/empty states UI, (2) persistensi dan konsistensi config, (3) integrasi health/diagnostics, (4) shortcut/arkeyboard aksesibilitas, (5) operasi bulk service, (6) CLI/dev ergonomics, (7) validasi input dan batas ukuran.
+
+## Iteration 1/20 — Konsistensi dokumentasi 24 kunci konfigurasi
+- Feature/Change: menyamakan seluruh rujukan `CFG_KEYS` (termasuk tema) menjadi 24 kunci di README, reference, architecture, glossary, getting-started, troubleshooting, dan user guide.
+- Rationale: catch-up docs lebih lanjut setelah perubahan persistensi tema sebelumnya; angka lama 23 menyesatkan pengguna dan developer.
+- Files touched: `README.md`, `README.en.md`, `docs/architecture.en.md`, `docs/architecture.id.md`, `docs/reference.en.md`, `docs/reference.id.md`, `docs/glossary.id.md`, `docs/glossary.en.md`, `docs/user-guide.id.md`, `docs/user-guide.en.md`, `docs/getting-started.en.md`, `docs/getting-started.id.md`, `docs/troubleshooting.en.md`, `docs/troubleshooting.id.md`, `EVOLUTION_LOG.md`.
+- Approach: update istilah kontrak 23→24 kunci tanpa menyentuh contoh benchmark historis.
+- Verification: test PASS (`npm test`, 6 gate; core 18 + util 6), lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+- Follow-up: verifikasi count kontrak tetap 24 pada CI.
+- Candidate rejected this round: tidak ada.
