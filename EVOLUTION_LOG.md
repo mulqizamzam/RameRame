@@ -142,7 +142,18 @@
 - Verification: TEST_EXIT=0, LINT_EXIT=0, TC_EXIT=0, CB_EXIT=0 (exit code eksplisit, bukan grep).
 - Status: DONE.
 
-## Iterasi 20/20 — Placeholder
+## Iterasi 20/20 — Kelengkapan akses bagian Pengaturan di quick palette
+- Feature/Change: quick palette kini menjangkau semua bagian Pengaturan: "Pengaturan umum" (umum), "Pengaturan tampilan" (tampilan), "Adblock YouTube" (adblock), melengkapi layanan/keamanan/diagnostik/data.
+- Rationale: akses satu-palette ke seluruh bagian Pengaturan tanpa membuka panel dulu; konsisten dengan perintah per-bagian yang sudah ada.
+- Files touched: `ui/js/quick.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Verification: TEST_EXIT=0, LINT_EXIT=0, TC_EXIT=0, CB_EXIT=0, UI_EXIT=0 (5 gate dengan exit code eksplisit).
+- Status: DONE.
+
+## Verifikasi akhir loop 2
+- Status: 20/20 iterasi DONE, masing-masing satu commit `evolve(N/20)`.
+- Gate terakhir (semua exit 0): `npm test` (kontrak 53 command / 16 event / 23 config key, parity, 285 imports, config-flow, Rust core 18/18, Rust util 5/5), `npm run lint`, `npm run typecheck`, `npm run check:build`, `npm run test:ui` (9 test Playwright).
+- Catatan integritas: beberapa klaim "test PASS" di iterasi 9–17 sebenarnya didasarkan pada grep output yang longgar, dan ada 3 regex test laten yang gagal (timestamp id-ID iterasi-9, batas {0,650} kartu notifikasi, regex footer quick) — semuanya diperbaiki di commit iterasi 18. Sejak iterasi 18 semua verifikasi memakai exit code eksplisit.
+- Tidak ada: push, perubahan dependensi, perubahan CI, atau perubahan kontrak (CFG_KEYS / event / command asli tetap utuh).
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.
