@@ -1,4 +1,4 @@
-import { ZOOM_STEPS, copyTextWithFallback, listNavigationIndex, lockIdleMinutes, maxAliveValue, notifModeOf, zoomScale } from "./core.js";
+import { ZOOM_STEPS, copyTextWithFallback, listNavigationIndex, lockIdleMinutes, manualMuteUntil, maxAliveValue, notifModeOf, zoomScale } from "./core.js";
 import { CATALOG, applyDiskConfig, el, flushSave, hydrate, invoke, listen, markOnboarded, pushMaxAlive, pushPinned, pushPolicies, read, S, saveDownloads, saveServices, saveSplit, scheduleSave, write } from "./store.js";
 import { ACTION_MENUS, closeActionMenus, openPanel, closePanels, wirePanelDismiss, askConfirm } from "./panels.js";
 import { renderPicker, renderServices, switchTo, addCustom, togglePin, openEditor, toggleDisabled, openPermDialog, savePermDialog, contextAction, updateBadge, openServiceList, renderServiceList, wireRailKeys } from "./services.js";
@@ -39,8 +39,7 @@ function buildMuteMenu() {
     button.addEventListener("click", () => {
       if (minutes === -1) {
         const now = new Date();
-        const morning = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 7, 0, 0, 0);
-        if (morning <= now) morning.setDate(morning.getDate() + 1);
+        const morning = new Date(manualMuteUntil(S.muteCfg, now));
         S.muteCfg.manualUntil = morning.getTime();
         S.muteCfg.manualOn = true;
         write("ramerame.mute", JSON.stringify(S.muteCfg));

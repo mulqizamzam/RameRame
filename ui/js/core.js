@@ -646,6 +646,33 @@ export function duplicateName(name) {
 export function stringList(value) {
   return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
 }
+
+/**
+ * The "Sampai besok pagi" manual mute must wake at the end of the user's
+ * configured quiet window (default 07:00), not at a hardcoded 7 AM that
+ * ignores the schedule. Returns the timestamp of the next quiet-window end.
+ * @param {Record<string, any>} cfg @param {Date} [now]
+ */
+export function manualMuteUntil(cfg, now = new Date()) {
+  const dayMs = 24 * 60 * 60 * 1000;
+  const settings = loadMute(cfg && cfg.schedDays !== undefined ? cfg : { ...cfg });
+  const anchor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // loadMute guarantees a parseable clock; minutes() === 0 is a real "00:00",
+  // so only fall back to 07:00 when the value is unusable.
+  const endMin = /^([01]?\d|2[0-3]):[0-5]\d$/.test(settings.schedEnd)
+    ? minutes(settings.schedEnd)
+    : 420;
+  const ends = [];
+  for (let offset = 0; offset <= 2; offset++) {
+    // Same local-clock day math as scheduledWindow (DST-safe on the
+    // multi-argument constructor; ms arithmetic would drift across DST).
+    const dayStart = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + offset, 0, 0, 0, 0);
+    if (!dayMatches(settings, dayStart)) continue;
+    ends.push(dayStart.getTime() + endMin * 60000);
+  }
+  const next = ends.find((end) => end > now.getTime());
+  return next || now.getTime() + dayMs;
+}
 /** @param {unknown} value @returns {Record<string, any>} */
 export function plainObject(value) {
   return value && typeof value === "object" && !Array.isArray(value)

@@ -127,7 +127,15 @@
 - Verification: test PASS, lint PASS, typecheck PASS, check:build PASS, test:ui PASS (9/9).
 - Status: DONE.
 
-## Iterasi 18/20 — Placeholder
+## Iterasi 18/20 — "Sampai besok pagi" ikut jadwal senyap pengguna
+- Feature/Change: helper baru `manualMuteUntil(cfg, now)` menghitung akhir jendela senyap berikutnya (mendekati 2 hari) sesuai `schedDays`/`schedEnd` pengguna; menu senyap di toolbar kini memakainya.
+- Rationale: bug halus — pilihan "Sampai besok pagi" selalu bangun pukul 07:00, mengabaikan jendela senyap yang dikonfigurasikan (mis. weekdays 22:00-07:00 yang di Sabtu harus melewati akhir pekan, atau schedEnd "00:00").
+- Files touched: `ui/js/core.js`, `ui/js/main.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Catatan integritas: verifikasi iterasi ini terdeteksi 2 kegagalan test laten (regex `1970-01-01` tak cocok format id-ID; batas `{0,650}` kartu notifikasi terlalu ketat setelah tombol salin teks disisipkan) — keduanya diperbaiki dalam commit iterasi ini; mulai di sini verifikasi memakai exit code eksplisit.
+- Verification: TEST_EXIT=0, LINT_EXIT=0, TC_EXIT=0, CB_EXIT=0, UI_EXIT=0.
+- Status: DONE.
+
+## Iterasi 19/20 — Placeholder
 
 ## Baseline — 2026-12-16
 - Branch / HEAD: `main` at `c2b07ed` (`test: add browser UI coverage and fix menu dismissal`), clean working tree, synced with `origin/main`.

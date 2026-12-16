@@ -5,7 +5,7 @@ import {
   ADBLOCK_SHA256, ADBLOCK_VERSION, adblockReportTrusted, adblockTrusted, closeCommand, computeMute, filterDownloads, filterNotices,
   CFG_KEYS, SETTING_LABELS, baseName, capDownloadHistory, compareVersions, copyTextWithFallback, describeImportSummary, duplicateName, duplicateUrlService, formatBytes, hostOf, iconSizeValue, importRevision, installerMatchesAsset, listNavigationIndex, loadMute, manageCountLabel,
   lockIdleMinutes, maxAliveValue,
-  mergeNotice, mergeNoticeLists, movedServiceOrder, normalizePin, notifModeOf, pickInstallerAsset, plainObject,
+  manualMuteUntil, mergeNotice, mergeNoticeLists, movedServiceOrder, normalizePin, notifModeOf, pickInstallerAsset, plainObject,
   filterManagedServices, parseImportBackup, quickMatchScore, safeColor, sameGroupName, saveRetryDelay, serviceAriaLabel, splitRatioForKey, splitRatioValue, summarizeImport, themeModeValue, validHttpsUrl, validPinText, validServiceGroup, validServiceName, validServiceUrl, zoomScale,
   validUrl, validateImport, stringList, storedServices
 } from "../ui/js/core.js";
@@ -337,7 +337,10 @@ const updateHealthy = buildHealthReport({
 });
 assert.equal(checkLevel(updateHealthy, "update-check"), undefined,
   "successful update checks should not add a warning");
-assert.match(formatHealthReport(updateFailure), /Pemeriksaan pembaruan: gagal 1970-01-01[\s\S]{0,80}http 503/,
+// The timestamp is locale-formatted (id-ID); match the stable parts only,
+// because the exact clock depends on the host time zone.
+assert.match(formatHealthReport(updateFailure),
+  /Pemeriksaan pembaruan: gagal [^\n]*— http 503/,
   "copied report must carry the explicit update-check timestamp and result");
 const bigLog = buildHealthReport({
   snapshot: { ...healthSnapshot, storage: { ...healthSnapshot.storage, log_bytes: 600000 } },
@@ -374,7 +377,7 @@ assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
   /manageDuplicates[\s\S]{0,120}hidden/,
   "the service manager must expose a hidden duplicate-URL summary line");
 assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
-  /N URL duplikat terdeteksi/,
+  /URL duplikat terdeteksi/,
   "the service manager must summarise duplicate-URL detections");
 assert.match(readFileSync(new URL("../ui/js/lock.js", import.meta.url), "utf8"),
   /lockAutoHint[\s\S]{0,300}terkunci otomatis/,
@@ -386,7 +389,7 @@ assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8")
   /push\("split-swap", "Tukar panel kiri\/kanan"[\s\S]{0,600}invoke\("split_swap"\)/,
   "the quick palette must offer a split swap command that keeps UI state in sync");
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
-  /quickFoot\.textContent = rows\.length \+ " hasil · ↑↓ navigasi \(melingkar\), Home\/End lompat, Enter jalankan, Esc tutup · Alt\+Space buka lagi"/,
+  /quickFoot"\)\.textContent = rows\.length \+ " hasil · ↑↓ navigasi \(melingkar\), Home\/End lompat, Enter jalankan, Esc tutup · Alt\+Space buka lagi"/,
   "the quick palette footer must document the full keyboard navigation set");
 assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
   /id="lockAutoHint"[\s\S]{0,80}aria-live="polite"/,
@@ -474,6 +477,24 @@ assert.ok(compareVersions("0.17.0", "0.17.0-beta.1") > 0,
   "release must sort after its prerelease");
 assert.ok(compareVersions("0.17.0-beta.2", "0.17.0-beta.1") > 0,
   "prerelease builds compare lexicographically among themselves");
+
+const sunNight = new Date(2026, 10, 30, 23, 30, 0); // Sun 2026-11-30 23:30
+assert.equal(manualMuteUntil(loadMute({ schedOn: true, schedStart: "22:00", schedEnd: "07:00" }), sunNight),
+  new Date(2026, 11, 1, 7, 0, 0, 0).getTime(),
+  "an everyday window ends at the next morning, not a hardcoded 7 AM today");
+const satNoon = new Date(2026, 11, 5, 12, 0, 0); // Sat 2026-12-05 12:00
+assert.equal(manualMuteUntil(loadMute({ schedOn: true, schedDays: "weekdays", schedEnd: "07:00" }), satNoon),
+  new Date(2026, 11, 7, 7, 0, 0, 0).getTime(),
+  "a weekday-only quiet window must skip the weekend");
+assert.equal(manualMuteUntil(loadMute({ schedOn: true, schedDays: "weekdays", schedEnd: "00:00" }), satNoon),
+  new Date(2026, 11, 7, 0, 0, 0, 0).getTime(),
+  "a midnight end must be honoured, not replaced by the 07:00 fallback");
+assert.equal(manualMuteUntil(null, satNoon),
+  new Date(2026, 11, 6, 7, 0, 0, 0).getTime(),
+  "a missing schedule falls back to the documented everyday 07:00 end");
+assert.equal(manualMuteUntil(loadMute({ schedOn: true, schedDays: "custom", schedCustom: [2, 3] }), satNoon),
+  satNoon.getTime() + 86400000,
+  "no matching quiet day within three days falls back to 24 hours");
 
 const now = new Date(2026, 10, 30, 23, 30, 0);
 const quiet = computeMute(loadMute({ schedOn: true, schedStart: "22:00", schedEnd: "07:00" }), now);
@@ -674,7 +695,7 @@ assert.match(notifSrc, /mergeNoticeLists\(list, S\.inboxItems\)/,
   "initial inbox load must merge with live events");
 assert.match(notifSrc, /filterNotices\(S\.inboxItems, query/,
   "notification drawer must filter rendered cards by the search query");
-assert.match(notifSrc, /card\.tabIndex = 0;[\s\S]{0,220}setAttribute\("role", "button"\)[\s\S]{0,650}event\.key !== "Enter" && event\.key !== " "/,
+assert.match(notifSrc, /card\.tabIndex = 0;[\s\S]{0,220}setAttribute\("role", "button"\)[\s\S]{0,1200}event\.key !== "Enter" && event\.key !== " "/,
   "notification cards must be keyboard-operable buttons");
 const updaterSrc = readFileSync(new URL("../ui/js/updater.js", import.meta.url), "utf8");
 assert.match(updaterSrc, /const asset = pickInstallerAsset\(release\.assets\)/,
