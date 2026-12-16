@@ -507,3 +507,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tidak ada.
 - Candidate rejected this round: tombol buka di layar layanan nonaktif; perilakunya akan membingungkan.
+
+## Iteration 16/20 — Status adblock masuk ke laporan diagnostik
+- Feature/Change: `buildHealthReport` kini menerima `adblockInfo` dan menambahkan pemeriksaan `adblock`: level `warn` dengan alasan `lastError` bila pemeriksaan gagal, atau `ok` dengan versi/waktu bila berhasil; `diagnostics.js` meneruskan `S.adblockInfo`.
+- Rationale: kegagalan adblock sudah terlihat di Pengaturan setelah iterasi 12, tetapi laporan diagnostik yang disalin belum memuatnya, sehingga bukti untuk bug report tidak lengkap.
+- Files touched: `ui/js/health.js`, `ui/js/diagnostics.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Approach: field opsional sehingga pemanggil lama tidak berubah; hanya memformat waktu lokal, tidak menambahkan URL atau konten halaman.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS.
+- Status: DONE.
+- Follow-up: tidak ada.
+- Candidate rejected this round: menambah field snapshot shell baru untuk adblock; data sudah tersedia di UI state.

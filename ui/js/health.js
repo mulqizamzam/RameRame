@@ -69,6 +69,7 @@ export function buildHealthReport(input) {
   const notificationsBytes = Number(facts.notifications_bytes) || 0;
   const now = Number(data.now) || Date.now();
   const updateCheck = data.updateCheck && typeof data.updateCheck === "object" ? data.updateCheck : null;
+  const adblock = data.adblockInfo && typeof data.adblockInfo === "object" ? data.adblockInfo : null;
   const configRev = Number.isFinite(Number(data.configRev)) ? Number(data.configRev) : null;
   const diskRev = Number.isFinite(Number(snapshot.config_rev)) ? Number(snapshot.config_rev) : null;
   const known = new Set(services.map((service) => service.id));
@@ -192,6 +193,16 @@ export function buildHealthReport(input) {
   if (updateCheck && Number(updateCheck.at) > 0 && updateCheck.ok === false) {
     check("update-check", "warn", "Pemeriksaan pembaruan gagal",
       String(updateCheck.message || "Kesalahan jaringan atau rilis tidak valid."));
+  }
+  if (adblock && String(adblock.lastError || "").trim()) {
+    check("adblock", "warn", "Pemeriksaan adblock gagal",
+      String(adblock.lastError).trim().slice(0, 180)
+        + (Number(adblock.lastCheck) > 0
+          ? " (dicoba " + new Date(Number(adblock.lastCheck)).toLocaleString("id-ID") + ")" : ""));
+  } else if (adblock && Number(adblock.lastCheck) > 0) {
+    check("adblock", "ok", "Pemeriksaan adblock terakhir berhasil",
+      "Versi " + String(adblock.version || "bawaan") + "; dicek "
+        + new Date(Number(adblock.lastCheck)).toLocaleString("id-ID") + ".");
   }
   if (hasSnapshot && !staleLive.length && !activeMissing && !companionMissing
     && !disabledLive.length && !overBudget) {

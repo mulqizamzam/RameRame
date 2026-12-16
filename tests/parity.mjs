@@ -336,6 +336,17 @@ const updateFailure = buildHealthReport({
 });
 assert.equal(checkLevel(updateFailure, "update-check"), "warn");
 assert.match(formatHealthReport(updateFailure), /Pemeriksaan pembaruan gagal: http 503/);
+const adblockFailure = buildHealthReport({
+  snapshot: healthSnapshot, services: healthServices, errors: [],
+  storage: { load: "loaded" }, adblockInfo: { lastCheck: 1, lastError: "offline" }, now: healthNow,
+});
+assert.equal(checkLevel(adblockFailure, "adblock"), "warn");
+assert.match(formatHealthReport(adblockFailure), /Pemeriksaan adblock gagal: offline/);
+const adblockHealthy = buildHealthReport({
+  snapshot: healthSnapshot, services: healthServices, errors: [],
+  storage: { load: "loaded" }, adblockInfo: { lastCheck: 1, lastError: "", version: "2026.1" }, now: healthNow,
+});
+assert.equal(checkLevel(adblockHealthy, "adblock"), "ok");
 const updateHealthy = buildHealthReport({
   snapshot: healthSnapshot, services: healthServices, errors: [],
   storage: { load: "loaded" }, updateCheck: { at: 1, ok: true, message: "Versi terbaru" }, now: healthNow,

@@ -82,6 +82,7 @@ export async function refreshDiagnostics() {
       storage: S.storage,
     configRev: S.cfgRev,
     updateCheck: S.updateCheck,
+    adblockInfo: S.adblockInfo,
     maxAlive: S.maxAlive,
     });
     paintDiagnostics(lastReport);
