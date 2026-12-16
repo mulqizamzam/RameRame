@@ -1,5 +1,5 @@
 import { CFG_KEYS, adblockTrusted, closeCommand, describeImportSummary, duplicateUrlService, filterManagedServices, iconSizeValue, importRevision, listNavigationIndex, manageCountLabel, movedServiceOrder, parseImportBackup, sameGroupName, summarizeImport, themeModeValue, validateImport, zoomScale } from "./core.js";
-import { el, invoke, read, S, hydrate, saveDisabled, saveMute, savePinned, saveSplitPrefs, scheduleSave, saveServices, write } from "./store.js";
+import { el, hasPendingSave, invoke, read, S, hydrate, saveDisabled, saveMute, savePinned, saveSplitPrefs, scheduleSave, saveServices, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
 import { clearServiceSplit, renderServices, openEditor, togglePin, toggleDisabled, startGroup, switchTo } from "./services.js";
 import { paintLockSettings } from "./lock.js";
@@ -7,7 +7,7 @@ import { applyMute } from "./mute.js";
 import { hash, pushAdblockToRust } from "./updater.js";
 import { emptyState, toast, toastUndo, uniqueGroups } from "./ui.js";
 import { layoutChrome, renderSplitButton } from "./split.js";
-import { refreshDiagnostics, wireDiagnostics } from "./diagnostics.js";
+import { refreshDiagnostics, retrySaveNow, wireDiagnostics } from "./diagnostics.js";
 import { formatStorageStatus } from "./health.js";
 
 const SETTINGS_SECTIONS = ["layanan", "umum", "keamanan", "tampilan", "adblock", "data", "diagnostik", "bantuan"];
@@ -88,11 +88,17 @@ export function paintSettings() {
   }
   paintManage();
   paintLockSettings();
-  const storageStatus = el("storageStatus");
-  if (storageStatus) storageStatus.textContent = formatStorageStatus(S.storage, S.cfgRev);
+  paintStorageStatus();
   if (section === "diagnostik") refreshDiagnostics();
   if (section === "data") refreshAutoBackupInfo();
   if (section === "umum") refreshAutostartStatus();
+}
+
+function paintStorageStatus() {
+  const storageStatus = el("storageStatus");
+  if (storageStatus) storageStatus.textContent = formatStorageStatus(S.storage, S.cfgRev);
+  const retry = el("dataRetrySave");
+  if (retry) retry.hidden = !hasPendingSave();
 }
 
 export function paintManage() {
@@ -597,10 +603,7 @@ export function wireSettings() {
     scheduleSave();
     renderServices();
   });
-  window.addEventListener("ramerame-storage", () => {
-    const storageStatus = el("storageStatus");
-    if (storageStatus) storageStatus.textContent = formatStorageStatus(S.storage, S.cfgRev);
-  });
+  window.addEventListener("ramerame-storage", paintStorageStatus);
   el("manageFilter").addEventListener("input", paintManage);
   el("manageStatus").addEventListener("change", paintManage);
   el("manageGroup")?.addEventListener("change", paintManage);
@@ -728,6 +731,10 @@ export function wireSettings() {
   });
   el("exportConfig").addEventListener("click", exportConfig);
   el("importConfig").addEventListener("click", importConfig);
+  el("dataRetrySave")?.addEventListener("click", async () => {
+    await retrySaveNow();
+    paintStorageStatus();
+  });
   el("restoreBackup").addEventListener("click", restoreBackup);
   el("restoreAutoBackup").addEventListener("click", restoreAutoBackup);
   el("clearBackup")?.addEventListener("click", clearImportBackup);

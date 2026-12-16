@@ -1265,3 +1265,13 @@ assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8")
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
   /else if \(commandMode\) \{\s*matched\.sort\(\(a, b\) => \{[\s\S]{0,300}return a\.recent - b\.recent;/,
   "empty command query must rank recent commands first");
+
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /id="storageStatus"[\s\S]{0,220}id="dataRetrySave"[^>]*>Coba simpan sekarang</,
+  "Data tab must expose a retry-save action next to storage status");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /function paintStorageStatus\(\)[\s\S]{0,220}retry\.hidden = !hasPendingSave\(\)/,
+  "Data storage status must track whether a save is pending");
+assert.match(readFileSync(new URL("../ui/js/settings.js", import.meta.url), "utf8"),
+  /el\("dataRetrySave"\)\?\.addEventListener\("click"[\s\S]{0,220}retrySaveNow\(\)/,
+  "Data retry-save must reuse the diagnostics retry flow");
