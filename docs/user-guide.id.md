@@ -106,7 +106,7 @@ Klik tombol **☼** di sidebar. Entri dikelompokkan menurut hari dan dikelompokk
 - Aksi untuk unduhan aktif: **Jeda**, **Batal**; untuk yang terjeda/terputus: **Lanjut** (jika bisa dilanjutkan), **Hapus**.
 - Aksi untuk berkas selesai: **Buka file**, **Buka folder**, **Hapus**. Menghapus satu entri menampilkan **Urungkan** selama 8 detik.
 - Berkas yang sudah dihapus dari disk ditandai *"Berkas tidak ditemukan"*. Unduhan yang sumber WebView-nya ditutup menjadi entri gagal/terputus, bukan proses menggantung.
-- Menu `⋯` → **Hapus riwayat** mengosongkan daftar, bukan berkas di disk.
+- Menu `⋯` → **Periksa ulang berkas** mengulang pemeriksaan keberadaan semua berkas tanpa menutup drawer. **Hapus riwayat** mengosongkan daftar, bukan berkas di disk.
 
 ## 8. Kunci aplikasi (PIN / Windows Hello)
 

@@ -186,6 +186,10 @@ function wireChrome() {
     askConfirm("Hapus semua notifikasi", "Riwayat notifikasi lokal akan dihapus permanen.",
       () => import("./notifications.js").then((m) => m.clearInbox()));
   });
+  el("dlRecheck").addEventListener("click", () => {
+    closeActionMenus();
+    import("./downloads.js").then((m) => m.recheckDownloadFiles());
+  });
   el("dlClear").addEventListener("click", () => {
     closeActionMenus();
     const backup = S.downloads;

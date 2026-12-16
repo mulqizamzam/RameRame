@@ -1239,3 +1239,10 @@ assert.match(readFileSync(new URL("../ui/js/services.js", import.meta.url), "utf
 assert.match(readFileSync(new URL("../src-tauri/src/commands.rs", import.meta.url), "utf8"),
   /pub fn profile_size\(app: AppHandle, id: String\)[\s\S]{0,700}directory_size\(&profile\)/,
   "profile_size must validate the id and sum the bounded profile directory");
+
+assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
+  /id="dlRecheck">Periksa ulang berkas</,
+  "download menu must expose stale-file recheck");
+assert.match(readFileSync(new URL("../ui/js/downloads.js", import.meta.url), "utf8"),
+  /export async function recheckDownloadFiles\(\)[\s\S]{0,900}Semua berkas unduhan masih ada/,
+  "download recheck must report fresh file existence");

@@ -79,6 +79,7 @@ def mock_script():
     if (name === 'load_config') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.loadConfig : null;
     if (name === 'import_config') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.importText : null;
     if (name === 'profile_size') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.profileSize : 0;
+    if (name === 'files_exist') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.filesExist : [];
     if (name === 'read_config_backup') return window.__RAME_MOCK__ ? window.__RAME_MOCK__.configBackup : null;
     if (name === 'get_effective_split_ratio') return 0.5;
     return null;
@@ -89,6 +90,7 @@ def mock_script():
     loadConfig: null,
     importText: null,
     profileSize: 0,
+    filesExist: [],
     failReload: false,
     setSaveFailures(n) { saveFailures = n; },
     emit(name, payload) {
@@ -971,6 +973,29 @@ def test_diagnostic_autorefresh(browser, base):
     print("ok - diagnostics auto-refreshes while its tab is visible")
 
 
+def test_download_recheck_reports_missing_file(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.downloads = [
+            { id: 'a', name: 'one.txt', path: '/tmp/one.txt', source: 's', at: 1700000000000 },
+            { id: 'b', name: 'two.txt', path: '/tmp/two.txt', source: 's', at: 1700000001000 },
+          ];
+          window.__RAME_MOCK__.filesExist = [true, false];
+          return import('./js/downloads.js').then((m) => m.openDownloads());
+        })""")
+        page.wait_for_selector("#dlPanel:not([hidden])")
+        page.locator("#dlMenuBtn").click()
+        page.locator("#dlRecheck").click()
+        page.wait_for_function(
+            "document.getElementById('toast').textContent.includes('1 berkas tidak ditemukan')", timeout=3000)
+        page.wait_for_function(
+            "document.getElementById('dlList').textContent.includes('Berkas tidak ditemukan')", timeout=3000)
+    finally:
+        context.close()
+    print("ok - download recheck reports a file missing after the drawer opened")
+
+
 def test_download_row_delete_undo(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -1128,6 +1153,7 @@ def main():
             test_manager_delete_undo(browser, base)
             test_download_open_source(browser, base)
             test_diagnostic_autorefresh(browser, base)
+            test_download_recheck_reports_missing_file(browser, base)
             test_download_row_delete_undo(browser, base)
             test_manager_bulk_actions(browser, base)
             test_editor_shows_profile_size(browser, base)

@@ -179,6 +179,38 @@ async function forget(id) {
   renderDlBadge();
 }
 
+async function refreshStalePaths(paths) {
+  if (!paths.length) {
+    stalePaths = new Set();
+    return true;
+  }
+  const found = await invoke("files_exist", { paths }).catch(() => null);
+  // A failed existence check must not keep markers from an earlier opening:
+  // otherwise a file deleted or restored since then shows the wrong action.
+  stalePaths = Array.isArray(found)
+    ? new Set(paths.filter((path, i) => found[i] === false))
+    : new Set();
+  return Array.isArray(found);
+}
+
+export async function recheckDownloadFiles() {
+  const paths = S.downloads.map((d) => d.path).filter(Boolean);
+  if (!paths.length) {
+    toast("Tidak ada berkas unduhan untuk diperiksa.");
+    return false;
+  }
+  const ok = await refreshStalePaths(paths);
+  renderDownloads();
+  if (!ok) {
+    toast("Gagal memeriksa berkas unduhan.");
+    return false;
+  }
+  toast(stalePaths.size
+    ? stalePaths.size + " berkas tidak ditemukan."
+    : "Semua berkas unduhan masih ada.");
+  return true;
+}
+
 export async function openDownloads() {
   S.dlSeenAt = Date.now();
   write("ramerame.dlSeenAt", String(S.dlSeenAt));
@@ -186,16 +218,7 @@ export async function openDownloads() {
   if (el("dlFilter")) el("dlFilter").value = "";
   if (el("dlStatus")) el("dlStatus").value = "all";
   const paths = S.downloads.map((d) => d.path).filter(Boolean);
-  if (paths.length) {
-    const found = await invoke("files_exist", { paths }).catch(() => null);
-    // A failed existence check must not keep markers from an earlier opening:
-    // otherwise a file deleted or restored since then shows the wrong action.
-    stalePaths = Array.isArray(found)
-      ? new Set(paths.filter((path, i) => found[i] === false))
-      : new Set();
-  } else {
-    stalePaths = new Set();
-  }
+  await refreshStalePaths(paths);
   const live = await invoke("download_live_ids").catch(() => null);
   if (Array.isArray(live)) {
     const set = new Set(live.map(String));
