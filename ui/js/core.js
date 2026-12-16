@@ -309,6 +309,14 @@ export function formatBytes(value) {
   if (n < 1048576) return (n / 1024).toFixed(0) + " KB";
   return (n / 1048576).toFixed(1) + " MB";
 }
+
+/** @param {number} visible @param {number} total @param {boolean} filtered */
+export function manageCountLabel(visible, total, filtered) {
+  const shown = Math.max(0, Number(visible) || 0);
+  const all = Math.max(0, Number(total) || 0);
+  if (!all) return "Belum ada layanan";
+  return filtered ? "Menampilkan " + shown + " dari " + all + " layanan" : all + " layanan";
+}
 /**
  * Return a copy of the service list with one entry moved by delta positions.
  * Missing ids and out-of-range moves leave the order unchanged.

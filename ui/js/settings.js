@@ -1,4 +1,4 @@
-import { CFG_KEYS, adblockTrusted, closeCommand, describeImportSummary, duplicateUrlService, filterManagedServices, iconSizeValue, importRevision, listNavigationIndex, movedServiceOrder, parseImportBackup, summarizeImport, themeModeValue, validateImport } from "./core.js";
+import { CFG_KEYS, adblockTrusted, closeCommand, describeImportSummary, duplicateUrlService, filterManagedServices, iconSizeValue, importRevision, listNavigationIndex, manageCountLabel, movedServiceOrder, parseImportBackup, summarizeImport, themeModeValue, validateImport } from "./core.js";
 import { el, invoke, read, S, hydrate, saveDisabled, saveMute, savePinned, saveSplitPrefs, scheduleSave, saveServices, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
 import { clearServiceSplit, renderServices, openEditor, togglePin, toggleDisabled, startGroup, switchTo } from "./services.js";
@@ -78,6 +78,11 @@ export function paintManage() {
   const items = filterManagedServices(S.services, query, status, S.pinned, S.disabled);
   const clearFilter = el("manageClearFilter");
   if (clearFilter) clearFilter.hidden = !String(query || "").trim() && status === "all";
+  const manageCount = el("manageCount");
+  if (manageCount) {
+    manageCount.textContent = manageCountLabel(items.length, S.services.length,
+      Boolean(String(query || "").trim()) || status !== "all");
+  }
   for (const service of items) {
     const index = S.services.indexOf(service);
     const group = String(service.group || "").trim();

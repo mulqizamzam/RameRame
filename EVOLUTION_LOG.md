@@ -77,3 +77,10 @@
 - Perubahan : `ui/js/core.js` (`formatBytes`), `ui/js/downloads.js` (pakai helper bersama), `ui/js/health.js` (bagian `Penyimpanan`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Tidak ada data sensitif baru; hanya boolean keberadaan berkas dan ukuran log. Helper `formatBytes` kini menghilangkan duplikasi di modul unduhan.
+
+## Iteration 6/20 — Ringkasan jumlah layanan di pengelola
+- Status : success
+- Tujuan : Menampilkan jumlah layanan yang terlihat versus total saat filter pengelola layanan aktif.
+- Perubahan : `ui/index.html` (`#manageCount`), `ui/js/settings.js` (memperbarui ringkasan), `ui/js/core.js` (`manageCountLabel`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Elemen memakai `aria-live="polite"`; teks ringkasan memakai bahasa Indonesia konsisten dengan UI.
