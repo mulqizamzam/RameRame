@@ -487,3 +487,13 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 - Status: DONE.
 - Follow-up: tidak ada.
 - Candidate rejected this round: memindahkan dokumen ke URL web; aplikasi offline dan tautan lokal lebih aman.
+
+## Iteration 14/20 — Edit layanan aktif dari quick palette
+- Feature/Change: command baru `edit-active` ("Edit layanan aktif…") muncul di quick palette bila ada layanan aktif yang dapat ditemukan; memilihnya membuka panel edit layanan tersebut.
+- Rationale: mengubah nama/URL/grup layanan aktif sebelumnya harus membuka Pengaturan → Layanan atau menu konteks; palette kini menjadi jalan cepat untuk alur yang sering dipakai.
+- Files touched: `ui/js/quick.js`, `tests/parity.mjs`, `tests/ui_playwright.py`, `EVOLUTION_LOG.md`.
+- Approach: impor `openEditor` dari modul layanan yang sudah ada, tambahkan command kondisional berbasis `S.activeId`, tidak menambah IPC/kontrak.
+- Verification: `npm test` PASS (6 gate), lint PASS, typecheck PASS, check:build PASS, `npm run test:ui` PASS (17 tes Playwright).
+- Status: DONE.
+- Follow-up: tidak ada.
+- Candidate rejected this round: edit URL tanpa layanan aktif; membingungkan dan tanpa target jelas.

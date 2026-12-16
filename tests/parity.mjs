@@ -373,6 +373,9 @@ assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8")
   /if \(S\.activeId\) push\("copy-url", "Salin URL layanan aktif"[\s\S]{0,420}copyTextWithFallback\(service\.url\)/,
   "quick palette must expose a conditional copy-URL command using the shared clipboard fallback");
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
+  /if \(S\.activeId\) \{[\s\S]{0,240}push\("edit-active", "Edit layanan aktif…"[\s\S]{0,200}openEditor\(activeService\)/,
+  "quick palette must expose an edit-active-service command only for a resolvable active service");
+assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
   /restoreBackupAvailable\(\)[\s\S]{0,400}push\("restore-backup", "Pulihkan cadangan sebelum impor…"/,
   "quick palette must expose a restore-backup command only when a valid snapshot exists");
 assert.match(readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8"),
