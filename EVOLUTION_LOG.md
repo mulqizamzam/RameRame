@@ -161,3 +161,10 @@
 - Perubahan : `ui/index.html`, `ui/js/downloads.js`, `ui/js/notifications.js`, `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Tombol disembunyikan saat filter kosong dan tidak mengubah data apa pun.
+
+## Iteration 18/20 — Panel pengganti tidak langsung tertutup
+- Status : success
+- Tujuan : Memperbaiki klik dari dalam panel (mis. tombol Edit di pengelola layanan) yang membuka panel pengganti lalu langsung menutupnya karena handler klik di luar ikut berjalan.
+- Perubahan : `ui/js/panels.js` (abaikan klik yang berasal dari dalam picker/drawer), `tests/ui_playwright.py` (`test_manager_controls`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `PYTHONDONTWRITEBYTECODE=1 npm run test:ui` passed (8 tes Playwright); `npm test` passed; `npm run lint` passed; `npm run typecheck` passed.
+- Catatan : Ditemukan oleh tes baru: panel edit sempat terbuka lalu tertutup seketika. Klik di luar panel tetap menutup seperti sebelumnya.

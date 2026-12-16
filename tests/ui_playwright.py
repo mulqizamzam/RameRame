@@ -300,6 +300,46 @@ def test_diagnostic_autorefresh(browser, base):
     print("ok - diagnostics auto-refreshes while its tab is visible")
 
 
+def test_manager_controls(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("import('./js/settings.js').then((m) => m.openSettings('layanan'))")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        total = page.locator("#manageList .manageRow").count()
+        assert_eq(total > 0, True, "default service is listed")
+        assert_eq(page.locator("#manageCount").text_content(), f"{total} layanan",
+                  "manager shows total service count")
+        assert_eq(page.locator("#manageClearFilter").is_visible(), False,
+                  "clear filter is hidden without an active filter")
+        page.locator("#manageFilter").fill("tidak-ada-yang-cocok")
+        page.wait_for_function("document.querySelectorAll('#manageList .manageRow').length === 0", timeout=3000)
+        assert_eq(page.locator("#manageCount").text_content(), f"Menampilkan 0 dari {total} layanan")
+        assert_eq(page.locator("#manageClearFilter").is_visible(), True)
+        page.locator("#manageClearFilter").click()
+        page.wait_for_function(
+            "(n) => document.querySelectorAll('#manageList .manageRow').length === n", arg=total, timeout=3000)
+        assert_eq(page.locator("#manageFilter").input_value(), "", "clear resets search")
+        assert_eq(page.locator("#manageCount").text_content(), f"{total} layanan")
+        page.evaluate("""() => {
+          Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { writeText: async (text) => { window.__copiedUrl = text; } },
+          });
+        }""")
+        page.locator("#manageList .manageRow button[data-action='edit']").first.click()
+        page.wait_for_selector("#editPanel:not([hidden])")
+        url = page.locator("#editUrl").input_value()
+        assert_eq(url.startswith("https://"), True, "editor exposes a service URL")
+        page.locator("#editCopyUrl").click()
+        page.wait_for_function("(expected) => window.__copiedUrl === expected", arg=url, timeout=3000)
+        page.wait_for_selector("#toast:not([hidden])")
+        assert_eq("URL layanan disalin." in page.locator("#toast").text_content(), True,
+                  "copy URL reports success")
+    finally:
+        context.close()
+    print("ok - service manager count, filter reset, and editor copy URL work")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--headed", action="store_true")
@@ -319,6 +359,7 @@ def main():
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
             test_diagnostic_autorefresh(browser, base)
+            test_manager_controls(browser, base)
             browser.close()
     finally:
         server.shutdown()

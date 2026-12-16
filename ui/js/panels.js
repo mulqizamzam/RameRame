@@ -103,6 +103,11 @@ export function confirmOk() {
 export function wirePanelDismiss() {
   document.addEventListener("click", (event) => {
     const path = event.composedPath ? event.composedPath() : [event.target];
+    // A click inside a panel may be the trigger that opened a replacement
+    // panel (edit/confirm from the service manager); that new panel must stay
+    // open even though the original panel was hidden during the same click.
+    if (path.some((node) => node && node.classList
+      && (node.classList.contains("picker") || node.classList.contains("drawer")))) return;
     for (const name of PANELS) {
       const panel = el(name);
       if (!panel || panel.hidden || path.includes(panel)) continue;

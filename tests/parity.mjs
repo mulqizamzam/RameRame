@@ -910,6 +910,9 @@ assert.match(readFileSync(new URL("../ui/js/notifications.js", import.meta.url),
   "inbox search must have a one-click reset that returns focus");
 assert.match(panelsSrc, /const open = PANELS\.some[\s\S]{0,180}if \(!open\) lastFocus = document\.activeElement;/,
   "opening a replacement panel must keep the original focus trigger");
+assert.match(panelsSrc,
+  /if \(path\.some\(\(node\) => node && node\.classList\s*&& \(node\.classList\.contains\("picker"\) \|\| node\.classList\.contains\("drawer"\)\)\)\) return;/,
+  "a click inside a panel must not dismiss a replacement panel opened by that click");
 assert.match(panelsSrc, /const focusTarget = lastFocus;\s*lastFocus = null;[\s\S]{0,1600}focusTarget\.focus\(\)/,
   "closing panels must restore and consume the saved focus trigger");
 assert.match(panelsSrc, /export function closeActionMenus\(except = ""\)[\s\S]{0,700}aria-expanded", "false"/,
