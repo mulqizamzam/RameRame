@@ -275,6 +275,31 @@ export function quickMatchScore(query, label, keywords = "") {
   if (subsequence(q, extra)) return 200;
   return 0;
 }
+
+/** Copy text with a temporary textarea fallback for WebViews without Clipboard API. */
+/** @param {string} text */
+export async function copyTextWithFallback(text) {
+  /** @type {string} */
+  const value = String(text);
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {}
+  }
+  if (typeof document === "undefined") return false;
+  const area = document.createElement("textarea");
+  area.value = value;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  let copied = false;
+  try { copied = document.execCommand("copy"); } catch {}
+  area.remove();
+  return copied;
+}
 /**
  * Return a copy of the service list with one entry moved by delta positions.
  * Missing ids and out-of-range moves leave the order unchanged.

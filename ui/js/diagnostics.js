@@ -1,5 +1,6 @@
 import { el, invoke, S } from "./store.js";
 import { buildHealthReport, formatHealthReport, shouldAutoRefreshHealth } from "./health.js";
+import { copyTextWithFallback } from "./core.js";
 import { toast } from "./ui.js";
 
 let lastReport = null;
@@ -59,26 +60,6 @@ function paintDiagnostics(report) {
   }
 }
 
-async function copyText(text) {
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {}
-  const area = document.createElement("textarea");
-  area.value = text;
-  area.setAttribute("readonly", "");
-  area.style.position = "fixed";
-  area.style.opacity = "0";
-  document.body.appendChild(area);
-  area.select();
-  let copied = false;
-  try { copied = document.execCommand("copy"); } catch {}
-  area.remove();
-  return copied;
-}
-
 export async function refreshDiagnostics() {
   if (refreshInFlight) return;
   refreshInFlight = true;
@@ -114,7 +95,7 @@ export function wireDiagnostics() {
   el("diagCopy").addEventListener("click", async () => {
     if (!lastReport) await refreshDiagnostics();
     if (!lastReport) return;
-    const copied = await copyText(formatHealthReport(lastReport));
+    const copied = await copyTextWithFallback(formatHealthReport(lastReport));
     toast(copied ? "Laporan diagnostik disalin." : "Gagal menyalin laporan diagnostik.");
   });
   if (!ticker) {

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   ADBLOCK_SHA256, ADBLOCK_VERSION, adblockReportTrusted, adblockTrusted, closeCommand, computeMute, filterDownloads, filterNotices,
-  CFG_KEYS, SETTING_LABELS, baseName, capDownloadHistory, compareVersions, describeImportSummary, duplicateName, duplicateUrlService, hostOf, iconSizeValue, importRevision, installerMatchesAsset, listNavigationIndex, loadMute,
+  CFG_KEYS, SETTING_LABELS, baseName, capDownloadHistory, compareVersions, copyTextWithFallback, describeImportSummary, duplicateName, duplicateUrlService, hostOf, iconSizeValue, importRevision, installerMatchesAsset, listNavigationIndex, loadMute,
   lockIdleMinutes, maxAliveValue,
   mergeNotice, mergeNoticeLists, movedServiceOrder, normalizePin, notifModeOf, pickInstallerAsset, plainObject,
   filterManagedServices, parseImportBackup, quickMatchScore, safeColor, sameGroupName, saveRetryDelay, serviceAriaLabel, splitRatioForKey, summarizeImport, themeModeValue, validHttpsUrl, validPinText, validServiceGroup, validServiceName, validServiceUrl, zoomScale,
@@ -70,6 +70,13 @@ assert.ok(quickMatchScore("web", "WhatsApp", "https://web.whatsapp.com/")
   > quickMatchScore("web", "Wunderlist", "https://example.test/"),
   "a keyword substring must outrank a subsequence");
 assert.equal(quickMatchScore("zz", "WhatsApp", "https://web.whatsapp.com/"), 0);
+const originalClipboard = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+if (originalClipboard) Object.defineProperty(globalThis, "navigator", {
+  configurable: true,
+  value: { clipboard: { writeText: async () => { throw new Error("denied"); } } },
+});
+assert.equal(await copyTextWithFallback("fallback-value"), false, "headless copy fallback reports failure without a document");
+if (originalClipboard) Object.defineProperty(globalThis, "navigator", originalClipboard);
 const order = [{ id: "a" }, { id: "b" }, { id: "c" }];
 const movedUp = movedServiceOrder(order, "b", -1);
 assert.deepEqual(movedUp.map((s) => s.id), ["b", "a", "c"], "moving up must swap with the previous service");
@@ -824,7 +831,8 @@ assert.match(html, /data-section="diagnostik"[\s\S]{0,1800}id="diagRefresh"[\s\S
 const diagnosticsSrc = readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8");
 assert.match(diagnosticsSrc, /invoke\("app_health"\)[\s\S]{0,1500}errors: S\.errors,[\s\S]{0,220}storage: S\.storage,/,
   "diagnostics UI must consume authoritative shell facts and local error/storage state");
-assert.match(diagnosticsSrc, /async function copyText\(text\)[\s\S]{0,900}document\.execCommand\("copy"\)[\s\S]{0,160}area\.remove\(\)/,
+const coreSrcForCopy = readFileSync(new URL("../ui/js/core.js", import.meta.url), "utf8");
+assert.match(coreSrcForCopy, /export async function copyTextWithFallback\(text\)[\s\S]{0,900}document\.execCommand\("copy"\)[\s\S]{0,160}area\.remove\(\)/,
   "diagnostics copy must fall back to a temporary textarea when the Clipboard API is unavailable");
 assert.match(settingsSrc, /if \(section === "diagnostik"\) refreshDiagnostics\(\)/,
   "opening the diagnostics tab must refresh its report");

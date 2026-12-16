@@ -43,9 +43,9 @@
 29. Add config import/export preview action in quick palette.
 30. Add focus restoration test for opening quick palette from settings.
 
-## Iteration 1/20 — <pending>
-- Status : pending
-- Tujuan : <not selected>
-- Perubahan : <none>
-- Bukti : <none>
-- Catatan : <none>
+## Iteration 1/20 — Shared clipboard fallback helper
+- Status : success
+- Tujuan : Menghilangkan duplikasi fallback clipboard dan membuat jalur salin dapat diuji sebagai helper murni.
+- Perubahan : `ui/js/core.js` (export `copyTextWithFallback`), `ui/js/diagnostics.js` (pakai helper bersama), `tests/parity.mjs` (uji fallback headless).
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Helper mengembalikan `false` bila Clipboard API gagal dan DOM tidak tersedia; perilaku diagnostics tetap sama, hanya jalur salin yang kini terpusat.
