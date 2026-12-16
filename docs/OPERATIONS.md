@@ -59,7 +59,11 @@ I/O failures write `config-backup-failed`, `config-recovered-from-backup`, or
 Settings → Diagnostik (Diagnostics) calls the read-only `app_health` command and
 combines it with bounded in-memory UI errors and load/save status. The report contains
 service ids/names and file sizes only (no URLs or page content) and can be copied for
-support. It is the foundation for future monitoring and recovery features.
+support. It refreshes automatically while the tab is visible, compares the UI and disk
+configuration revisions, reports local-storage write failures and the last update-check
+outcome, and falls back to a temporary textarea when the Clipboard API is unavailable.
+Saves are serialized, coalesced, retried with capped backoff, and flushed when the page
+is hidden or unloads.
 
 ## Graceful shutdown
 

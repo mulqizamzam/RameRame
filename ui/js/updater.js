@@ -10,6 +10,10 @@ const SCRIPT = "https://raw.githubusercontent.com/Mulqizamzam/RameRame/main/adbl
 export let appVersion = "";
 export function setAppVersion(value) { appVersion = value; }
 
+function recordUpdateCheck(ok, message) {
+  S.updateCheck = { at: Date.now(), ok, message: String(message || "").slice(0, 180) };
+}
+
 export async function hash(text) {
   const bytes = new TextEncoder().encode(text);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -26,6 +30,7 @@ export async function checkUpdate(manual = false) {
     const latest = String(release.tag_name || "").replace(/^v/, "");
     if (!latest || !appVersion) throw new Error("no version");
     if (compareVersions(latest, appVersion) <= 0) {
+      recordUpdateCheck(true, "Versi terbaru");
       S.latest = "";
       S.updateAsset = "";
       S.installerPath = "";
@@ -59,6 +64,7 @@ export async function checkUpdate(manual = false) {
     if (!installerReady) S.installerPath = "";
     S.updateUrl = nextUrl;
     S.latest = latest;
+    recordUpdateCheck(true, "Pembaruan tersedia: v" + latest);
     el("updateDot").hidden = false;
     if (!S.linkOpen) {
       el("updateTitle").textContent = "RameRame v" + latest + " tersedia";
@@ -69,7 +75,8 @@ export async function checkUpdate(manual = false) {
       el("updateInstall").hidden = !installerReady;
       if (manual) openPanel("updatePanel");
     }
-  } catch {
+  } catch (error) {
+    recordUpdateCheck(false, (error && error.message) || "tidak diketahui");
     if (manual) toast("Gagal memeriksa update — periksa koneksi internet.");
   }
 }

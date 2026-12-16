@@ -52,7 +52,7 @@ RameRame membuka banyak layanan web (WhatsApp, Telegram, YouTube, Gmail, dan 27 
 - **23** kunci konfigurasi dengan bentuk `config.json` `{ rev, data }`;
 - laporan jembatan: `{v:1,t:"hello"|"notif"|"pagepointer"}`;
 - versi `0.16.1`;
-- 18 tes inti Rust + 5 tes utilitas Rust + 27 tes pustaka Rust total + tes logika browser + alur konfigurasi.
+- 18 tes inti Rust + 5 tes utilitas Rust + 28 tes pustaka Rust total + tes logika browser + alur konfigurasi.
 
 ## Persyaratan
 
@@ -122,7 +122,7 @@ docs/                     dokumentasi bilingual + OPERATIONS.md
 
 ## Verifikasi yang sudah dilakukan
 
-- `npm test` → lulus (`TEST_EXIT:0`), termasuk 18/18 tes `core` dan 5/5 tes `util`; `cargo test --lib` → 27/27 lulus.
+- `npm test` → lulus (`TEST_EXIT:0`), termasuk 18/18 tes `core` dan 5/5 tes `util`; `cargo test --lib` → 28/28 lulus.
 - `node --check` untuk semua file JS → lulus lewat `npm run lint` di CI.
 - `cargo check --release` untuk target Windows → lulus (Rust 1.100.1, MSVC toolchain).
 - Installer NSIS dibangun di Windows 10/11: `RameRame_0.16.1_x64-setup.exe` (2,2 MiB), dipasang senyap, aplikasi terbuka dengan jendela "RameRame" dan menulis `ramerame.log` (`startup`, `health-config-ok/empty`).

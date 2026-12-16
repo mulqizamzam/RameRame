@@ -129,7 +129,7 @@ The UI uses native ES modules — **no framework, no bundler**. `ui/js/core.js` 
 
 ```
 UI: localStorage (23 CFG_KEYS)
-   │ scheduleSave(): 250 ms debounce, rev += 1
+   │ scheduleSave(): 250 ms debounce, serialize + coalesce, rev += 1
    ▼ invoke("save_config", {data: JSON.stringify({rev,data})})
 Rust: config::save_snapshot
    ├─ preserve ramerame.lock from the old file
@@ -140,6 +140,10 @@ Rust: config::save_snapshot
 At startup, `config::load_text` uses `config.json` when it is valid JSON; otherwise it uses `config.bak.json` and logs `config-recovered-from-backup`. `apply_snapshot`/`newer_snapshot` accept only snapshots with a greater `rev` and drop keys outside the managed list. `ramerame.lock` never enters a UI snapshot or an export.
 
 `store.js` keeps `ramerame.cfgRev` in localStorage as a local revision marker; that key is **not** one of the 23 copied into `config.json`.
+Only one `save_config` call is in flight at a time; changes made during a write are
+coalesced into the next snapshot, failures retry with capped exponential backoff, and
+`pagehide`/hidden visibility immediately flush a pending save or retry when the page is
+hidden. Local-storage quota/security failures are recorded instead of swallowed.
 
 ## 7. Notification flow
 
@@ -176,7 +180,7 @@ UI: listen("notif-added") → inboxItems, badge
 
 `app_health` is a read-only command that collects authoritative shell facts without mutating files or emitting events: live WebView ids, active/companion services, pin count, `Hidup bareng` limit, attached bridge count, active downloads, stored notifications, tray/split/lock state, and the presence and sizes of `config.json`, `notifications.json`, their backups, and the log. The snapshot contains no URLs, page content, or credentials.
 
-The UI separates two layers: `ui/js/health.js` is pure code that compares the shell snapshot with UI state (services, pins, disabled set, running downloads, recent errors, load/save status) and produces checks plus a text report; `ui/js/diagnostics.js` only renders and copies that report. `store.js` keeps the last 20 action failures in memory and tracks configuration load/save status, so issues that were previously only transient toasts can be inspected later. This capability is the foundation for future monitoring, self-healing, and resource-management features without new events or config keys.
+The UI separates two layers: `ui/js/health.js` is pure code that compares the shell snapshot with UI state (services, pins, disabled set, running downloads, recent errors, load/save status, UI vs disk config revision, local-storage write failure, and the last update-check result) and produces checks plus a text report; `ui/js/diagnostics.js` only renders and copies that report while refreshing automatically when visible. `store.js` keeps the last 20 action failures in memory and tracks configuration load/save status, so issues that were previously only transient toasts can be inspected later. Copy uses the Clipboard API with a temporary-textarea fallback. This capability is the foundation for future monitoring, self-healing, and resource-management features without new events or config keys.
 
 ## 10. Testing and CI
 

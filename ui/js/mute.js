@@ -16,6 +16,7 @@ export function applyMute() {
   const button = el("muteBtn");
   button.title = S.muteOn ? "Mode Senyap aktif — klik untuk menghentikan" : "Nyalakan Mode Senyap";
   button.classList.toggle("on", S.muteOn);
+  button.setAttribute("aria-pressed", S.muteOn ? "true" : "false");
   if (previous !== S.muteOn) {
     invoke("set_global_mute", { muted: S.muteOn }).catch(() => {});
     // Only badge visibility changes with mute state; rebuilding the rail on

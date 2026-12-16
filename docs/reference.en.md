@@ -49,7 +49,7 @@ Every command is called from the UI with `invoke(name, args)`. Argument names us
 | `reload_service` | — | Reload active WebView |
 | `reveal_file` | `path` | `explorer /select,"path"` |
 | `open_file` | `path` | `ShellExecuteW`, Windows only |
-| `app_health` | — | Read-only shell health snapshot: live/active/companion services, pin count, live limit, bridge, downloads, notifications, tray/split/lock, data-file presence and sizes |
+| `app_health` | — | Read-only shell health snapshot: version, config revision, live/active/companion services, pin count, live limit, bridge, downloads, notifications, tray/split/lock, data-file presence and sizes |
 
 ### Downloads (6)
 

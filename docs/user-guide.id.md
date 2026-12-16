@@ -199,12 +199,12 @@ Pintasan yang sama ada di dalam aplikasi: **Pengaturan → Bantuan**, lengkap de
 | **Keamanan** | PIN, Windows Hello, auto-kunci |
 | **Tampilan** | Ukuran ikon: 40 / 48 / 56 px. Mode tema: **Ikuti sistem**, **Gelap**, atau **Terang** (pilihan tema disimpan lokal di perangkat, tidak ikut ekspor). |
 | **Adblock** | Aktif/nonaktif, info versi, Cek sekarang |
-| **Data** | Ekspor / impor konfigurasi |
-| **Diagnostik** | Ringkasan kesehatan WebView, penyimpanan lokal, kesalahan terbaru; tombol Segarkan dan Salin laporan |
+| **Data** | Ekspor / impor konfigurasi dan status revisi/penyimpanan |
+| **Diagnostik** | Ringkasan kesehatan WebView, penyimpanan lokal, kesalahan terbaru, dan status pembaruan; tombol Segarkan dan Salin laporan; diperbarui otomatis |
 
 Catatan: opsi *"Mulai otomatis saat komputer menyala"* ditampilkan tetapi **tidak tersedia**.
 
-Di Pengaturan → **Diagnostik**, RameRame membandingkan state layanan lokal dengan snapshot WebView dari shell. Pemeriksaan mencakup layanan nonaktif yang masih hidup, WebView tanpa entri layanan, layanan aktif yang belum berjalan, batas **Hidup bareng**, ketersediaan tray, kegagalan muat/simpan konfigurasi, dan kesalahan aksi dalam 15 menit terakhir. Laporan hanya berisi id/nama layanan dan ukuran berkas, tanpa URL layanan atau isi halaman; **Salin laporan** menyalin teks ke clipboard untuk lampiran laporan bug.
+Di Pengaturan → **Diagnostik**, RameRame membandingkan state layanan lokal dengan snapshot WebView dari shell. Pemeriksaan mencakup layanan nonaktif yang masih hidup, WebView tanpa entri layanan, layanan aktif yang belum berjalan, batas **Hidup bareng**, ketersediaan tray, kegagalan muat/simpan atau tulis localStorage, selisih revisi konfigurasi UI/disk, kegagalan pemeriksaan pembaruan, dan kesalahan aksi dalam 15 menit terakhir. Laporan hanya berisi id/nama layanan dan ukuran berkas, tanpa URL layanan atau isi halaman; **Salin laporan** menyalin teks ke clipboard untuk lampiran laporan bug.
 
 ## 16. Tips untuk pemula
 

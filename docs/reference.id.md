@@ -49,7 +49,7 @@ Semua perintah dipanggil dari UI dengan `invoke(nama, args)`. Argumen memakai `s
 | `reload_service` | — | Muat ulang WebView aktif |
 | `reveal_file` | `path` | `explorer /select,"path"` |
 | `open_file` | `path` | `ShellExecuteW`, hanya Windows |
-| `app_health` | — | Snapshot kesehatan shell read-only: layanan hidup/aktif/pendamping, pin, batas hidup, bridge, unduhan, notifikasi, tray/split/kunci, keberadaan dan ukuran berkas data |
+| `app_health` | — | Snapshot kesehatan shell read-only: versi, revisi konfigurasi, layanan hidup/aktif/pendamping, pin, batas hidup, bridge, unduhan, notifikasi, tray/split/kunci, keberadaan dan ukuran berkas data |
 
 ### Unduhan (6)
 

@@ -3,7 +3,7 @@ use crate::state::AppState;
 use crate::util::{backup_path, log_path};
 use serde::Serialize;
 use std::path::Path;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 
 /// Bounded, local-only health facts. No page content, URLs, or credentials.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -23,6 +23,7 @@ pub struct StorageHealth {
 #[derive(Clone, Debug, Serialize)]
 pub struct HealthSnapshot {
     pub version: String,
+    pub config_rev: u64,
     pub alive_services: Vec<String>,
     pub active_service: Option<String>,
     pub companion_service: Option<String>,
@@ -41,6 +42,10 @@ pub struct HealthSnapshot {
 
 fn file_len(path: &Path) -> u64 {
     std::fs::metadata(path).map(|meta| meta.len()).unwrap_or(0)
+}
+
+fn config_revision(text: Option<&str>) -> u64 {
+    text.map(crate::config::revision).unwrap_or(0)
 }
 
 pub fn storage_for(dir: &Path) -> StorageHealth {
@@ -101,8 +106,10 @@ pub fn snapshot(app: &AppHandle, state: &AppState) -> HealthSnapshot {
         .ok()
         .map(|dir| storage_for(&dir))
         .unwrap_or_default();
+    let config_rev = config_revision(crate::config::load_text(app).as_deref());
     HealthSnapshot {
         version: env!("CARGO_PKG_VERSION").to_string(),
+        config_rev,
         alive_services,
         active_service,
         companion_service,
@@ -150,5 +157,12 @@ mod tests {
         assert_eq!(facts.log_bytes, 1);
         let _ = std::fs::remove_dir_all(&dir);
         assert!(!storage_for(&dir).app_data_dir);
+    }
+
+    #[test]
+    fn config_revision_reads_valid_snapshots() {
+        assert_eq!(config_revision(None), 0);
+        assert_eq!(config_revision(Some("not json")), 0);
+        assert_eq!(config_revision(Some(r#"{"rev":12,"data":{}}"#)), 12);
     }
 }

@@ -1,4 +1,4 @@
-import { DIVIDER_W, SIDEBAR_W } from "./core.js";
+import { DIVIDER_W, SIDEBAR_W, splitRatioForKey } from "./core.js";
 import { el, invoke, listen, S, saveSplitPrefs } from "./store.js";
 import { closePanels, openPanel } from "./panels.js";
 import { switchTo, renderServices } from "./services.js";
@@ -15,6 +15,11 @@ export function layoutChrome() {
   const main = Math.min(available - minMain, Math.max(minMain, available * S.splitRatio));
   const divider = el("splitDivider");
   divider.hidden = false;
+  divider.setAttribute("aria-label", "Ubah lebar panel kiri");
+  divider.setAttribute("aria-valuemin", "5");
+  divider.setAttribute("aria-valuemax", "95");
+  divider.setAttribute("aria-valuenow", String(Math.round(S.splitRatio * 100)));
+  divider.setAttribute("aria-valuetext", "Panel kiri " + Math.round(S.splitRatio * 100) + " persen");
   divider.style.left = (SIDEBAR_W + main) + "px";
   const bar = el("companionBar");
   // Keep the strip available even before a companion is chosen. Without
@@ -109,8 +114,10 @@ export async function setCompanion(service) {
 }
 
 export function renderSplitButton() {
-  el("splitBtn").classList.toggle("on", S.splitOn);
-  el("splitBtn").title = S.splitGate ? (S.splitOn ? "Keluar split view" : "Split view") : "Split view butuh layar lebih lebar";
+  const button = el("splitBtn");
+  button.classList.toggle("on", S.splitOn);
+  button.setAttribute("aria-pressed", S.splitOn ? "true" : "false");
+  button.title = S.splitGate ? (S.splitOn ? "Keluar split view" : "Split view") : "Split view butuh layar lebih lebar";
 }
 
 export function renderSplitPicker() {
@@ -151,10 +158,10 @@ export function wireSplit() {
   });
   el("splitDivider").addEventListener("pointerdown", () => invoke("split_drag_start").catch(() => {}));
   el("splitDivider").addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const ratio = splitRatioForKey(event.key, S.splitRatio);
+    if (ratio === null) return;
     event.preventDefault();
-    const step = event.key === "ArrowLeft" ? -0.02 : 0.02;
-    S.splitRatio = Math.min(0.95, Math.max(0.05, S.splitRatio + step));
+    S.splitRatio = ratio;
     invoke("split_set_ratio", { ratio: S.splitRatio }).catch(() => {});
     layoutChrome();
     saveSplitPrefs();

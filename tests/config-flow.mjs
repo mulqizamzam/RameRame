@@ -20,16 +20,24 @@ async function fresh(options = {}) {
   globalThis.localStorage = makeStorage();
   globalThis.window = {
     __TAURI__: {
-      core: {
-        invoke: async (name, args) => {
-          calls.push([name, args]);
-          if (name === "load_config") {
-            if (options.loadDelay) await new Promise((resolve) => setTimeout(resolve, options.loadDelay));
-            return disk;
+    core: {
+      invoke: async (name, args) => {
+        calls.push([name, args]);
+        if (name === "load_config") {
+          if (options.loadDelay) await new Promise((resolve) => setTimeout(resolve, options.loadDelay));
+          return disk;
+        }
+        if (name === "save_config") {
+          if (options.saveDelay) await new Promise((resolve) => setTimeout(resolve, options.saveDelay));
+          if (options.failSaves) {
+            options.failSaves -= 1;
+            throw new Error("disk write failed");
           }
-          if (name === "save_config") { disk = args.data; return null; }
+          disk = args.data;
           return null;
-        },
+        }
+        return null;
+      },
       },
       event: { listen: async () => {} },
       app: { getVersion: async () => "0.16.1" },
@@ -147,6 +155,84 @@ async function invalidStoredServicesAreFiltered() {
   console.log("ok - invalid stored service entries are filtered");
 }
 
+async function failedSaveRetriesInOrder() {
+  const { store, calls, disk } = await fresh({ failSaves: 1 });
+  store.hydrate();
+  store.markOnboarded();
+  store.scheduleSave();
+  await wait(320);
+  assert.equal(calls.filter(([name]) => name === "save_config").length, 1);
+  assert.match(store.S.storage.saveError, /disk write failed/);
+  assert.ok(store.S.storage.retryAt > Date.now(), "a failed save must schedule a retry");
+  await wait(1150);
+  assert.equal(calls.filter(([name]) => name === "save_config").length, 2, "failed save must retry once");
+  assert.equal(store.S.storage.saveError, "", "a successful retry must clear the error");
+  assert.ok(JSON.parse(disk()).rev >= 1);
+  console.log("ok - failed configuration saves retry and clear their error");
+}
+
+async function overlappingSavesAreSerialized() {
+  const { store, calls, disk } = await fresh({ saveDelay: 500 });
+  store.hydrate();
+  store.markOnboarded();
+  store.saveServices();
+  await wait(320);
+  assert.equal(calls.filter(([name]) => name === "save_config").length, 1, "first save is in flight");
+  store.write("ramerame.showNames", "1");
+  store.scheduleSave();
+  await wait(300);
+  assert.equal(calls.filter(([name]) => name === "save_config").length, 1,
+    "a change during an in-flight save must not start a second overlapping write");
+  await wait(650);
+  assert.equal(calls.filter(([name]) => name === "save_config").length, 2,
+    "queued changes must save after the first write settles");
+  assert.equal(JSON.parse(disk()).data["ramerame.showNames"], "1");
+  console.log("ok - overlapping configuration saves are serialized and coalesced");
+}
+
+async function localStorageWriteFailureIsSurfaced() {
+  const { store } = await fresh();
+  store.hydrate();
+  const original = globalThis.localStorage.setItem;
+  globalThis.localStorage.setItem = () => { throw new Error("quota full"); };
+  assert.equal(store.write("ramerame.showNames", "1"), false);
+  assert.match(store.S.storage.localError, /quota full/);
+  assert.equal(store.S.errors[0].scope, "menyimpan pengaturan lokal");
+  globalThis.localStorage.setItem = original;
+  assert.equal(store.write("ramerame.showNames", "1"), true);
+  assert.equal(store.S.storage.localError, "");
+  console.log("ok - local storage write failures are captured and cleared");
+}
+
+async function downloadHistoryStaysBounded() {
+  const { store, disk } = await fresh();
+  store.hydrate();
+  store.S.downloads = Array.from({ length: 80 },
+    (_, i) => ({ name: "file-" + i, path: "/tmp/file-" + i, source: "x", time: i, status: "completed" }));
+  store.saveDownloads();
+  assert.equal(store.S.downloads.length, 50, "in-memory history must be capped");
+  await wait(320);
+  assert.equal(JSON.parse(disk()).data["ramerame.downloads"] ? JSON.parse(JSON.parse(disk()).data["ramerame.downloads"]).length : 0,
+    50, "persisted history must also be capped");
+  console.log("ok - download history stays bounded in memory and on disk");
+}
+
+async function flushSavePersistsPendingChangeImmediately() {
+  const { store, calls, disk } = await fresh();
+  store.hydrate();
+  store.write("ramerame.showNames", "1");
+  store.scheduleSave();
+  store.flushSave();
+  await wait(60);
+  assert.equal(calls.filter(([name]) => name === "save_config").length, 1,
+    "flush must start the save without waiting for the debounce");
+  assert.equal(JSON.parse(disk()).data["ramerame.showNames"], "1");
+  await wait(320);
+  assert.equal(calls.filter(([name]) => name === "save_config").length, 1,
+    "flush must clear the pending debounce timer");
+  console.log("ok - pending configuration changes flush immediately");
+}
+
 async function staleMembershipFlagsAreDropped() {
   const { store } = await fresh();
   localStorage.setItem("ramerame.services", JSON.stringify([
@@ -168,3 +254,8 @@ await slowLoadDoesNotOverwrite();
   await malformedStorageSurvivesHydrate();
   await staleMembershipFlagsAreDropped();
 await invalidStoredServicesAreFiltered();
+await failedSaveRetriesInOrder();
+await overlappingSavesAreSerialized();
+await localStorageWriteFailureIsSurfaced();
+await downloadHistoryStaysBounded();
+await flushSavePersistsPendingChangeImmediately();

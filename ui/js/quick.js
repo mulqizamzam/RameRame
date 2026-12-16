@@ -19,11 +19,19 @@ let commandMode = false;
 export function commands() {
   const out = [];
   const push = (id, label, keywords, action) => out.push({ id, label, caption: "Perintah", keywords, action });
+  const openSettingsSection = (name) => async () => {
+    closePanels();
+    const { openSettings } = await import("./settings.js");
+    openSettings(name);
+  };
   push("settings", "Pengaturan", "settings pengaturan setelan", async () => {
     closePanels();
     const { openSettings } = await import("./settings.js");
     openSettings();
   });
+  push("settings-services", "Kelola layanan", "layanan kelola daftar", openSettingsSection("layanan"));
+  push("settings-security", "Buka Keamanan", "keamanan pin kunci", openSettingsSection("keamanan"));
+  push("settings-diagnostics", "Buka Diagnostik", "diagnostik kesehatan status health", openSettingsSection("diagnostik"));
   if (S.lockConfigured) push("lock", "Kunci RameRame", "lock kunci", async () => { closePanels(); lockApp(); });
   push("mute", S.muteOn ? "Matikan Mode Senyap" : "Nyalakan Mode Senyap", "mute senyap quiet", async () => {
     closePanels();
@@ -31,6 +39,12 @@ export function commands() {
     applyMute();
   });
   push("inbox", "Buka Notifikasi", "notifikasi inbox", async () => { closePanels(); openInbox(); });
+  push("mark-read", "Tandai semua notifikasi dibaca", "notifikasi tandai baca", async () => {
+    closePanels();
+    const { markAllRead } = await import("./notifications.js");
+    markAllRead();
+    toast("Semua notifikasi ditandai dibaca.");
+  });
   push("downloads", "Buka Unduhan", "unduhan download", async () => { closePanels(); openDownloads(); });
   push("update", "Cek update sekarang", "update pembaruan", async () => { closePanels(); checkUpdate(true); });
   if (S.activeId) push("reload", "Muat ulang layanan aktif", "reload muat ulang", () => invoke("reload_service"));
@@ -80,9 +94,11 @@ export function renderQuick() {
     matched.sort((a, b) => b.strength - a.strength || Number(b.pinned) - Number(a.pinned));
   }
   for (const { entry } of matched) {
+    const index = rows.length;
     rows.push(entry);
     const div = document.createElement("div");
     div.className = "quickRow";
+    div.id = "quickRow-" + index;
     div.setAttribute("role", "option");
     div.setAttribute("aria-selected", "false");
     div.appendChild(iconVisual(entry.service || { name: entry.label }, 22));
@@ -106,11 +122,20 @@ export function renderQuick() {
 }
 
 function paintSelection() {
-  [...el("quickList").children].forEach((node, i) => {
+  const options = [...el("quickList").querySelectorAll('[role="option"]')];
+  options.forEach((node, i) => {
     const on = i === selected;
     node.classList.toggle("sel", on);
-    if (node.getAttribute("role") === "option") node.setAttribute("aria-selected", on ? "true" : "false");
+    node.setAttribute("aria-selected", on ? "true" : "false");
   });
+  const active = options[selected];
+  const input = el("quickInput");
+  if (active) {
+    input.setAttribute("aria-activedescendant", active.id);
+    if (typeof active.scrollIntoView === "function") active.scrollIntoView({ block: "nearest" });
+  } else {
+    input.removeAttribute("aria-activedescendant");
+  }
 }
 
 export async function activate(entry) {

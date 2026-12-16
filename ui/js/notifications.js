@@ -1,6 +1,6 @@
-import { el, invoke, listen, S, scheduleSave, write } from "./store.js";
+import { el, invoke, invokeSafe, listen, S, scheduleSave, write } from "./store.js";
 import { filterNotices, mergeNotice, mergeNoticeLists } from "./core.js";
-import { closePanels } from "./panels.js";
+import { closeActionMenus, closePanels } from "./panels.js";
 import { emptyState, toast } from "./ui.js";
 import { renderServices } from "./services.js";
 
@@ -13,6 +13,7 @@ export function renderInboxBadge(pop = false) {
   const button = el("inboxBtn");
   const count = unreadCount();
   button.title = count ? "Notifikasi (" + count + " belum dibaca)" : "Notifikasi";
+  button.setAttribute("aria-label", count ? "Notifikasi, " + count + " belum dibaca" : "Notifikasi");
   button.classList.toggle("hasUnread", count > 0 && pop);
 }
 
@@ -95,7 +96,8 @@ export async function openInbox() {
 }
 
 export async function clearInbox() {
-  await invoke("notifications_clear");
+  const error = await invokeSafe("menghapus riwayat notifikasi", "notifications_clear");
+  if (error) return false;
   S.inboxItems = [];
   S.inboxSeenAt = Date.now();
   write("ramerame.notifSeenAt", String(S.inboxSeenAt));
@@ -103,17 +105,23 @@ export async function clearInbox() {
   renderInbox();
   renderInboxBadge(false);
   toast("Riwayat notifikasi dihapus.");
+  return true;
+}
+
+export function markAllRead() {
+  closeActionMenus();
+  S.inboxSeenAt = Date.now();
+  write("ramerame.notifSeenAt", String(S.inboxSeenAt));
+  scheduleSave();
+  renderInbox();
+  renderInboxBadge(false);
 }
 
 export function wireNotifications() {
   const filter = el("inboxFilter");
   if (filter) filter.addEventListener("input", renderInbox);
   el("inboxMarkRead").addEventListener("click", () => {
-    S.inboxSeenAt = Date.now();
-    write("ramerame.notifSeenAt", String(S.inboxSeenAt));
-    scheduleSave();
-    renderInbox();
-    renderInboxBadge(false);
+    markAllRead();
   });
   listen("notif-added", (event) => {
     const note = event.payload;

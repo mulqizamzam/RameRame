@@ -24,6 +24,28 @@ function worstLevel(checks) {
 
 export { idFromLabel };
 
+export function shouldAutoRefreshHealth(input) {
+  const data = input && typeof input === "object" ? input : {};
+  return !data.panelHidden && !data.documentHidden && data.section === "diagnostik";
+}
+
+/** Compact Data-tab summary of revision and save state. */
+export function formatStorageStatus(storage, rev, now = Date.now()) {
+  const data = storage && typeof storage === "object" ? storage : {};
+  const current = Number(now) || Date.now();
+  const parts = ["Revisi " + (Number(rev) || 0)];
+  if (data.saving) parts.push("menyimpan…");
+  else if (data.saveError) parts.push("gagal menyimpan: " + String(data.saveError));
+  else if (Number(data.savedAt) > 0) {
+    parts.push("tersimpan " + new Date(Number(data.savedAt)).toLocaleTimeString("id-ID"));
+  } else parts.push("belum tersimpan");
+  if (Number(data.retryAt) > current) {
+    parts.push("coba lagi dalam " + Math.ceil((Number(data.retryAt) - current) / 1000) + " dtk");
+  }
+  if (data.localError) parts.push("penyimpanan lokal gagal: " + String(data.localError));
+  return parts.join(" · ");
+}
+
 /**
  * Build a bounded, privacy-safe health report from shell facts and local UI
  * state. The input is data only; no DOM or IPC access happens here.
@@ -40,6 +62,9 @@ export function buildHealthReport(input) {
   const storage = data.storage && typeof data.storage === "object" ? data.storage : {};
   const facts = snapshot.storage && typeof snapshot.storage === "object" ? snapshot.storage : {};
   const now = Number(data.now) || Date.now();
+  const updateCheck = data.updateCheck && typeof data.updateCheck === "object" ? data.updateCheck : null;
+  const configRev = Number.isFinite(Number(data.configRev)) ? Number(data.configRev) : null;
+  const diskRev = Number.isFinite(Number(snapshot.config_rev)) ? Number(snapshot.config_rev) : null;
   const known = new Set(services.map((service) => service.id));
   const alive = unique((Array.isArray(snapshot.alive_services) ? snapshot.alive_services : [])
     .map(idFromLabel));
@@ -77,6 +102,10 @@ export function buildHealthReport(input) {
       "config " + (Number(facts.config_bytes) || 0) + " B, log "
         + (Number(facts.log_bytes) || 0) + " B.");
   }
+  if (storage.localError) {
+    check("local-storage", "fail", "Gagal menulis pengaturan lokal",
+      String(storage.localError));
+  }
   if (storage.saveError) {
     check("config", "fail", "Gagal menyimpan konfigurasi", String(storage.saveError));
   } else if (storage.load === "timeout") {
@@ -93,6 +122,18 @@ export function buildHealthReport(input) {
       "Snapshot pertama akan dibuat setelah perubahan pengaturan.");
   } else {
     check("config", "ok", "Konfigurasi tersedia", "Membaca dan menyimpan konfigurasi lokal aktif.");
+  }
+  if (hasSnapshot && configRev !== null && diskRev !== null) {
+    if (diskRev > configRev) {
+      check("config-rev", "warn", "Konfigurasi disk lebih baru",
+        "Revisi disk " + diskRev + " lebih tinggi dari revisi UI " + configRev + ".");
+    } else if (configRev > diskRev) {
+      check("config-rev", "warn", "Perubahan konfigurasi belum tersimpan",
+        "Revisi UI " + configRev + " belum sama dengan revisi disk " + diskRev + ".");
+    } else {
+      check("config-rev", "ok", "Revisi konfigurasi sinkron",
+        "UI dan disk sama-sama di revisi " + configRev + ".");
+    }
   }
   if (disabledLive.length) {
     check("disabled-live", "warn", "Layanan nonaktif masih hidup",
@@ -126,6 +167,10 @@ export function buildHealthReport(input) {
   } else {
     check("errors", "ok", "Tidak ada kesalahan baru",
       "Tidak ada kegagalan aksi yang tercatat dalam 15 menit terakhir.");
+  }
+  if (updateCheck && Number(updateCheck.at) > 0 && updateCheck.ok === false) {
+    check("update-check", "warn", "Pemeriksaan pembaruan gagal",
+      String(updateCheck.message || "Kesalahan jaringan atau rilis tidak valid."));
   }
   if (hasSnapshot && !staleLive.length && !activeMissing && !companionMissing
     && !disabledLive.length && !overBudget) {

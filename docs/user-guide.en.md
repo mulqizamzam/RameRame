@@ -199,12 +199,12 @@ The same list is available in the app: **Settings → Bantuan**, together with t
 | **Security** | PIN, Windows Hello, auto-lock |
 | **Appearance** | Icon size: 40 / 48 / 56 px. Theme mode: **System**, **Dark**, or **Light** (the choice is stored locally on the device and is not exported). |
 | **Adblock** | On/off, version info, Check now |
-| **Data** | Export / import configuration |
-| **Diagnostics** | WebView and local-storage health summary, recent errors; Refresh and Copy report buttons |
+| **Data** | Export / import configuration plus revision/save status |
+| **Diagnostics** | WebView and local-storage health summary, recent errors, update-check status; Refresh and Copy report buttons; refreshes automatically |
 
 Note: *"Start automatically when the computer turns on"* is displayed but **not available**.
 
-Under Settings → **Diagnostics**, RameRame compares local service state with the shell's WebView snapshot. Checks cover disabled services that are still live, WebViews without a service entry, an active service that is not running, the **Hidup bareng** limit, tray availability, configuration load/save failures, and action errors in the last 15 minutes. The report contains only service ids/names and file sizes, never service URLs or page content; **Copy report** copies plain text to the clipboard for a bug report.
+Under Settings → **Diagnostics**, RameRame compares local service state with the shell's WebView snapshot. Checks cover disabled services that are still live, WebViews without a service entry, an active service that is not running, the **Hidup bareng** limit, tray availability, configuration load/save or localStorage write failures, UI/disk revision drift, failed update checks, and action errors in the last 15 minutes. The report contains only service ids/names and file sizes, never service URLs or page content; **Copy report** copies plain text to the clipboard for a bug report.
 
 ## 16. Beginner tips
 

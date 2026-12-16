@@ -52,7 +52,7 @@ RameRame opens many web services (WhatsApp, Telegram, YouTube, Gmail, and 27 mor
 - **23** config keys with the `config.json` shape `{ rev, data }`;
 - bridge reports: `{v:1,t:"hello"|"notif"|"pagepointer"}`;
 - version `0.16.1`;
-- 18 Rust core tests + 5 Rust util tests + 27 Rust library tests total + browser logic tests + config flow tests.
+- 18 Rust core tests + 5 Rust util tests + 28 Rust library tests total + browser logic tests + config flow tests.
 
 ## Requirements
 
@@ -122,7 +122,7 @@ docs/                     bilingual docs + OPERATIONS.md
 
 ## Verification performed
 
-- `npm test` → passed (`TEST_EXIT:0`), including 18/18 `core` tests and 5/5 `util` tests; `cargo test --lib` → 27/27 passed.
+- `npm test` → passed (`TEST_EXIT:0`), including 18/18 `core` tests and 5/5 `util` tests; `cargo test --lib` → 28/28 passed.
 - `node --check` on all JS files → passed via `npm run lint` in CI.
 - `cargo check --release` for the Windows target → passed (Rust 1.100.1, MSVC toolchain).
 - NSIS installer built on Windows 10/11: `RameRame_0.16.1_x64-setup.exe` (2.2 MiB), installed silently; the app opens a "RameRame" window and writes `ramerame.log` (`startup`, `health-config-ok/empty`).

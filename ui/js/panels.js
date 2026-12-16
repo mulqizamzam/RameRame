@@ -2,20 +2,39 @@ import { el, invoke, S } from "./store.js";
 
 export const PANELS = ["pickerPanel", "ctxPanel", "editPanel", "confirmPanel", "settingsPanel",
   "dlPanel", "inboxPanel", "svcPanel", "updatePanel", "quickPanel", "permPanel", "splitPicker"];
+export const ACTION_MENUS = [
+  ["muteMenu", "muteBtn"], ["notifMenu", "notifBtn"],
+  ["inboxMenu", "inboxMenuBtn"], ["dlMenu", "dlMenuBtn"],
+];
 let seq = 0;
 const call = async (name, args) => { try { await invoke(name, args); } catch {} };
 let lastFocus = null;
 let confirmAction = null;
 
+export function closeActionMenus(except = "") {
+  for (const [menuId, buttonId] of ACTION_MENUS) {
+    if (menuId === except) continue;
+    const menu = el(menuId);
+    if (menu) menu.hidden = true;
+    const button = el(buttonId);
+    if (button) button.setAttribute("aria-expanded", "false");
+  }
+}
+
 export async function openPanel(id) {
   if (S.appLocked) return;
   const panel = el(id);
   if (!panel) return;
+  closeActionMenus();
   const dropPicking = id !== "splitPicker" && !el("splitPicker").hidden;
   if (!panel.hasAttribute("role")) panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "true");
   const seen = ++seq;
-  lastFocus = document.activeElement;
+  const open = PANELS.some((name) => {
+    const node = el(name);
+    return node && !node.hidden;
+  });
+  if (!open) lastFocus = document.activeElement;
   for (const name of PANELS) {
     const other = el(name);
     if (other && other !== panel) { other.hidden = true; }
@@ -44,6 +63,9 @@ export async function closePanels() {
   const seen = seq;
   await new Promise((r) => setTimeout(r, 0));
   if (seen !== seq) return;
+  const focusTarget = lastFocus;
+  lastFocus = null;
+  closeActionMenus();
   const dropPicking = !el("splitPicker").hidden;
   for (const name of PANELS) {
     const panel = el(name);
@@ -62,7 +84,7 @@ export async function closePanels() {
     await call("set_drawer_open", { open: false });
   }
   if (!S.appLocked) await call("set_services_visible", { visible: true });
-  if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  if (focusTarget && document.contains(focusTarget)) focusTarget.focus();
 }
 
 export function askConfirm(title, body, action) {

@@ -1,5 +1,5 @@
 import {
-  CFG_KEYS, MUTE_DEFAULTS, iconSizeValue, loadMute, maxAliveValue, plainObject, storedServices, zoomScale,
+  CFG_KEYS, MUTE_DEFAULTS, capDownloadHistory, iconSizeValue, loadMute, maxAliveValue, plainObject, saveRetryDelay, storedServices, zoomScale,
   stringList, themeModeValue, validId, validUrl
 } from "./core.js";
 
@@ -10,7 +10,23 @@ export const read = (key, fallback = null) => {
   try { const v = localStorage.getItem(key); return v === null ? fallback : v; }
   catch { return fallback; }
 };
-export const write = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+export const write = (key, value) => {
+  try {
+    localStorage.setItem(key, value);
+    if (S.storage.localError) {
+      S.storage.localError = "";
+      notifyStorage();
+    }
+    return true;
+  } catch (error) {
+    const message = String((error && error.message) || error || "penyimpanan lokal gagal");
+    const first = !S.storage.localError;
+    S.storage.localError = message;
+    if (first) reportError("menyimpan pengaturan lokal", message);
+    notifyStorage();
+    return false;
+  }
+};
 export const readJson = (key, fallback) => {
   try { return JSON.parse(read(key, "null")) ?? fallback; } catch { return fallback; }
 };
@@ -26,8 +42,11 @@ export const S = {
   downloads: [], inboxItems: [], dlSeenAt: 0, inboxSeenAt: 0,
   running: new Map(), adblockEnabled: true, adblockInfo: {},
   updateUrl: "", installerPath: "", latest: "", updateAsset: "", trayReady: false,
+  updateCheck: { at: 0, ok: true, message: "" },
   errors: [],
-  storage: { load: "unknown", savedAt: 0, saveError: "" },
+  storage: {
+    load: "unknown", savedAt: 0, saveError: "", saving: false, retryAt: 0, localError: "",
+  },
 };
 
 export const CATALOG = [
@@ -66,6 +85,11 @@ export const CATALOG = [
 
 const DEFAULT_SERVICES = [{ id: "whatsapp", name: "WhatsApp", url: "https://web.whatsapp.com/", brand: "whatsapp", color: "#1faa55", iconColor: "#ffffff" }];
 let saveTimer = null;
+let retryTimer = null;
+let saveInFlight = false;
+let saveQueued = false;
+let saveFailures = 0;
+let saveDirty = false;
 
 export function hydrate() {
   const stored = storedServices(readJson("ramerame.services", null));
@@ -86,9 +110,7 @@ export function hydrate() {
   S.zoomByService = plainObject(readJson("ramerame.zoomByService", {}));
   S.zoom = zoomScale(undefined, read("ramerame.zoom", "1"));
   const storedDownloads = readJson("ramerame.downloads", []);
-  S.downloads = Array.isArray(storedDownloads)
-    ? storedDownloads.filter((item) => item && typeof item === "object" && !Array.isArray(item))
-    : [];
+  S.downloads = capDownloadHistory(storedDownloads, 50);
   S.dlSeenAt = Number(read("ramerame.dlSeenAt", "")) || Date.now();
   S.inboxSeenAt = Number(read("ramerame.notifSeenAt", "0")) || 0;
   S.adblockEnabled = read("ramerame.ytAdblock", "1") !== "0";
@@ -103,8 +125,18 @@ export function reportError(scope, error) {
   S.lastError = entry;
   S.errors.unshift(entry);
   S.errors = S.errors.slice(0, 20);
-  window.dispatchEvent(new CustomEvent("ramerame-error", { detail: S.lastError }));
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function"
+    && typeof CustomEvent === "function") {
+    window.dispatchEvent(new CustomEvent("ramerame-error", { detail: S.lastError }));
+  }
   return message;
+}
+
+function notifyStorage() {
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function"
+    && typeof CustomEvent === "function") {
+    window.dispatchEvent(new CustomEvent("ramerame-storage"));
+  }
 }
 
 export async function invokeSafe(scope, name, args = {}) {
@@ -118,25 +150,68 @@ export async function invokeSafe(scope, name, args = {}) {
 
 export function scheduleSave() {
   if (S.applying) return;
+  saveDirty = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    S.cfgRev += 1;
-    write("ramerame.cfgRev", String(S.cfgRev));
-    const data = {};
-    for (const key of CFG_KEYS) {
-      const value = localStorage.getItem(key);
-      if (value !== null) data[key] = value;
-    }
-    invoke("save_config", { data: JSON.stringify({ rev: S.cfgRev, data }) })
-      .then(() => {
-        S.storage.savedAt = Date.now();
-        S.storage.saveError = "";
-      })
-      .catch((error) => {
-        const message = reportError("menyimpan pengaturan", error);
-        S.storage.saveError = message;
-      });
+    saveTimer = null;
+    void performSave();
   }, 250);
+}
+
+/** Flush a debounced change immediately, without waiting for the timer. */
+export function flushSave() {
+  if (S.applying) return;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  if (!saveDirty && !saveQueued && !S.storage.saveError) return;
+  void performSave();
+}
+
+async function performSave() {
+  if (saveInFlight) {
+    saveQueued = true;
+    return;
+  }
+  clearTimeout(retryTimer);
+  retryTimer = null;
+  saveInFlight = true;
+  saveQueued = false;
+  saveDirty = false;
+  S.storage.saving = true;
+  S.storage.retryAt = 0;
+  S.cfgRev += 1;
+  write("ramerame.cfgRev", String(S.cfgRev));
+  const data = {};
+  for (const key of CFG_KEYS) {
+    const value = localStorage.getItem(key);
+    if (value !== null) data[key] = value;
+  }
+  try {
+    await invoke("save_config", { data: JSON.stringify({ rev: S.cfgRev, data }) });
+    saveFailures = 0;
+    S.storage.savedAt = Date.now();
+    S.storage.saveError = "";
+    S.storage.saving = false;
+    saveInFlight = false;
+    notifyStorage();
+    if (saveQueued) {
+      saveQueued = false;
+      void performSave();
+    }
+  } catch (error) {
+    const message = reportError("menyimpan pengaturan", error);
+    S.storage.saveError = message;
+    S.storage.saving = false;
+    saveInFlight = false;
+    const delay = saveRetryDelay(saveFailures);
+    saveFailures += 1;
+    S.storage.retryAt = Date.now() + delay;
+    notifyStorage();
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      void performSave();
+    }, delay);
+  }
 }
 
 export async function applyDiskConfig() {
@@ -180,7 +255,11 @@ export function saveServices() { write("ramerame.services", JSON.stringify(S.ser
 export function savePinned() { write("ramerame.pinned", JSON.stringify([...S.pinned])); scheduleSave(); }
 export function saveDisabled() { write("ramerame.disabled", JSON.stringify([...S.disabled])); scheduleSave(); }
 export function saveGroups() { write("ramerame.groups", JSON.stringify(S.groups)); scheduleSave(); }
-export function saveDownloads() { write("ramerame.downloads", JSON.stringify(S.downloads.slice(0, 50))); scheduleSave(); }
+export function saveDownloads() {
+  S.downloads = capDownloadHistory(S.downloads, 50);
+  write("ramerame.downloads", JSON.stringify(S.downloads));
+  scheduleSave();
+}
 export function saveMute() { write("ramerame.mute", JSON.stringify(S.muteCfg)); scheduleSave(); }
 export const saveSplitPrefs = () => saveSplit();
 

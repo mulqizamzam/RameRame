@@ -3,15 +3,16 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   ADBLOCK_SHA256, ADBLOCK_VERSION, adblockReportTrusted, adblockTrusted, closeCommand, computeMute, filterDownloads, filterNotices,
-  baseName, compareVersions, duplicateName, hostOf, iconSizeValue, importRevision, installerMatchesAsset, loadMute,
+  CFG_KEYS, SETTING_LABELS, baseName, capDownloadHistory, compareVersions, describeImportSummary, duplicateName, duplicateUrlService, hostOf, iconSizeValue, importRevision, installerMatchesAsset, listNavigationIndex, loadMute,
   lockIdleMinutes, maxAliveValue,
   mergeNotice, mergeNoticeLists, movedServiceOrder, normalizePin, notifModeOf, pickInstallerAsset, plainObject,
-  filterManagedServices, parseImportBackup, quickMatchScore, safeColor, sameGroupName, serviceAriaLabel, summarizeImport, themeModeValue, validHttpsUrl, validPinText, validServiceGroup, validServiceName, validServiceUrl, zoomScale,
+  filterManagedServices, parseImportBackup, quickMatchScore, safeColor, sameGroupName, saveRetryDelay, serviceAriaLabel, splitRatioForKey, summarizeImport, themeModeValue, validHttpsUrl, validPinText, validServiceGroup, validServiceName, validServiceUrl, zoomScale,
   validUrl, validateImport, stringList, storedServices
 } from "../ui/js/core.js";
 import { CATALOG } from "../ui/js/store.js";
+import { commands as quickCommands } from "../ui/js/quick.js";
 import { ICON_PATHS } from "../ui/icons.js";
-import { buildHealthReport, formatHealthReport } from "../ui/js/health.js";
+import { buildHealthReport, formatHealthReport, formatStorageStatus, shouldAutoRefreshHealth } from "../ui/js/health.js";
 
 assert.equal(hostOf("https://www.youtube.com/watch"), "youtube.com");
 assert.equal(hostOf("not a url"), "");
@@ -92,8 +93,20 @@ const importSnap = { rev: 4, data: {
 } };
 validateImport(importSnap);
 const importSummary = summarizeImport(currentServices, { "ramerame.maxAlive": "1" }, importSnap);
-assert.deepEqual(importSummary, { added: 1, removed: 1, changed: 0, changedKeys: 1, total: 2 },
-  "import preview must count added, removed, edited services and changed settings");
+assert.equal(importSummary.added, 1);
+assert.equal(importSummary.removed, 1);
+assert.equal(importSummary.changed, 0);
+assert.equal(importSummary.changedKeys, 1);
+assert.equal(importSummary.total, 2);
+assert.deepEqual(importSummary.addedNames, ["Telegram"], "import preview must name added services");
+assert.deepEqual(importSummary.removedNames, ["Old"], "import preview must name removed services");
+assert.deepEqual(importSummary.changedKeyLabels, ["Batas Hidup bareng"],
+  "import preview must name changed settings");
+assert.match(describeImportSummary(importSummary), /Layanan: \+1, -1, ~0 \(baru: Telegram; hilang: Old\)/);
+assert.match(describeImportSummary(importSummary), /Pengaturan berubah: 1 \(Batas Hidup bareng\)/);
+for (const key of CFG_KEYS) {
+  if (key !== "ramerame.services") assert.ok(SETTING_LABELS[key], "missing import label for " + key);
+}
 const changedSnap = { rev: 5, data: {
   "ramerame.services": JSON.stringify([
     { id: "wa", name: "WhatsApp", url: "https://wa.test/" },
@@ -104,6 +117,7 @@ const changedSummary = summarizeImport(currentServices, { "ramerame.maxAlive": "
 assert.equal(changedSummary.changed, 1, "edited service must be reported");
 assert.equal(changedSummary.removed, 1, "removed service must be reported");
 assert.equal(changedSummary.changedKeys, 1, "missing setting key counts as a change");
+assert.deepEqual(changedSummary.changedNames, ["WhatsApp"], "edited service must be named");
 const downloadRows = [
   { name: "Laporan.pdf", path: "C:\\Unduhan\\Laporan.pdf", source: "wa", status: "downloading" },
   { name: "Arsip.zip", path: "C:\\Unduhan\\Arsip.zip", source: "tg", status: "completed" },
@@ -145,11 +159,48 @@ assert.equal(filterManagedServices(managed, "wa.test", "all", pinned, disabled)[
   "manager search must match URLs");
 assert.equal(filterManagedServices(managed, "", "bogus", pinned, disabled).length, 3);
 assert.equal(filterManagedServices(null, "x").length, 0);
+assert.equal(saveRetryDelay(0), 1000);
+assert.equal(saveRetryDelay(1), 2000);
+assert.equal(saveRetryDelay(20), 30000, "save retry backoff must stay capped");
+assert.equal(saveRetryDelay(-3), 1000);
+assert.equal(saveRetryDelay("nonsense"), 1000);
+const manyDownloads = Array.from({ length: 70 }, (_, i) => ({ name: "f" + i, path: "/f" + i, status: "completed" }));
+const cappedDownloads = capDownloadHistory(manyDownloads, 50);
+assert.equal(cappedDownloads.length, 50);
+assert.equal(cappedDownloads[0].name, "f0", "download history keeps the newest entries");
+assert.equal(cappedDownloads[49].name, "f49");
+assert.equal(capDownloadHistory(null).length, 0);
+assert.deepEqual(capDownloadHistory([{ name: "ok" }, null, "bad", []], 50), [{ name: "ok" }]);
+assert.equal(capDownloadHistory(manyDownloads, 0).length, 50, "invalid cap falls back to the default");
+assert.equal(listNavigationIndex("Home", 3, 5), 0);
+assert.equal(listNavigationIndex("End", 1, 5), 4);
+assert.equal(listNavigationIndex("ArrowDown", 4, 5), 4);
+assert.equal(listNavigationIndex("ArrowUp", 0, 5), 0);
+assert.equal(listNavigationIndex("ArrowDown", -1, 5), 0);
+assert.equal(listNavigationIndex("ArrowUp", 2, 0), -1);
+assert.equal(listNavigationIndex("Enter", 2, 5), 2);
+assert.equal(splitRatioForKey("ArrowRight", 0.5), 0.52);
+assert.equal(splitRatioForKey("ArrowLeft", 0.05), 0.05);
+assert.equal(splitRatioForKey("ArrowRight", 0.95), 0.95);
+assert.equal(splitRatioForKey("PageUp", 0.5), 0.6);
+assert.equal(splitRatioForKey("PageDown", 0.5), 0.4);
+assert.equal(splitRatioForKey("Home", 0.5), 0.05);
+assert.equal(splitRatioForKey("End", 0.5), 0.95);
+assert.equal(splitRatioForKey("Enter", 0.5), null);
+const duplicateSource = [{ id: "a", name: "A", url: "https://Example.test/path" }];
+assert.equal(duplicateUrlService(duplicateSource, "https://example.test/path")?.id, "a",
+  "duplicate URL detection must normalize host casing");
+assert.equal(duplicateUrlService(duplicateSource, "https://example.test/path/"), null,
+  "different paths are not duplicate endpoints");
+assert.equal(duplicateUrlService(duplicateSource, "https://example.test/path", "a"), null,
+  "the edited service must be excluded from duplicate detection");
+assert.equal(duplicateUrlService(null, "https://example.test/"), null);
 const healthServices = [
   { id: "wa", name: "WhatsApp" }, { id: "tg", name: "Telegram" }, { id: "yt", name: "YouTube" },
 ];
 const healthSnapshot = {
   version: "0.16.1",
+  config_rev: 0,
   alive_services: ["service-wa", "service-tg"],
   active_service: "service-wa",
   companion_service: "service-tg",
@@ -179,6 +230,7 @@ const healthy = buildHealthReport({
   activeId: "wa",
   companionId: "tg",
   errors: [],
+  configRev: 0,
   storage: { load: "loaded", saveError: "" },
   now: healthNow,
 });
@@ -225,6 +277,49 @@ assert.equal(over.counts.overBudget, 1, "non-pinned non-active WebViews beyond m
 const offline = buildHealthReport({ snapshot: null, services: healthServices, errors: [], storage: {} });
 assert.equal(offline.overall, "fail");
 assert.equal(checkLevel(offline, "runtime"), "fail");
+const localFailure = buildHealthReport({
+  snapshot: healthSnapshot, services: healthServices, errors: [],
+  storage: { load: "loaded", localError: "quota full" }, now: healthNow,
+});
+assert.equal(checkLevel(localFailure, "local-storage"), "fail");
+assert.match(formatHealthReport(localFailure), /quota full/);
+const revDrift = buildHealthReport({
+  snapshot: { ...healthSnapshot, config_rev: 2 }, services: healthServices, errors: [],
+  storage: { load: "loaded" }, configRev: 1, now: healthNow,
+});
+assert.equal(checkLevel(revDrift, "config-rev"), "warn");
+assert.match(formatHealthReport(revDrift), /Revisi disk 2.*revisi UI 1/);
+const revSynced = buildHealthReport({
+  snapshot: { ...healthSnapshot, config_rev: 2 }, services: healthServices, errors: [],
+  storage: { load: "loaded" }, configRev: 2, now: healthNow,
+});
+assert.equal(checkLevel(revSynced, "config-rev"), "ok");
+assert.equal(shouldAutoRefreshHealth({ panelHidden: false, documentHidden: false, section: "diagnostik" }), true);
+assert.equal(shouldAutoRefreshHealth({ panelHidden: true, documentHidden: false, section: "diagnostik" }), false);
+assert.equal(shouldAutoRefreshHealth({ panelHidden: false, documentHidden: true, section: "diagnostik" }), false);
+assert.equal(shouldAutoRefreshHealth({ panelHidden: false, documentHidden: false, section: "data" }), false);
+const updateFailure = buildHealthReport({
+  snapshot: healthSnapshot, services: healthServices, errors: [],
+  storage: { load: "loaded" }, updateCheck: { at: 1, ok: false, message: "http 503" }, now: healthNow,
+});
+assert.equal(checkLevel(updateFailure, "update-check"), "warn");
+assert.match(formatHealthReport(updateFailure), /Pemeriksaan pembaruan gagal: http 503/);
+const updateHealthy = buildHealthReport({
+  snapshot: healthSnapshot, services: healthServices, errors: [],
+  storage: { load: "loaded" }, updateCheck: { at: 1, ok: true, message: "Versi terbaru" }, now: healthNow,
+});
+assert.equal(checkLevel(updateHealthy, "update-check"), undefined,
+  "successful update checks should not add a warning");
+assert.match(formatStorageStatus({ savedAt: 1000, load: "loaded" }, 7),
+  /^Revisi 7 · tersimpan /, "Data status must show revision and last save time");
+assert.match(formatStorageStatus({ saveError: "disk penuh", retryAt: 5000 }, 8, 2000),
+  /Revisi 8 · gagal menyimpan: disk penuh · coba lagi dalam 3 dtk/);
+assert.match(formatStorageStatus({ saving: true, localError: "quota" }, 9),
+  /Revisi 9 · menyimpan… · penyimpanan lokal gagal: quota/);
+const quickIds = new Set(quickCommands().map((entry) => entry.id));
+for (const id of ["settings", "settings-services", "settings-security", "settings-diagnostics", "mark-read"]) {
+  assert.ok(quickIds.has(id), "quick palette must expose command " + id);
+}
 assert.ok(validUrl("https://example.com/"), "plain https URL must pass");
 assert.ok(validUrl("HTTP://localhost:8080"), "uppercase http URL must pass");
 for (const bad of ["https://", "https:///x", "https://?q=1", "https://#frag",
@@ -520,6 +615,10 @@ assert.match(panelsSrc, /if \(S\.linkOpen\) \{[\s\S]{0,240}await call\("close_li
 const splitSrc = readFileSync(new URL("../ui/js/split.js", import.meta.url), "utf8");
 assert.match(splitSrc, /bar\.hidden = false;/, "split view must keep the companion bar available");
 assert.match(splitSrc, /Pilih panel kanan/, "empty companion slot must invite a pick");
+assert.match(splitSrc, /divider\.setAttribute\("aria-valuenow", String\(Math\.round\(S\.splitRatio \* 100\)\)\)/,
+  "split divider must expose its current percentage");
+assert.match(splitSrc, /const ratio = splitRatioForKey\(event\.key, S\.splitRatio\);[\s\S]{0,180}S\.splitRatio = ratio;/,
+  "split divider keyboard handling must use the bounded ratio helper");
 assert.match(splitSrc, /companionClose"\)\.addEventListener\("click", \(\) => exitSplit\(\)\)/,
   "closing the companion must leave split view");
 assert.match(readFileSync(new URL("../ui/js/lock.js", import.meta.url), "utf8"),
@@ -567,6 +666,12 @@ assert.ok(settingsSrc.indexOf("const oldIds") < settingsSrc.indexOf("hydrate();"
 assert.match(settingsSrc, /importRevision\(S\.cfgRev, snap\.rev\)/, "import must keep revisions monotonic");
 assert.match(settingsSrc, /paintSettings\(\);\s*scheduleSave\(\);\s*toast\("Konfigurasi diimpor\."\)/,
   "import must persist the applied snapshot");
+assert.match(settingsSrc, /button\.tabIndex = active \? 0 : -1;/,
+  "settings tabs must use roving tabindex");
+assert.match(settingsSrc, /pane\.setAttribute\("role", "tabpanel"\);\s*pane\.setAttribute\("aria-labelledby", "setTab-" \+ pane\.dataset\.section\);/,
+  "settings panes must be labelled tabpanels");
+assert.match(settingsSrc, /event\.key === "ArrowDown" \|\| event\.key === "ArrowRight"[\s\S]{0,500}event\.key === "Home"[\s\S]{0,120}event\.key === "End"[\s\S]{0,200}selectSection\(tabs\[next\]\.dataset\.section, true\)/,
+  "settings tabs must support arrow, Home, and End navigation");
 assert.match(settingsSrc, /activeUrlChanged = true[\s\S]{0,500}await switchTo\(activeService\)/,
   "import must reopen the active service when its URL changed");
 assert.match(settingsSrc, /S\.disabled\.has\(S\.companionId\)/,
@@ -615,6 +720,8 @@ assert.match(servicesSrc, /validServiceName\(name\)[\s\S]{0,160}validServiceUrl\
 assert.match(servicesSrc, /saveEditor\(\)[\s\S]{0,900}validServiceGroup\(group\)/,
   "service edit must enforce the import field limits");
 const html = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8");
+assert.match(html, /class="settingsNav" role="tablist" aria-label="Bagian pengaturan" aria-orientation="vertical"/,
+  "settings navigation must expose a vertical tablist");
 assert.match(html, /id="editName"[^>]*maxlength="80"/, "edit name input must cap length");
 assert.match(html, /id="editUrl"[^>]*maxlength="2048"/, "edit URL input must cap length");
 assert.match(servicesSrc, /set_service_zoom[\s\S]{0,120}zoomScale\(S\.zoomByService\[service\.id\], S\.zoom\)/,
@@ -649,6 +756,25 @@ assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8")
 assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
   /quickMatchScore\(query, entry\.label, entry\.keywords \|\| ""\)[\s\S]{0,500}b\.strength - a\.strength \|\| Number\(b\.pinned\) - Number\(a\.pinned\)/,
   "quick switch must rank matches by relevance and use pin state as a tie-breaker");
+assert.match(html, /<input id="quickInput"[\s\S]{0,240}role="combobox"[\s\S]{0,240}aria-controls="quickList">/,
+  "quick palette input must expose combobox semantics");
+assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
+  /input\.setAttribute\("aria-activedescendant", active\.id\)[\s\S]{0,180}active\.scrollIntoView\(\{ block: "nearest" \}\)/,
+  "quick palette must keep the selected option visible and announced");
+const notificationsSrcA11y = readFileSync(new URL("../ui/js/notifications.js", import.meta.url), "utf8");
+assert.match(notificationsSrcA11y, /button\.setAttribute\("aria-label", count \? "Notifikasi, " \+ count \+ " belum dibaca" : "Notifikasi"\)/,
+  "notification badge must announce unread count");
+assert.match(readFileSync(new URL("../ui/js/downloads.js", import.meta.url), "utf8"),
+  /button\.setAttribute\("aria-label", count \? "Unduhan, " \+ count \+ " baru" : "Unduhan"\)/,
+  "download badge must announce new count");
+assert.match(readFileSync(new URL("../ui/js/mute.js", import.meta.url), "utf8"),
+  /button\.setAttribute\("aria-pressed", S\.muteOn \? "true" : "false"\)/,
+  "mute toggle must expose pressed state");
+assert.match(readFileSync(new URL("../ui/js/split.js", import.meta.url), "utf8"),
+  /button\.setAttribute\("aria-pressed", S\.splitOn \? "true" : "false"\)/,
+  "split toggle must expose pressed state");
+assert.match(html, /id="toast" role="status" aria-live="polite" aria-atomic="true"/,
+  "toast must be an atomic polite live region");
 assert.match(readFileSync(new URL("../src-tauri/src/commands.rs", import.meta.url), "utf8"),
   /pub fn tray_ready\(state: State<'_, AppState>\) -> bool/,
   "UI must be able to query tray availability");
@@ -661,6 +787,11 @@ assert.ok(bootSrc.indexOf("await initGate();") < bootSrc.indexOf("wireChrome();"
   "startup must resolve the lock gate before wiring UI interactions");
 assert.match(bootSrc, /S\.lockReady = true;[\s\S]{0,120}S\.trayReady = await invoke\("tray_ready"\)/,
   "startup interactions must stay disabled until the lock gate is ready");
+assert.match(bootSrc, /el\("inboxClear"\)\.addEventListener\("click", \(\) => \{[\s\S]{0,260}askConfirm\("Hapus semua notifikasi"[\s\S]{0,180}clearInbox\(\)/,
+  "clearing notification history must require confirmation");
+assert.match(readFileSync(new URL("../ui/js/notifications.js", import.meta.url), "utf8"),
+  /export async function clearInbox\(\)[\s\S]{0,220}invokeSafe\("menghapus riwayat notifikasi", "notifications_clear"\)[\s\S]{0,100}if \(error\) return false;/,
+  "notification cleanup must report native failures and skip local clearing");
 assert.match(bootSrc, /listen\("link-clicked", \(event\) => \{\s*if \(S\.appLocked\) return;/,
   "link events must not open panels before unlock");
 assert.match(bootSrc, /listen\("mute-toggle"[\s\S]{0,320}applyMute\(\);[\s\S]{0,160}if \(S\.muteOn && S\.muteCfg\.manualOn\) setManual\(0\); else setManual\(60\);/,
@@ -693,14 +824,30 @@ assert.match(html, /data-section="diagnostik"[\s\S]{0,1800}id="diagRefresh"[\s\S
 const diagnosticsSrc = readFileSync(new URL("../ui/js/diagnostics.js", import.meta.url), "utf8");
 assert.match(diagnosticsSrc, /invoke\("app_health"\)[\s\S]{0,1500}errors: S\.errors,[\s\S]{0,220}storage: S\.storage,/,
   "diagnostics UI must consume authoritative shell facts and local error/storage state");
+assert.match(diagnosticsSrc, /async function copyText\(text\)[\s\S]{0,900}document\.execCommand\("copy"\)[\s\S]{0,160}area\.remove\(\)/,
+  "diagnostics copy must fall back to a temporary textarea when the Clipboard API is unavailable");
 assert.match(settingsSrc, /if \(section === "diagnostik"\) refreshDiagnostics\(\)/,
   "opening the diagnostics tab must refresh its report");
 assert.match(settingsSrc, /wireDiagnostics\(\);/,
   "settings wiring must connect diagnostic refresh and copy controls");
+assert.match(panelsSrc, /const open = PANELS\.some[\s\S]{0,180}if \(!open\) lastFocus = document\.activeElement;/,
+  "opening a replacement panel must keep the original focus trigger");
+assert.match(panelsSrc, /const focusTarget = lastFocus;\s*lastFocus = null;[\s\S]{0,1600}focusTarget\.focus\(\)/,
+  "closing panels must restore and consume the saved focus trigger");
+assert.match(panelsSrc, /export function closeActionMenus\(except = ""\)[\s\S]{0,700}aria-expanded", "false"/,
+  "action menus must have one shared dismissal path that resets trigger state");
+assert.match(panelsSrc, /export async function closePanels\(\)[\s\S]{0,2600}closeActionMenus\(\);/,
+  "closing a panel must dismiss any open action menu");
+assert.match(bootSrc, /function setMenuOpen\(menu, open\)[\s\S]{0,400}closeActionMenus\(menu\.id\)/,
+  "menu triggers must close sibling menus and update aria-expanded");
+assert.match(bootSrc, /document\.addEventListener\("keydown", \(event\) => \{\s*if \(event\.key === "Escape"\) closeActionMenus\(\);/,
+  "Escape must dismiss action menus");
+assert.match(bootSrc, /window\.addEventListener\("pagehide", flushSave\);[\s\S]{0,220}document\.addEventListener\("visibilitychange"[\s\S]{0,120}document\.visibilityState === "hidden"[\s\S]{0,40}flushSave\(\);/,
+  "hiding or unloading the page must flush pending configuration changes");
 const healthRs = readFileSync(new URL("../src-tauri/src/health.rs", import.meta.url), "utf8");
 assert.match(healthRs, /pub fn storage_for\(dir: &Path\) -> StorageHealth[\s\S]{0,900}log_bytes: file_len\(&log_path\(dir\)\)/,
   "shell health must report local storage presence and bounded sizes");
-assert.match(healthRs, /pub fn snapshot\(app: &AppHandle, state: &AppState\) -> HealthSnapshot[\s\S]{0,1800}app_locked,\s*storage,/,
+assert.match(healthRs, /pub fn snapshot\(app: &AppHandle, state: &AppState\) -> HealthSnapshot[\s\S]{0,3000}app_locked,\s*storage,/,
   "shell health must snapshot live service, bridge, download, lock, and storage state");
 assert.match(readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8"),
   /commands::app_health,/,

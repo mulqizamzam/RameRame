@@ -1,4 +1,4 @@
-import { closeCommand, duplicateName, hostOf, sameGroupName, serviceAriaLabel, validServiceGroup, validServiceName, validServiceUrl, zoomScale } from "./core.js";
+import { closeCommand, duplicateName, duplicateUrlService, hostOf, sameGroupName, serviceAriaLabel, validServiceGroup, validServiceName, validServiceUrl, zoomScale } from "./core.js";
 import { el, invoke, markOnboarded, nextId, read, S, saveDisabled, saveGroups, savePinned, saveServices, saveSplitPrefs, scheduleSave, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
 import { emptyState, iconVisual, tile, toast, toastUndo, uniqueGroups } from "./ui.js";
@@ -167,7 +167,11 @@ export function addCustom(name, url) {
     toast("Nama (maks 80) dan URL http/https (maks 2048) diperlukan.");
     return null;
   }
+  const duplicate = duplicateUrlService(S.services, url);
   const service = addFromCatalog({ id: "custom-" + Date.now().toString(36), name, url, color: "#262a33" });
+  if (service && duplicate) {
+    toast("URL sama dengan layanan " + duplicate.name + "; layanan tetap ditambahkan.");
+  }
   return service;
 }
 
@@ -246,6 +250,7 @@ export async function saveEditor() {
     toast("Nama (maks 80), URL http/https (maks 2048), atau kelompok (maks 80) tidak valid.");
     return;
   }
+  const duplicate = duplicateUrlService(S.services, url, editing.id);
   const urlChanged = editing.url !== url;
   editing.name = name;
   editing.url = url;
@@ -258,6 +263,7 @@ export async function saveEditor() {
   invoke("set_service_media", { id: editing.id, mode: el("editMedia").value }).catch(() => {});
   saveServices();
   saveGroups();
+  if (duplicate) toast("URL sama dengan layanan " + duplicate.name + ".");
   editing = null;
   renderServices();
   await closePanels();

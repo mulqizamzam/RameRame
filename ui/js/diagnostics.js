@@ -1,8 +1,10 @@
 import { el, invoke, S } from "./store.js";
-import { buildHealthReport, formatHealthReport } from "./health.js";
+import { buildHealthReport, formatHealthReport, shouldAutoRefreshHealth } from "./health.js";
 import { toast } from "./ui.js";
 
 let lastReport = null;
+let refreshInFlight = false;
+let ticker = null;
 
 function item(level, title, detail) {
   const node = document.createElement("div");
@@ -57,26 +59,54 @@ function paintDiagnostics(report) {
   }
 }
 
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  let copied = false;
+  try { copied = document.execCommand("copy"); } catch {}
+  area.remove();
+  return copied;
+}
+
 export async function refreshDiagnostics() {
+  if (refreshInFlight) return;
+  refreshInFlight = true;
   const summary = el("diagSummary");
   if (summary) summary.textContent = "Memeriksa status lokal…";
   let snapshot = null;
   try {
     snapshot = await invoke("app_health");
   } catch {}
-  lastReport = buildHealthReport({
-    snapshot,
-    services: S.services,
-    pinned: S.pinned,
-    disabled: S.disabled,
-    activeId: S.activeId,
-    companionId: S.companionId,
-    downloading: new Set([...S.running.values()].map((row) => row.source)),
-    errors: S.errors,
-    storage: S.storage,
+  try {
+    lastReport = buildHealthReport({
+      snapshot,
+      services: S.services,
+      pinned: S.pinned,
+      disabled: S.disabled,
+      activeId: S.activeId,
+      companionId: S.companionId,
+      downloading: new Set([...S.running.values()].map((row) => row.source)),
+      errors: S.errors,
+      storage: S.storage,
+    configRev: S.cfgRev,
+    updateCheck: S.updateCheck,
     maxAlive: S.maxAlive,
-  });
-  paintDiagnostics(lastReport);
+    });
+    paintDiagnostics(lastReport);
+  } finally {
+    refreshInFlight = false;
+  }
 }
 
 export function wireDiagnostics() {
@@ -84,11 +114,19 @@ export function wireDiagnostics() {
   el("diagCopy").addEventListener("click", async () => {
     if (!lastReport) await refreshDiagnostics();
     if (!lastReport) return;
-    try {
-      await navigator.clipboard.writeText(formatHealthReport(lastReport));
-      toast("Laporan diagnostik disalin.");
-    } catch {
-      toast("Gagal menyalin laporan diagnostik.");
-    }
+    const copied = await copyText(formatHealthReport(lastReport));
+    toast(copied ? "Laporan diagnostik disalin." : "Gagal menyalin laporan diagnostik.");
   });
+  if (!ticker) {
+    ticker = setInterval(() => {
+      const panel = el("settingsPanel");
+      const selected = panel ? panel.querySelector(".setNavItem.sel") : null;
+      if (!shouldAutoRefreshHealth({
+        panelHidden: !panel || panel.hidden,
+        documentHidden: document.hidden,
+        section: selected ? selected.dataset.section : "",
+      })) return;
+      void refreshDiagnostics();
+    }, 5000);
+  }
 }

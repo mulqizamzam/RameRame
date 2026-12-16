@@ -20,7 +20,10 @@ function bytes(value) {
 function unseen() { return S.downloads.filter((d) => d.status === "completed" && d.time > S.dlSeenAt).length; }
 
 export function renderDlBadge() {
-  el("dlBtn").title = unseen() ? "Unduhan (" + unseen() + " baru)" : "Unduhan";
+  const count = unseen();
+  const button = el("dlBtn");
+  button.title = count ? "Unduhan (" + count + " baru)" : "Unduhan";
+  button.setAttribute("aria-label", count ? "Unduhan, " + count + " baru" : "Unduhan");
 }
 function pill() {
   const node = el("dlPill");

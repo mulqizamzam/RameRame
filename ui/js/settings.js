@@ -1,4 +1,4 @@
-import { CFG_KEYS, adblockTrusted, closeCommand, filterManagedServices, iconSizeValue, importRevision, movedServiceOrder, parseImportBackup, summarizeImport, themeModeValue, validateImport } from "./core.js";
+import { CFG_KEYS, adblockTrusted, closeCommand, describeImportSummary, duplicateUrlService, filterManagedServices, iconSizeValue, importRevision, listNavigationIndex, movedServiceOrder, parseImportBackup, summarizeImport, themeModeValue, validateImport } from "./core.js";
 import { el, invoke, read, S, hydrate, saveDisabled, saveMute, savePinned, saveSplitPrefs, scheduleSave, saveServices, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
 import { clearServiceSplit, renderServices, openEditor, togglePin, toggleDisabled, startGroup, switchTo } from "./services.js";
@@ -8,6 +8,7 @@ import { hash, pushAdblockToRust } from "./updater.js";
 import { emptyState, toast, uniqueGroups } from "./ui.js";
 import { layoutChrome, renderSplitButton } from "./split.js";
 import { refreshDiagnostics, wireDiagnostics } from "./diagnostics.js";
+import { formatStorageStatus } from "./health.js";
 
 let section = "layanan";
 
@@ -22,9 +23,15 @@ export function paintSettings() {
     const active = button.dataset.section === section;
     button.classList.toggle("sel", active);
     button.setAttribute("aria-selected", active ? "true" : "false");
+    button.id = "setTab-" + button.dataset.section;
+    button.setAttribute("aria-controls", "setSection-" + button.dataset.section);
+    button.tabIndex = active ? 0 : -1;
   }
   for (const pane of el("settingsPanel").querySelectorAll(".setSection")) {
     pane.hidden = pane.dataset.section !== section;
+    pane.id = "setSection-" + pane.dataset.section;
+    pane.setAttribute("role", "tabpanel");
+    pane.setAttribute("aria-labelledby", "setTab-" + pane.dataset.section);
   }
   el("showNames").checked = S.showNames;
   el("iconSize").value = String(S.iconSize);
@@ -54,11 +61,16 @@ export function paintSettings() {
   }
   paintManage();
   paintLockSettings();
+  const storageStatus = el("storageStatus");
+  if (storageStatus) storageStatus.textContent = formatStorageStatus(S.storage, S.cfgRev);
   if (section === "diagnostik") refreshDiagnostics();
 }
 
 export function paintManage() {
   const list = el("manageList");
+  const active = document.activeElement;
+  const activeSvc = active && list.contains(active) ? active.dataset.svc || "" : "";
+  const activeAction = active && list.contains(active) ? active.dataset.action || "" : "";
   list.innerHTML = "";
   let last = "";
   const query = el("manageFilter") ? el("manageFilter").value : "";
@@ -76,9 +88,13 @@ export function paintManage() {
     last = group;
     const row = document.createElement("div");
     row.className = "manageRow";
+    row.dataset.svc = service.id;
     const name = document.createElement("span");
     name.className = "grow";
-    name.textContent = service.name + (S.pinned.has(service.id) ? " · pin" : "") + (S.disabled.has(service.id) ? " · nonaktif" : "");
+    const duplicate = duplicateUrlService(S.services, service.url, service.id);
+    name.textContent = service.name + (S.pinned.has(service.id) ? " · pin" : "")
+      + (S.disabled.has(service.id) ? " · nonaktif" : "")
+      + (duplicate ? " · URL sama dengan " + duplicate.name : "");
     row.appendChild(name);
     const up = document.createElement("button");
     up.textContent = "\u2191";
@@ -97,6 +113,7 @@ export function paintManage() {
     edit.addEventListener("click", () => openEditor(service));
     const pin = document.createElement("button");
     pin.textContent = S.pinned.has(service.id) ? "Lepas pin" : "Pin";
+    pin.setAttribute("aria-pressed", S.pinned.has(service.id) ? "true" : "false");
     pin.addEventListener("click", () => { togglePin(service); paintManage(); });
     const off = document.createElement("button");
     off.textContent = S.disabled.has(service.id) ? "Aktifkan" : "Nonaktifkan";
@@ -117,6 +134,10 @@ export function paintManage() {
       renderServices();
       paintManage();
     }));
+    for (const [button, action] of [[up, "up"], [down, "down"], [edit, "edit"], [pin, "pin"], [off, "off"], [del, "delete"]]) {
+      button.dataset.action = action;
+      button.dataset.svc = service.id;
+    }
     row.append(up, down, edit, pin, off, del);
     list.appendChild(row);
   }
@@ -133,6 +154,13 @@ export function paintManage() {
     const option = document.createElement("option");
     option.value = name;
     el("groupList").appendChild(option);
+  }
+  if (activeSvc && activeAction) {
+    const buttons = [...list.querySelectorAll("button[data-action]")];
+    const same = buttons.find((button) => button.dataset.svc === activeSvc
+      && button.dataset.action === activeAction && !button.disabled);
+    const fallback = buttons.find((button) => button.dataset.svc === activeSvc && !button.disabled);
+    (same || fallback)?.focus();
   }
 }
 
@@ -166,10 +194,7 @@ export async function importConfig() {
     validateImport(snap);
   } catch { toast("File konfigurasi tidak valid."); return; }
   const summary = summarizeImport(S.services, localConfigData(), snap);
-  const changes = summary.added || summary.removed || summary.changed || summary.changedKeys
-    ? " Layanan: +" + summary.added + ", -" + summary.removed + ", ~" + summary.changed
-      + "; pengaturan lain berubah: " + summary.changedKeys + "."
-    : " Tidak ada perbedaan dengan konfigurasi saat ini.";
+  const changes = describeImportSummary(summary);
   askConfirm("Impor konfigurasi", "Seluruh pengaturan lokal akan diganti." + changes + " Profil sesi tetap disimpan.", async () => {
     // Recovery snapshot stays outside CFG_KEYS so exports cannot carry it.
     const backup = localConfigData();
@@ -271,10 +296,7 @@ export async function restoreBackup() {
   }
   const when = backup.at ? new Date(backup.at).toLocaleString("id-ID") : "waktu tidak diketahui";
   const summary = summarizeImport(S.services, localConfigData(), backup.snap);
-  const changes = summary.added || summary.removed || summary.changed || summary.changedKeys
-    ? " Perubahan: +" + summary.added + " / -" + summary.removed + " / ~" + summary.changed
-      + " layanan, " + summary.changedKeys + " pengaturan lain."
-    : " Cadangan ini identik dengan pengaturan saat ini.";
+  const changes = describeImportSummary(summary);
   askConfirm("Pulihkan cadangan",
     "Pengaturan saat ini akan diganti dengan cadangan dari " + when + " (" + backup.serviceCount + " layanan)."
       + changes,
@@ -287,17 +309,54 @@ export async function restoreBackup() {
 }
 
 export function wireSettings() {
-  for (const button of el("settingsPanel").querySelectorAll(".setNavItem")) {
-    button.addEventListener("click", () => { section = button.dataset.section; paintSettings(); });
+  const tabs = [...el("settingsPanel").querySelectorAll(".setNavItem")];
+  const selectSection = (name, focus = false) => {
+    section = name;
+    paintSettings();
+    if (focus) tabs.find((tab) => tab.dataset.section === name)?.focus();
+  };
+  for (const button of tabs) {
+    button.addEventListener("click", () => selectSection(button.dataset.section));
   }
+  el("settingsPanel").querySelector(".settingsNav").addEventListener("keydown", (event) => {
+    const tab = event.target.closest ? event.target.closest(".setNavItem") : null;
+    if (!tab) return;
+    const index = tabs.indexOf(tab);
+    let next = -1;
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") next = (index + 1) % tabs.length;
+    else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = tabs.length - 1;
+    if (next < 0) return;
+    event.preventDefault();
+    selectSection(tabs[next].dataset.section, true);
+  });
   el("showNames").addEventListener("change", () => {
     S.showNames = el("showNames").checked;
     write("ramerame.showNames", S.showNames ? "1" : "0");
     scheduleSave();
     renderServices();
   });
+  window.addEventListener("ramerame-storage", () => {
+    const storageStatus = el("storageStatus");
+    if (storageStatus) storageStatus.textContent = formatStorageStatus(S.storage, S.cfgRev);
+  });
   el("manageFilter").addEventListener("input", paintManage);
   el("manageStatus").addEventListener("change", paintManage);
+  el("manageList").addEventListener("keydown", (event) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    const button = event.target.closest ? event.target.closest("button[data-action]") : null;
+    if (!button) return;
+    const rows = [...el("manageList").querySelectorAll(".manageRow")];
+    const current = rows.findIndex((row) => row.dataset.svc === button.dataset.svc);
+    const next = listNavigationIndex(event.key, current, rows.length);
+    if (next < 0) return;
+    event.preventDefault();
+    const buttons = [...rows[next].querySelectorAll("button[data-action]")];
+    const target = buttons.find((item) => item.dataset.action === button.dataset.action && !item.disabled)
+      || buttons.find((item) => !item.disabled);
+    target?.focus();
+  });
   el("iconSize").addEventListener("change", () => {
     S.iconSize = iconSizeValue(el("iconSize").value);
     document.documentElement.style.setProperty("--svc", S.iconSize + "px");

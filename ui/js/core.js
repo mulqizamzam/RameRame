@@ -11,6 +11,31 @@ export const CFG_KEYS = [
   "ramerame.splitRatio", "ramerame.splitCompanion", "ramerame.splitOn",
   "ramerame.notifSeenAt", "ramerame.mute", "ramerame.lockAuto"
 ];
+/** @type {Readonly<Record<string, string>>} */
+export const SETTING_LABELS = Object.freeze({
+  "ramerame.pinned": "Pin layanan",
+  "ramerame.disabled": "Status nonaktif",
+  "ramerame.groups": "Kelompok layanan",
+  "ramerame.showNames": "Tampilkan nama",
+  "ramerame.lastActive": "Layanan terakhir aktif",
+  "ramerame.onboarded": "Status pengenalan",
+  "ramerame.zoom": "Ukuran teks",
+  "ramerame.zoomByService": "Ukuran teks per layanan",
+  "ramerame.maxAlive": "Batas Hidup bareng",
+  "ramerame.downloads": "Riwayat unduhan",
+  "ramerame.dlSeenAt": "Penanda unduhan",
+  "ramerame.lastUpdateCheck": "Pemeriksaan pembaruan",
+  "ramerame.iconSize": "Ukuran ikon",
+  "ramerame.ytAdblock": "Adblock YouTube",
+  "ramerame.ytAdblockInfo": "Info adblock",
+  "ramerame.ytAdblockScript": "Skrip adblock",
+  "ramerame.splitRatio": "Rasio split",
+  "ramerame.splitCompanion": "Pendamping split",
+  "ramerame.splitOn": "Split view",
+  "ramerame.notifSeenAt": "Penanda notifikasi",
+  "ramerame.mute": "Jadwal Tenang",
+  "ramerame.lockAuto": "Kunci otomatis",
+});
 export const MUTE_DEFAULTS = Object.freeze({
   manualUntil: 0, manualOn: false, schedOn: false,
   schedStart: "22:00", schedEnd: "07:00", schedDays: "everyday", schedCustom: [1,2,3,4,5]
@@ -100,9 +125,76 @@ export function importRevision(localRev, incomingRev) {
   return Math.max(local, incoming);
 }
 
+/**
+ * Capped exponential backoff for retrying a failed configuration save.
+ * @param {unknown} attempt zero-based failure count
+ */
+export function saveRetryDelay(attempt) {
+  const value = Number.isFinite(Number(attempt)) ? Math.max(0, Math.floor(Number(attempt))) : 0;
+  return Math.min(30000, 1000 * (2 ** Math.min(value, 5)));
+}
+
+/**
+ * Keep the in-memory download history aligned with its persisted bound.
+ * @param {any[]} list @param {unknown} [max]
+ */
+export function capDownloadHistory(list, max = 50) {
+  const limit = Number.isFinite(Number(max)) && Number(max) > 0 ? Math.floor(Number(max)) : 50;
+  if (!Array.isArray(list)) return [];
+  return list.filter((item) => item && typeof item === "object" && !Array.isArray(item)).slice(0, limit);
+}
+
+/**
+ * Resolve vertical list navigation keys into a bounded row index.
+ * @param {string} key @param {number} current @param {number} length
+ */
+export function listNavigationIndex(key, current, length) {
+  const count = Number.isFinite(Number(length)) ? Math.max(0, Math.floor(Number(length))) : 0;
+  if (!count) return -1;
+  const index = Number.isFinite(Number(current)) ? Math.floor(Number(current)) : -1;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  if (key === "ArrowDown") return index < 0 ? 0 : Math.min(count - 1, index + 1);
+  if (key === "ArrowUp") return index <= 0 ? 0 : index - 1;
+  return index;
+}
+
+/**
+ * Resolve keyboard changes for the split separator ratio.
+ * @param {string} key @param {number} current
+ * @returns {number|null} clamped ratio, or null when the key is not handled
+ */
+export function splitRatioForKey(key, current) {
+  const raw = Number(current);
+  const ratio = Number.isFinite(raw) ? Math.min(0.95, Math.max(0.05, raw)) : 0.5;
+  if (key === "ArrowLeft" || key === "PageDown") {
+    return Math.min(0.95, Math.max(0.05, ratio - (key === "PageDown" ? 0.1 : 0.02)));
+  }
+  if (key === "ArrowRight" || key === "PageUp") {
+    return Math.min(0.95, Math.max(0.05, ratio + (key === "PageUp" ? 0.1 : 0.02)));
+  }
+  if (key === "Home") return 0.05;
+  if (key === "End") return 0.95;
+  return null;
+}
+
 /** @param {unknown} url */
 export function hostOf(url) {
   try { return new URL(String(url)).hostname.replace(/^www\./, ""); } catch { return ""; }
+}
+/** Canonical enough to warn about duplicate service endpoints without network access. @param {unknown} value */
+export function normalizedUrl(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  try { return new URL(raw).href; } catch { return raw.toLowerCase(); }
+}
+/** Return another service using the same normalized URL, if any. @param {any[]} services @param {unknown} url @param {unknown} [exceptId] */
+export function duplicateUrlService(services, url, exceptId = "") {
+  const target = normalizedUrl(url);
+  if (!target) return null;
+  const list = Array.isArray(services) ? services : [];
+  return list.find((service) => service && service.id !== exceptId
+    && normalizedUrl(service.url) === target) || null;
 }
 /** @param {unknown} path */
 export function baseName(path) {
@@ -217,25 +309,74 @@ export function summarizeImport(currentServices, currentData, snap) {
   let added = 0;
   let removed = 0;
   let changed = 0;
+  const addedNames = [];
+  const removedNames = [];
+  const changedNames = [];
   for (const [id, service] of importedById) {
     if (!currentById.has(id)) {
       added += 1;
+      addedNames.push(String(service.name || id));
     } else if (JSON.stringify(currentById.get(id)) !== JSON.stringify(service)) {
       changed += 1;
+      changedNames.push(String(service.name || id));
     }
   }
-  for (const id of currentById.keys()) {
-    if (!importedById.has(id)) removed += 1;
+  for (const [id, service] of currentById) {
+    if (!importedById.has(id)) {
+      removed += 1;
+      removedNames.push(String(service.name || id));
+    }
   }
   const beforeData = currentData && typeof currentData === "object" ? currentData : {};
   let changedKeys = 0;
+  const changedKeyLabels = [];
   for (const key of CFG_KEYS) {
     if (key === "ramerame.services") continue;
     const before = Object.prototype.hasOwnProperty.call(beforeData, key) ? beforeData[key] : null;
     const after = Object.prototype.hasOwnProperty.call(snap.data, key) ? snap.data[key] : null;
-    if (before !== after) changedKeys += 1;
+    if (before !== after) {
+      changedKeys += 1;
+      changedKeyLabels.push(SETTING_LABELS[key] || key);
+    }
   }
-  return { added, removed, changed, changedKeys, total: importedById.size };
+  return {
+    added, removed, changed, changedKeys, total: importedById.size,
+    addedNames, removedNames, changedNames, changedKeyLabels,
+  };
+}
+
+/** @param {unknown} names @param {number} [max] */
+function previewNames(names, max = 4) {
+  const items = Array.isArray(names) ? names.filter(Boolean).map(String) : [];
+  if (!items.length) return "";
+  if (items.length <= max) return items.join(", ");
+  return items.slice(0, max).join(", ") + ", dan " + (items.length - max) + " lainnya";
+}
+
+/** Human-readable import/restore preview using counts and affected names. @param {any} summary */
+export function describeImportSummary(summary) {
+  const data = summary && typeof summary === "object" ? summary : {};
+  const added = Number(data.added) || 0;
+  const removed = Number(data.removed) || 0;
+  const changed = Number(data.changed) || 0;
+  const changedKeys = Number(data.changedKeys) || 0;
+  if (!added && !removed && !changed && !changedKeys) {
+    return " Tidak ada perbedaan dengan konfigurasi saat ini.";
+  }
+  const parts = [];
+  if (added || removed || changed) {
+    const detail = [];
+    if (added) detail.push("baru: " + previewNames(data.addedNames));
+    if (removed) detail.push("hilang: " + previewNames(data.removedNames));
+    if (changed) detail.push("diubah: " + previewNames(data.changedNames));
+    parts.push("Layanan: +" + added + ", -" + removed + ", ~" + changed
+      + (detail.filter((entry) => !entry.endsWith(": ")).length ? " (" + detail.filter((entry) => !entry.endsWith(": ")).join("; ") + ")" : ""));
+  }
+  if (changedKeys) {
+    const labels = previewNames(data.changedKeyLabels);
+    parts.push("Pengaturan berubah: " + changedKeys + (labels ? " (" + labels + ")" : ""));
+  }
+  return " " + parts.join("; ") + ".";
 }
 /**
  * Filter download rows by a free-text query and status bucket. Running,

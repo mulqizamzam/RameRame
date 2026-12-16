@@ -140,7 +140,7 @@ Syarat ganda: jendela ≥ **1180 px logis** dan monitor ≥ **1280 px logis**. P
 | Apakah bisa auto-start saat komputer menyala? | Opsi ditampilkan tetapi **tidak tersedia**. |
 | Mengapa sesi tetap ada saat layanan dihapus? | Profil WebView2 sengaja dipertahankan agar login tidak hilang. |
 | Di mana log operasional? | `ramerame.log` dan `ramerame.log.1`, maks 512 KB per berkas. Isinya event tanpa konten pengguna. |
-| Bagaimana memeriksa kesehatan aplikasi? | Buka Pengaturan → **Diagnostik**, lalu **Segarkan**. Gunakan **Salin laporan** untuk laporan bug; laporan tidak memuat URL atau isi halaman. |
+| Bagaimana memeriksa kesehatan aplikasi? | Buka Pengaturan → **Diagnostik** (diperbarui otomatis) atau klik **Segarkan**. Gunakan **Salin laporan** untuk laporan bug; laporan tidak memuat URL atau isi halaman. |
 | Versi apa yang sedang berjalan? | `0.16.1`; ditampilkan di bar atas sebagai `RameRame v...`. |
 
 ## 6. Batasan yang belum diverifikasi

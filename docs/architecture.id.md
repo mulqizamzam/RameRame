@@ -129,7 +129,7 @@ Lapis UI memakai ES module native — **tidak ada framework dan tidak ada bundle
 
 ```
 UI: localStorage (23 CFG_KEYS)
-   │ scheduleSave(): debounce 250 ms, rev += 1
+   │ scheduleSave(): debounce 250 ms, serialkan + koalesce, rev += 1
    ▼ invoke("save_config", {data: JSON.stringify({rev,data})})
 Rust: config::save_snapshot
    ├─ pertahankan ramerame.lock dari file lama
@@ -140,6 +140,10 @@ Rust: config::save_snapshot
 Saat startup, `config::load_text` memakai `config.json` jika JSON valid; jika tidak, memakai `config.bak.json` dan menulis log `config-recovered-from-backup`. `apply_snapshot`/`newer_snapshot` hanya menerima snapshot dengan `rev` lebih besar dan membuang kunci di luar daftar yang dikelola. `ramerame.lock` tidak pernah masuk ke snapshot UI maupun ekspor.
 
 `store.js` menyimpan `ramerame.cfgRev` di localStorage sebagai penanda revisi lokal; kunci itu **bukan** salah satu dari 23 kunci yang disalin ke `config.json`.
+Hanya satu panggilan `save_config` yang berjalan pada satu waktu; perubahan selama
+penulisan digabung ke snapshot berikutnya, kegagalan dicoba ulang dengan backoff
+eksponensial berbatas, dan `pagehide`/visibility tersembunyi segera mem-flush simpanan
+atau retry yang tertunda. Kegagalan kuota/keamanan localStorage dicatat, bukan dibuang.
 
 ## 7. Alur notifikasi
 
@@ -176,7 +180,7 @@ UI: listen("notif-added") → inboxItems, badge
 
 `app_health` adalah command read-only yang mengumpulkan fakta otoritatif dari shell tanpa mengubah berkas atau memancarkan event: daftar id WebView hidup, layanan aktif/pendamping, jumlah pin, batas `Hidup bareng`, jumlah bridge terpasang, unduhan aktif, notifikasi tersimpan, status tray/split/kunci, serta keberadaan dan ukuran `config.json`, `notifications.json`, backup, dan log. Tidak ada URL, isi halaman, atau kredensial dalam snapshot.
 
-UI memisahkan dua lapis: `ui/js/health.js` adalah fungsi murni yang membandingkan snapshot shell dengan state UI (layanan, pin, nonaktif, unduhan berjalan, kesalahan terbaru, status muat/simpan) lalu menghasilkan pemeriksaan dan laporan teks; `ui/js/diagnostics.js` hanya merender dan menyalin laporan. `store.js` menyimpan hingga 20 kesalahan aksi terakhir di memori dan status muat/simpan konfigurasi, sehingga masalah yang sebelumnya hanya muncul sebagai toast singkat bisa diperiksa ulang. Kapabilitas ini menjadi dasar untuk pemantauan, pemulihan otomatis, dan pengelolaan sumber daya berikutnya tanpa menambah event atau kunci konfigurasi.
+UI memisahkan dua lapis: `ui/js/health.js` adalah fungsi murni yang membandingkan snapshot shell dengan state UI (layanan, pin, nonaktif, unduhan berjalan, kesalahan terbaru, status muat/simpan, revisi konfigurasi UI vs disk, kegagalan tulis localStorage, dan hasil pemeriksaan pembaruan terakhir) lalu menghasilkan pemeriksaan dan laporan teks; `ui/js/diagnostics.js` hanya merender dan menyalin laporan sekaligus menyegarkannya otomatis saat terlihat. `store.js` menyimpan hingga 20 kesalahan aksi terakhir di memori dan status muat/simpan konfigurasi, sehingga masalah yang sebelumnya hanya muncul sebagai toast singkat bisa diperiksa ulang. Penyalinan memakai Clipboard API dengan fallback textarea sementara. Kapabilitas ini menjadi dasar untuk pemantauan, pemulihan otomatis, dan pengelolaan sumber daya berikutnya tanpa menambah event atau kunci konfigurasi.
 
 ## 10. Pengujian dan CI
 

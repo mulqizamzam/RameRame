@@ -1,6 +1,6 @@
-import { ZOOM_STEPS, lockIdleMinutes, maxAliveValue, notifModeOf, zoomScale } from "./core.js";
-import { CATALOG, applyDiskConfig, el, hydrate, invoke, listen, markOnboarded, pushMaxAlive, pushPinned, pushPolicies, read, S, saveDownloads, saveServices, saveSplit, scheduleSave, write } from "./store.js";
-import { openPanel, closePanels, wirePanelDismiss } from "./panels.js";
+import { ZOOM_STEPS, listNavigationIndex, lockIdleMinutes, maxAliveValue, notifModeOf, zoomScale } from "./core.js";
+import { CATALOG, applyDiskConfig, el, flushSave, hydrate, invoke, listen, markOnboarded, pushMaxAlive, pushPinned, pushPolicies, read, S, saveDownloads, saveServices, saveSplit, scheduleSave, write } from "./store.js";
+import { ACTION_MENUS, closeActionMenus, openPanel, closePanels, wirePanelDismiss, askConfirm } from "./panels.js";
 import { renderPicker, renderServices, switchTo, addCustom, togglePin, openEditor, toggleDisabled, openPermDialog, savePermDialog, contextAction, updateBadge, openServiceList, renderServiceList, wireRailKeys } from "./services.js";
 import { wireNotifications, openInbox } from "./notifications.js";
 import { wireDownloads, openDownloads, renderDlBadge } from "./downloads.js";
@@ -58,6 +58,14 @@ function buildMuteMenu() {
 }
 
 function wireChrome() {
+  function setMenuOpen(menu, open) {
+    if (!menu) return;
+    if (open) closeActionMenus(menu.id);
+    menu.hidden = !open;
+    const pair = ACTION_MENUS.find(([menuId]) => menuId === menu.id);
+    const button = pair ? el(pair[1]) : null;
+    if (button) button.setAttribute("aria-expanded", open ? "true" : "false");
+  }
   el("addBtn").addEventListener("click", () => { renderPicker(""); openPanel("pickerPanel"); });
   el("svcBtn").addEventListener("click", () => { if (el("svcPanel").hidden) openServiceList(); else closePanels(); });
   el("svcFilter").addEventListener("input", () => renderServiceList(el("svcFilter").value));
@@ -65,14 +73,13 @@ function wireChrome() {
   el("svcManage").addEventListener("click", () => { import("./settings.js").then((mod) => mod.openSettings("layanan")); });
   el("svcMenuBtn").addEventListener("click", () => openSettings("layanan"));
   el("svcList").addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
     const rows = [...el("svcList").querySelectorAll(".svcRow")];
     if (!rows.length) return;
     event.preventDefault();
     const index = rows.indexOf(document.activeElement);
-    const next = event.key === "ArrowDown"
-      ? (index < 0 ? 0 : Math.min(rows.length - 1, index + 1))
-      : (index <= 0 ? 0 : index - 1);
+    const next = listNavigationIndex(event.key, index, rows.length);
+    if (next < 0) return;
     rows[next].focus();
   });
   el("welcomeAdd").addEventListener("click", () => { renderPicker(""); openPanel("pickerPanel"); });
@@ -101,12 +108,7 @@ function wireChrome() {
   const muteMenu = buildMuteMenu();
   el("muteBtn").addEventListener("click", (event) => {
     event.stopPropagation();
-    muteMenu.hidden = !muteMenu.hidden;
-  });
-  document.addEventListener("click", (event) => {
-    if (!muteMenu.hidden && !event.composedPath().includes(muteMenu) && event.target !== el("muteBtn")) {
-      muteMenu.hidden = true;
-    }
+    setMenuOpen(muteMenu, muteMenu.hidden);
   });
   const notifMenu = el("notifMenu");
   el("notifBtn").addEventListener("click", (event) => {
@@ -116,7 +118,7 @@ function wireChrome() {
     const mode = notifModeOf(service.notif);
     notifMenu.querySelectorAll("button[data-mode]").forEach((b) => b.classList.toggle("sel", b.dataset.mode === mode));
     el("notifBtn").title = "Izin notifikasi: " + mode;
-    notifMenu.hidden = !notifMenu.hidden;
+    setMenuOpen(notifMenu, notifMenu.hidden);
   });
   for (const button of notifMenu.querySelectorAll("button[data-mode]")) {
     button.addEventListener("click", async () => {
@@ -128,14 +130,9 @@ function wireChrome() {
         await invoke("set_service_notif", { id: service.id, mode }).catch(() => {});
         el("notifBtn").title = "Izin notifikasi: " + mode;
       }
-      notifMenu.hidden = true;
+      closeActionMenus();
     });
   }
-  document.addEventListener("click", (event) => {
-    if (!notifMenu.hidden && !event.composedPath().includes(notifMenu) && event.target !== el("notifBtn")) {
-      notifMenu.hidden = true;
-    }
-  });
   el("maxAlive").addEventListener("change", () => {
     S.maxAlive = maxAliveValue(el("maxAlive").value);
     write("ramerame.maxAlive", String(S.maxAlive));
@@ -178,8 +175,13 @@ function wireChrome() {
   el("ctxDelete").addEventListener("click", () => contextAction("delete"));
   el("editSave").addEventListener("click", () => import("./services.js").then((m) => m.saveEditor()));
   el("permSave").addEventListener("click", savePermDialog);
-  el("inboxClear").addEventListener("click", () => import("./notifications.js").then((m) => m.clearInbox()));
+  el("inboxClear").addEventListener("click", () => {
+    closeActionMenus();
+    askConfirm("Hapus semua notifikasi", "Riwayat notifikasi lokal akan dihapus permanen.",
+      () => import("./notifications.js").then((m) => m.clearInbox()));
+  });
   el("dlClear").addEventListener("click", () => {
+    closeActionMenus();
     const backup = S.downloads;
     S.downloads = [];
     saveDownloads();
@@ -192,14 +194,39 @@ function wireChrome() {
       renderDlBadge();
     }));
   });
-  el("inboxMenuBtn").addEventListener("click", (event) => { event.stopPropagation(); el("inboxMenu").hidden = !el("inboxMenu").hidden; });
-  el("dlMenuBtn").addEventListener("click", (event) => { event.stopPropagation(); el("dlMenu").hidden = !el("dlMenu").hidden; });
+  el("inboxMenuBtn").addEventListener("click", (event) => {
+    event.stopPropagation();
+    const menu = el("inboxMenu");
+    setMenuOpen(menu, menu.hidden);
+  });
+  el("dlMenuBtn").addEventListener("click", (event) => {
+    event.stopPropagation();
+    const menu = el("dlMenu");
+    setMenuOpen(menu, menu.hidden);
+  });
+  document.addEventListener("click", (event) => {
+    const path = event.composedPath ? event.composedPath() : [event.target];
+    for (const [menuId, buttonId] of ACTION_MENUS) {
+      const menu = el(menuId);
+      const button = el(buttonId);
+      if (!menu || menu.hidden) continue;
+      if (path.includes(menu) || (button && path.includes(button))) continue;
+      closeActionMenus(menuId);
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeActionMenus();
+  });
   el("confirmOk").addEventListener("click", () => import("./panels.js").then((m) => m.confirmOk()));
   el("confirmCancel").addEventListener("click", closePanels);
   el("appVersion").textContent = "RameRame v";
 }
 
 function wireEvents() {
+  window.addEventListener("pagehide", flushSave);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushSave();
+  });
   listen("unread-changed", (event) => {
     const [id, count] = event.payload || [];
     if (!id) return;
