@@ -62,7 +62,7 @@ RameRame opens many web services (WhatsApp, Telegram, YouTube, Gmail, and 27 mor
 | Build from source | Node.js 22 (CI version), stable Rust, Tauri CLI (`@tauri-apps/cli`), Windows for GUI build. |
 | Test without Windows | Node + `rustc` are enough for `npm test`, `lint`, `typecheck`, `check:build`, `bench`. |
 
-A Linux host without `gdk-3.0` cannot run a full `cargo build`; that is an environment limit, not a project bug.
+On this development host (WSL2) a Linux `cargo build --release --features tauri/custom-protocol` succeeds (~2 min). A Linux host without GTK dev packages (`gdk-3.0`) still cannot build the GUI; Windows remains the release target.
 
 ## Quick start
 
@@ -72,6 +72,7 @@ npm test              # contracts, browser logic, config flow, Rust tests
 npm run lint           # invariants + node --check
 npm run typecheck      # strict checkJs on ui/js/core.js
 npm run check:build   # locked Cargo metadata + rustfmt --check
+npm run coverage      # UI line coverage from the Node gates (V8)
 npm run bench          # std-only microbenchmarks
 npm run tauri -- dev   # run the app (needs Tauri toolchain)
 ```
@@ -91,6 +92,7 @@ App icons ship in `src-tauri/icons/` (generated from `icon-source.png`). If the 
 | [Troubleshooting & FAQ](docs/troubleshooting.en.md) | Common problems, recovery, limits |
 | [Glossary](docs/glossary.en.md) | Beginner terms |
 | [Operations (existing)](docs/OPERATIONS.md) | Short operational notes in English |
+| [Performance](docs/PERFORMANCE.md) | Baseline vs after, benchmarks, reverted experiments |
 
 Versi bahasa Indonesia: [README.md](README.md).
 
@@ -112,7 +114,7 @@ src-tauri/
   tauri.conf.json         app identity, CSP, bundling
   capabilities/default.json  IPC only for webview "ui"
   Cargo.toml / Cargo.lock pinned Rust dependencies
-  core/mod.rs             std-only domain logic + 15 unit tests
+  core/mod.rs             std-only domain logic + 18 unit tests
   src/                    platform shell (Rust)
 tests/                    contracts, parity, config flow, lint
 benches/perf.rs           std-only benchmarks
@@ -132,7 +134,7 @@ docs/                     bilingual docs + OPERATIONS.md
 - Interactive UI flows (add service, login, notifications, split view, tray) are not covered by automated tests; manual smoke test needed.
 - Windows Hello prompt and WebView2 COM callbacks were only observed with the app running, not per feature.
 - Full visual equivalence: functionally equivalent UI, but simpler DOM/CSS and ES modules than the original 4,935-line script.
-- MSI bundle (`--bundles msi`) not built; NSIS is.
+- MSI bundle (`--bundles msi`) is now built (3.4 MiB) alongside NSIS (2.2 MiB); all 19 compressed UI assets were verified inside `ramerame.exe`. Installing the MSI on a clean Windows machine is still untested.
 
 ## License
 

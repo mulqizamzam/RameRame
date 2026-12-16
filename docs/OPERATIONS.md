@@ -84,13 +84,15 @@ flush window. Closing the main window hides to tray instead.
 ## Known limits
 
 - Windows runtime (WebView2, DPAPI, Hello, tray) is not verifiable on Linux hosts
-  lacking `gdk-3.0`; CI covers it statically with `cargo check` on Windows.
+  lacking `gdk-3.0`; CI covers it statically with `cargo check` on Windows. The WSL2
+  dev host with GTK present builds the Linux release (with
+  `--features tauri/custom-protocol`) and the Windows NSIS/MSI bundles.
 - Installer is unsigned; SmartScreen may require More info → Run anyway.
 - No application auto-updater for the binary; the in-app updater installs a release
   after the user downloads it.
 - `package-lock.json` pins npm dependencies; CI and release builds install with `npm ci`.
 
 Verification performed for this snapshot: `npm test`, `npm run test:ui` (Python Playwright
-+ Chromium), `npm run lint`, `npm run typecheck`, `npm run check:build`, `npm run bench`,
-and a Windows WebView2 runtime smoke test — all pass locally. No deployment or release
-was executed.
++ Chromium), `npm run lint`, `npm run typecheck`, `npm run check:build`, `npm run coverage`,
+`npm run bench`, a Linux release build, a Windows NSIS/MSI release build, and a Windows
+WebView2 runtime smoke test — all pass locally. No deployment or release was executed.

@@ -208,8 +208,8 @@ CI `qa.yml` menjalankan semua perintah di Ubuntu (Node 22 + rustfmt) dan `cargo 
 
 ## 12. Batasan verifikasi
 
-- `npm test`, `lint`, `typecheck`, `check:build`, dan `bench` lulus di host ini.
-- `cargo build` penuh **tidak** dijalankan di Linux karena `gdk-3.0` tidak tersedia.
-- Perilaku Windows (WebView2 COM, Hello, tray) dan kesetaraan visual belum diverifikasi.
+- `npm test`, `lint`, `typecheck`, `check:build`, `coverage`, dan `bench` lulus di host ini.
+- `cargo build --release --features tauri/custom-protocol` berhasil di WSL2 (GTK tersedia); build Windows NSIS + MSI juga berhasil. Host Linux tanpa `gdk-3.0` tetap tidak bisa build GUI.
+- Perilaku Windows (WebView2 COM, Hello, tray) dan kesetaraan visual belum diverifikasi otomatis.
 
 English version: [Architecture](architecture.en.md).

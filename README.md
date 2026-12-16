@@ -62,7 +62,7 @@ RameRame membuka banyak layanan web (WhatsApp, Telegram, YouTube, Gmail, dan 27 
 | Membangun dari sumber | Node.js 22 (versi CI), Rust stable, Tauri CLI (`@tauri-apps/cli`), Windows untuk build GUI. |
 | Menguji tanpa Windows | Node + `rustc` cukup untuk `npm test`, `lint`, `typecheck`, `check:build`, `bench`. |
 
-Host Linux tanpa `gdk-3.0` **tidak** dapat menjalankan `cargo build` penuh; ini bukan bug proyek, melainkan batasan lingkungan.
+Di lingkungan pengembangan ini (WSL2) `cargo build --release --features tauri/custom-protocol` untuk Linux berhasil (±2 mnt). Host Linux tanpa GTK dev (`gdk-3.0`) tetap tidak bisa build GUI; target rilis resmi tetap Windows.
 
 ## Mulai cepat
 
@@ -72,6 +72,7 @@ npm test              # kontrak, logika browser, alur config, tes Rust
 npm run lint           # invariant + node --check
 npm run typecheck      # checkJs ketat pada ui/js/core.js
 npm run check:build   # metadata Cargo terkunci + rustfmt --check
+npm run coverage      # cakupan baris UI dari gate Node (V8)
 npm run bench          # mikrobenchmark std-only
 npm run tauri -- dev   # jalankan aplikasi (butuh toolchain Tauri)
 ```
@@ -91,6 +92,7 @@ Ikon aplikasi sudah tersedia di `src-tauri/icons/` (dibuat dari `icon-source.png
 | [Troubleshooting & FAQ](docs/troubleshooting.id.md) | Masalah umum, pemulihan, batasan |
 | [Glosarium](docs/glossary.id.md) | Istilah untuk pemula |
 | [Operasi (existing)](docs/OPERATIONS.md) | Catatan operasional ringkas dalam bahasa Inggris |
+| [Performa](docs/PERFORMANCE.md) | Baseline vs sesudah, benchmark, percobaan yang di-revert |
 
 English version: [README.en.md](README.en.md).
 
@@ -112,7 +114,7 @@ src-tauri/
   tauri.conf.json         identitas aplikasi, CSP, bundling
   capabilities/default.json  IPC hanya untuk webview "ui"
   Cargo.toml / Cargo.lock dependensi Rust (terkunci)
-  core/mod.rs             logika domain std-only + 15 unit test
+  core/mod.rs             logika domain std-only + 18 unit test
   src/                    shell platform (Rust)
 tests/                    kontrak, paritas, alur config, lint
 benches/perf.rs           benchmark std-only
@@ -132,7 +134,7 @@ docs/                     dokumentasi bilingual + OPERATIONS.md
 - Alur interaktif di UI (tambah layanan, login, notifikasi, split view, tray) belum diuji otomatis; perlu smoke test manual.
 - Prompt Windows Hello dan callback COM WebView2 hanya terverifikasi saat aplikasi terbuka, bukan per fitur.
 - Kesetaraan visual penuh: UI fungsional setara, tetapi memakai DOM/CSS dan ES module yang lebih sederhana daripada skrip 4.935 baris asli.
-- Bundle MSI (`--bundles msi`) belum dibangun; NSIS sudah.
+- Bundle MSI (`--bundles msi`) sudah dibangun (3,4 MiB) bersama NSIS (2,2 MiB); isi aset UI terverifikasi tertanam di `ramerame.exe`. Instalasi MSI di Windows bersih belum diuji.
 
 ## Lisensi
 

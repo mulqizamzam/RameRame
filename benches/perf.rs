@@ -334,7 +334,7 @@ fn snapshot_bench() {
         },
     );
     println!(
-        "newer_snapshot 20k x 23 keys / 200 rows (control, unchanged): old {:?}, live {:?}",
+        "newer_snapshot 20k x 23 keys / 200 rows (tested core API, unused by shell): old {:?}, live {:?}",
         old, live
     );
 }
