@@ -1254,3 +1254,7 @@ assert.match(readFileSync(new URL("../ui/js/notifications.js", import.meta.url),
 assert.match(readFileSync(new URL("../ui/js/panels.js", import.meta.url), "utf8"),
   /PREFERRED_FOCUS = \{ inboxPanel: "inboxFilter", dlPanel: "dlFilter", svcPanel: "svcFilter" \}[\s\S]{0,1800}const preferred = PREFERRED_FOCUS\[id\] \? el\(PREFERRED_FOCUS\[id\]\) : null/,
   "drawers must focus their search field instead of the header menu button");
+
+assert.doesNotMatch(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
+  /markAllRead\(\);\s*toast\(/,
+  "quick mark-read must preserve markAllRead's undo toast instead of replacing it");

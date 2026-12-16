@@ -496,6 +496,34 @@ def test_tagged_notification_reread_after_update(browser, base):
     print("ok - updated tagged notification gets fresh unread state")
 
 
+def test_quick_mark_read_keeps_undo(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+          ];
+          store.S.inboxItems = [
+            { service_id: 'one', title: 'First', body: 'A', at_ms: 1000 },
+          ];
+          store.S.inboxSeenAt = 0;
+          store.S.noticeReadKeys = new Set();
+          store.S.noticeUnreadKeys = new Set();
+          return import('./js/quick.js').then((m) => m.openQuick());
+        })""")
+        page.locator("#quickInput").fill(">tandai semua")
+        page.wait_for_function("document.querySelectorAll('#quickList [role=option]').length > 0", timeout=3000)
+        page.keyboard.press("Enter")
+        page.wait_for_selector(".toastUndo", timeout=3000)
+        assert_eq(page.evaluate("import('./js/store.js').then((m) => m.S.inboxItems.length)"), 1,
+                  "quick mark-read kept the inbox item")
+        page.wait_for_function(
+            "document.getElementById('toast').textContent.includes('Semua notifikasi ditandai sudah dibaca')", timeout=3000)
+    finally:
+        context.close()
+    print("ok - quick mark-all-read preserves its undo action")
+
+
 def test_drawers_focus_their_search_fields(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -1187,6 +1215,7 @@ def main():
             test_autostart_setting(browser, base)
             test_skip_update_version(browser, base)
             test_tagged_notification_reread_after_update(browser, base)
+            test_quick_mark_read_keeps_undo(browser, base)
             test_drawers_focus_their_search_fields(browser, base)
             test_notification_mark_all_read_can_be_undone(browser, base)
             test_notification_status_filter(browser, base)

@@ -63,7 +63,6 @@ export function commands() {
     closePanels();
     const { markAllRead } = await import("./notifications.js");
     markAllRead();
-    toast("Semua notifikasi ditandai dibaca.");
   });
   push("downloads", "Buka Unduhan", "unduhan download", async () => { closePanels(); openDownloads(); });
   push("update", "Cek update sekarang", "update pembaruan", async () => { closePanels(); checkUpdate(true); });
