@@ -838,6 +838,12 @@ assert.match(settingsSrc, /if \(section === "diagnostik"\) refreshDiagnostics\(\
   "opening the diagnostics tab must refresh its report");
 assert.match(settingsSrc, /wireDiagnostics\(\);/,
   "settings wiring must connect diagnostic refresh and copy controls");
+const serviceSrcForSearch = readFileSync(new URL("../ui/js/services.js", import.meta.url), "utf8");
+assert.match(serviceSrcForSearch, /serviceListMatches\(service, query\)/,
+  "service drawer must filter through the field-safe matcher");
+assert.match(serviceSrcForSearch,
+  /\/\*\* @param \{\{name\?: string, url\?: string, group\?: string\}\} service @param \{string\} query \*\/\s*function serviceListMatches\(service, query\) \{\s*if \(!query\) return true;\s*return \[service\.name, service\.url, service\.group\]\.some\(\(value\) => String\(value \|\| ""\)\.toLowerCase\(\)\.includes\(query\)\);/,
+  "service drawer search must match name, URL, and group without crashing on missing fields");
 assert.match(panelsSrc, /const open = PANELS\.some[\s\S]{0,180}if \(!open\) lastFocus = document\.activeElement;/,
   "opening a replacement panel must keep the original focus trigger");
 assert.match(panelsSrc, /const focusTarget = lastFocus;\s*lastFocus = null;[\s\S]{0,1600}focusTarget\.focus\(\)/,

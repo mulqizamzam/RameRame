@@ -292,10 +292,7 @@ export function renderServiceList(filter = "") {
   if (!list) return;
   list.innerHTML = "";
   const query = String(filter || "").trim().toLowerCase();
-  const items = S.services.filter((service) => !query
-    || service.name.toLowerCase().includes(query)
-    || String(service.url).toLowerCase().includes(query)
-    || groupOf(service).toLowerCase().includes(query));
+  const items = S.services.filter((service) => serviceListMatches(service, query));
   let lastGroup = null;
   for (const service of items) {
     const group = groupOf(service);
@@ -340,6 +337,12 @@ export function renderServiceList(filter = "") {
     list.appendChild(emptyState("?", S.services.length ? "Layanan tidak ditemukan" : "Belum ada layanan",
       S.services.length ? "Coba kata kunci lain, atau tambah layanan baru di bawah." : "Tambahkan layanan dari katalog untuk mulai."));
   }
+}
+
+/** @param {{name?: string, url?: string, group?: string}} service @param {string} query */
+function serviceListMatches(service, query) {
+  if (!query) return true;
+  return [service.name, service.url, service.group].some((value) => String(value || "").toLowerCase().includes(query));
 }
 
 export function openServiceList() {

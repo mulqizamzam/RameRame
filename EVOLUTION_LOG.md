@@ -56,3 +56,10 @@
 - Perubahan : `ui/js/main.js` (memakai `copyTextWithFallback` dan toast kegagalan), `EVOLUTION_LOG.md`.
 - Bukti : `npm run typecheck` passed; `npm run lint` passed; `npm run check:build` passed; `npm run test:ui` passed.
 - Catatan : Di lingkungan DOM tanpa Clipboard API dan tanpa `execCommand`, tombol kembali ke label semula setelah 1,5 detik dan pengguna mendapat instruksi salin manual.
+
+## Iteration 3/20 — Toleran pencarian daftar layanan
+- Status : success
+- Tujuan : Mencegah crash saat entri layanan lama/rusak tidak memiliki `name`, `url`, atau `group`, sambil mempertahankan pencarian lintas nama, URL, dan grup.
+- Perubahan : `ui/js/services.js` (`serviceListMatches`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Perilaku normal tidak berubah; hanya akses field kini aman terhadap nilai null/undefined.
