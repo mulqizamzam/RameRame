@@ -140,3 +140,10 @@
 - Perubahan : `ui/js/main.js` (`boot().catch(...)`), `tests/parity.mjs`, `EVOLUTION_LOG.md`.
 - Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
 - Catatan : Toast hanya muncul jika inisialisasi awal melempar error; jalur normal tidak berubah.
+
+## Iteration 15/20 — Perintah cepat salin URL layanan aktif
+- Status : success
+- Tujuan : Menambah perintah quick palette untuk menyalin URL layanan yang sedang aktif dengan umpan balik berhasil/gagal.
+- Perubahan : `ui/js/quick.js` (`copy-url`), `tests/parity.mjs` (daftar perintah), `EVOLUTION_LOG.md`.
+- Bukti : `npm test` passed; `npm run lint` passed; `npm run typecheck` passed; `npm run check:build` passed.
+- Catatan : Perintah hanya muncul bila ada `S.activeId`; memakai fallback clipboard yang sama dengan diagnostics/editor.

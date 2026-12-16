@@ -359,6 +359,9 @@ const quickIds = new Set(quickCommands().map((entry) => entry.id));
 for (const id of ["settings", "settings-services", "settings-security", "settings-diagnostics", "mark-read"]) {
   assert.ok(quickIds.has(id), "quick palette must expose command " + id);
 }
+assert.match(readFileSync(new URL("../ui/js/quick.js", import.meta.url), "utf8"),
+  /if \(S\.activeId\) push\("copy-url", "Salin URL layanan aktif"[\s\S]{0,420}copyTextWithFallback\(service\.url\)/,
+  "quick palette must expose a conditional copy-URL command using the shared clipboard fallback");
 assert.ok(validUrl("https://example.com/"), "plain https URL must pass");
 assert.ok(validUrl("HTTP://localhost:8080"), "uppercase http URL must pass");
 for (const bad of ["https://", "https:///x", "https://?q=1", "https://#frag",

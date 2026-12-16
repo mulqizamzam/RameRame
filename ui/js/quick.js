@@ -1,5 +1,5 @@
 import { el, invoke, listen, read, S } from "./store.js";
-import { quickMatchScore } from "./core.js";
+import { copyTextWithFallback, quickMatchScore } from "./core.js";
 import { closePanels } from "./panels.js";
 import { switchTo, startGroup } from "./services.js";
 import { openInbox } from "./notifications.js";
@@ -48,6 +48,12 @@ export function commands() {
   push("downloads", "Buka Unduhan", "unduhan download", async () => { closePanels(); openDownloads(); });
   push("update", "Cek update sekarang", "update pembaruan", async () => { closePanels(); checkUpdate(true); });
   if (S.activeId) push("reload", "Muat ulang layanan aktif", "reload muat ulang", () => invoke("reload_service"));
+  if (S.activeId) push("copy-url", "Salin URL layanan aktif", "salin url copy", async () => {
+    const service = S.services.find((s) => s.id === S.activeId);
+    if (!service) { toast("Tidak ada layanan aktif."); return; }
+    const copied = await copyTextWithFallback(service.url);
+    toast(copied ? "URL layanan aktif disalin." : "Gagal menyalin URL layanan aktif.");
+  });
   push("add", "Tambah layanan…", "tambah layanan baru", async () => {
     closePanels();
     const { renderPicker } = await import("./services.js");
