@@ -617,3 +617,21 @@ Status setelah loop (20/20 selesai): kandidat yang dikerjakan dari daftar awal a
 **Verifikasi akhir loop 3:** lihat bagian verifikasi akhir di laporan sesi; semua gate (test, lint, typecheck, check:build, 36 tes UI, cargo test, build Windows) dijalankan ulang setelah perubahan terakhir.
 
 **Catatan:** Iterasi 4 dan 5 berbagi satu commit karena commit dilakukan setelah keduanya terverifikasi; keduanya tetap diimplementasikan dan diuji secara berurutan. Kandidat focus trap dialog dibatalkan setelah audit menemukan implementasinya sudah ada di `ui/js/panels.js`, sehingga tidak diulang.
+
+
+---
+
+## Evolution loop 4 — 10 iterations (2026-12-17)
+
+1. **Validasi impor manual dan snapshot kosong** — impor manual kembali mewajibkan minimal satu layanan; cadangan pra-impor tetap dapat dipulihkan saat berisi nol layanan. Commit `28dcaaf`. Bukti: 37 tes UI; kontrak tetap 60 perintah.
+2. **Umpan balik muat ulang layanan aktif** — helper `reloadActiveService` dipakai toolbar dan palette dengan toast sukses/gagal. Commit `162089c`. Bukti: 38 tes UI.
+3. **Ukuran profil sesi** — perintah Tauri `profile_size`, helper `directory_size` yang melewati symlink, dan tampilan ukuran di panel Edit. Commit `060fcba`. Bukti: 39 tes UI, 30 tes Rust, unit test direktori bersarang, kontrak 60 perintah/16 event/24 config key.
+4. **Periksa ulang berkas unduhan** — aksi menu memanggil `files_exist` tanpa menutup drawer dan melaporkan berkas hilang. Commit `a3d3bf2`. Bukti: 40 tes UI.
+5. **Urungkan tandai semua dibaca** — menyimpan snapshot `inboxSeenAt` dan `noticeUnreadKeys` sebelum menandai; toast Undo mengembalikannya. Commit `a8fb016`. Bukti: 41 tes UI.
+6. **Fokus kolom cari drawer** — panel inbox, unduhan, dan layanan memfokuskan input pencarian saat dibuka. Commit `ced0f2a`. Bukti: 42 tes UI.
+7. **Regresi quick mark-read** — command palette tidak lagi menimpa toast Undo milik `markAllRead`. Commit `a3d8bcd`. Bukti: 43 tes UI.
+8. **Perintah terbaru di palette** — lima perintah terakhir disimpan di localStorage dan tampil paling atas pada query `>` kosong. Commit `35e92f5`. Bukti: 44 tes UI.
+9. **Coba simpan dari tab Data** — tombol muncul saat ada perubahan tertunda/error dan memakai ulang `retrySaveNow`. Commit `f56378c`. Bukti: 45 tes UI.
+10. **Label cadangan pemulihan** — teks UI, toast, palette, dan dokumentasi tidak lagi menyebut cadangan hanya“sebelum impor”, karena snapshot juga disimpan sebelum restore. Commit `2bd310e`. Bukti: 46 tes UI.
+
+**Catatan verifikasi:** `cargo test` dijalankan dengan target cache di `/home/administrator/.cache/ramerame-cargo-target` karena filesystem `/mnt/d` dan `/tmp` kehabisan ruang saat build; artefak debug lama di `src-tauri/target/debug` dihapus untuk membebaskan ruang. Build Windows akhir diverifikasi terpisah.

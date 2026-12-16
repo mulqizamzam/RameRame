@@ -28,7 +28,7 @@ Klik ikon di sidebar. Layanan yang dipilih menjadi aktif dan halamannya ditampil
 | **Duplikat** | Membuat salinan dengan id baru dan nama `(2)` |
 | **Hapus** | Menghapus entri layanan; **sesi login tetap disimpan** di profil |
 
-Mengubah URL pada panel Edit juga menutup WebView lama agar halaman dimuat ulang dari alamat baru. Tidak ada tombol di antarmuka untuk menghapus profil secara permanen.
+Mengubah URL pada panel Edit juga menutup WebView lama agar halaman dimuat ulang dari alamat baru. Panel Edit menampilkan **ukuran profil sesi** layanan. Tombol **Hapus sesi login** menghapus cookie, cache, dan data login layanan tanpa menghapus entri layanannya.
 
 Di Pengaturan → **Layanan**, tombol **↑/↓** mengubah urutan layanan. Urutan ini dipakai oleh sidebar, palette cepat, dan pemetaan `Ctrl+1`…`Ctrl+9`; id layanan dan sesi login tidak berubah.
 
