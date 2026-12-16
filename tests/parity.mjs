@@ -1027,6 +1027,10 @@ assert.match(settingsSrc, /const storedSection = read\(SECTION_KEY, "layanan"\)[
 assert.match(readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
   /id="zoomReset"[^>]*>Reset semua ukuran teks ke 100%/,
   "appearance settings must expose a reset-all zoom control");
+assert.match(html, /id="zoomDefault"[\s\S]{0,900}id="zoomReset"/,
+  "appearance settings must expose the default zoom control");
+assert.match(settingsSrc, /el\("zoomDefault"\)\?\.addEventListener\("change"[\s\S]{0,500}S\.zoom = scale[\s\S]{0,300}write\("ramerame\.zoom", String\(scale\)\)[\s\S]{0,500}set_service_zoom/,
+  "default zoom control must persist the managed key and update services without own zoom");
 assert.match(settingsSrc, /el\("zoomReset"\)[\s\S]{0,700}S\.zoomByService = \{\}[\s\S]{0,600}set_service_zoom/,
   "reset-all zoom must clear per-service values and notify the shell");
 assert.match(settingsSrc, /if \(section === "diagnostik"\) refreshDiagnostics\(\)/,

@@ -369,6 +369,30 @@ def test_manager_group_filter(browser, base):
     print("ok - service manager filters by group and clears it with the other filters")
 
 
+def test_default_zoom_setting(browser, base):
+    context, page = new_page(browser, base)
+    try:
+        page.evaluate("""() => import('./js/store.js').then((store) => {
+          store.S.services = [
+            { id: 'one', name: 'One', url: 'https://one.test/', color: '#111111', iconColor: '#ffffff' },
+          ];
+          return import('./js/settings.js').then((m) => m.openSettings('tampilan'));
+        })""")
+        page.wait_for_selector("#settingsPanel:not([hidden])")
+        page.select_option("#zoomDefault", "1.5")
+        assert_eq(page.evaluate("import('./js/store.js').then((m) => m.S.zoom)"), 1.5,
+                  "default zoom state updates")
+        assert_eq(page.evaluate("localStorage.getItem('ramerame.zoom')"), "1.5",
+                  "default zoom is persisted in the managed key")
+        assert_eq(page.locator("#zoomLabel").text_content(), "150%", "topbar label reflects the default")
+        page.wait_for_function(
+            "window.__RAME_MOCK__.calls.some((call) => call.name === 'set_service_zoom'"
+            " && call.args.id === 'one' && call.args.scale === 1.5)", timeout=3000)
+    finally:
+        context.close()
+    print("ok - default zoom setting persists and updates services without own zoom")
+
+
 def test_editor_clear_session(browser, base):
     context, page = new_page(browser, base)
     try:
@@ -697,6 +721,7 @@ def main():
             test_clipboard_fallback(browser, base)
             test_split_divider_keyboard(browser, base)
             test_panel_focus_restoration(browser, base)
+            test_default_zoom_setting(browser, base)
             test_editor_clear_session(browser, base)
             test_quick_reset_active_zoom(browser, base)
             test_quick_duplicate_active_service(browser, base)

@@ -1,4 +1,4 @@
-import { CFG_KEYS, adblockTrusted, closeCommand, describeImportSummary, duplicateUrlService, filterManagedServices, iconSizeValue, importRevision, listNavigationIndex, manageCountLabel, movedServiceOrder, parseImportBackup, sameGroupName, summarizeImport, themeModeValue, validateImport } from "./core.js";
+import { CFG_KEYS, adblockTrusted, closeCommand, describeImportSummary, duplicateUrlService, filterManagedServices, iconSizeValue, importRevision, listNavigationIndex, manageCountLabel, movedServiceOrder, parseImportBackup, sameGroupName, summarizeImport, themeModeValue, validateImport, zoomScale } from "./core.js";
 import { el, invoke, read, S, hydrate, saveDisabled, saveMute, savePinned, saveSplitPrefs, scheduleSave, saveServices, write } from "./store.js";
 import { askConfirm, closePanels, openPanel } from "./panels.js";
 import { clearServiceSplit, renderServices, openEditor, togglePin, toggleDisabled, startGroup, switchTo } from "./services.js";
@@ -45,6 +45,15 @@ export function paintSettings() {
   el("showNames").checked = S.showNames;
   el("iconSize").value = String(S.iconSize);
   el("themeMode").value = S.themeMode;
+  const zoomDefault = el("zoomDefault");
+  const currentZoom = zoomScale(undefined, S.zoom);
+  if (zoomDefault && ![...zoomDefault.options].some((option) => Number(option.value) === currentZoom)) {
+    const custom = document.createElement("option");
+    custom.value = String(currentZoom);
+    custom.textContent = Math.round(currentZoom * 100) + "%";
+    zoomDefault.appendChild(custom);
+  }
+  if (zoomDefault) zoomDefault.value = String(currentZoom);
   el("adblockOn").checked = S.adblockEnabled;
   const lastAdblockCheck = Number(S.adblockInfo.lastCheck) || 0;
   const adblockError = String(S.adblockInfo.lastError || "").trim();
@@ -517,6 +526,22 @@ export function wireSettings() {
     scheduleSave();
   });
   const commitMute = () => { saveMute(); applyMute(); };
+  el("zoomDefault")?.addEventListener("change", () => {
+    const scale = zoomScale(el("zoomDefault").value, S.zoom);
+    S.zoom = scale;
+    write("ramerame.zoom", String(scale));
+    scheduleSave();
+    for (const service of S.services) {
+      if (!(Number(S.zoomByService[service.id]) > 0)) {
+        invoke("set_service_zoom", { id: service.id, scale }).catch(() => {});
+      }
+    }
+    const active = S.activeId ? S.services.find((service) => service.id === S.activeId) : null;
+    const shown = active ? zoomScale(S.zoomByService[active.id], S.zoom) : S.zoom;
+    const label = el("zoomLabel");
+    if (label) label.textContent = Math.round(shown * 100) + "%";
+    toast("Zoom default diatur ke " + Math.round(scale * 100) + "%.");
+  });
   el("muteSchedOn").addEventListener("change", () => {
     S.muteCfg.schedOn = el("muteSchedOn").checked;
     commitMute();
