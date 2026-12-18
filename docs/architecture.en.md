@@ -48,11 +48,11 @@ The UI uses native ES modules — **no framework, no bundler**. `ui/js/core.js` 
 | `ui/js/diagnostics.js` | Diagnostics panel: requests `app_health`, renders, copies report |
 | `bridge/bridge.js` | Page side: wraps Notification & showNotification, posts reports |
 | `adblock/youtube.js`, `adblock/manifest.json` | Bundled script + version/hash |
-| `src-tauri/core/mod.rs` | Layout, LRU, notice dedupe, config snapshot, validation + 15 tests |
+| `src-tauri/core/mod.rs` | Layout, LRU, notice dedupe, config snapshot, validation + 18 tests |
 | `src-tauri/src/state.rs` | `AppState`: Mutex/Atomic groups for services, policies, bridge, layout, notices, downloads, lock, adblock |
 | `src-tauri/src/lib.rs` | Tauri builder, plugins, setup, 60 commands, window/tray events, shutdown |
-| `src-tauri/src/commands.rs` | 36 thin commands: services, split, popup, files, adblock, config, health |
-| `src-tauri/src/health.rs` | Read-only shell health snapshot: WebViews, bridge, downloads, lock, file sizes + 1 test |
+| `src-tauri/src/commands.rs` | 41 thin commands: services, split, popup, files, adblock, config, health |
+| `src-tauri/src/health.rs` | Read-only shell health snapshot: WebViews, bridge, downloads, lock, file sizes + 2 tests |
 | `src-tauri/src/lifecycle.rs` | WebView creation, LRU, link popup, tray, shutdown |
 | `src-tauri/src/layout.rs` | Applies `core::compute_layout` to native WebViews + gate |
 | `src-tauri/src/bridge.rs` | WebView2 WebMessage receiver (Windows only) |
@@ -61,7 +61,7 @@ The UI uses native ES modules — **no framework, no bundler**. `ui/js/core.js` 
 | `src-tauri/src/config.rs` | `config.json` `{rev,data}`, backup, lock key, 24 keys |
 | `src-tauri/src/lock.rs` | DPAPI, Hello, 11 commands, Rust brake, idle watcher |
 | `src-tauri/src/shortcuts.rs` | Shortcut list + dispatch events |
-| `src-tauri/src/util.rs` | Log, atomic write, shared debounce + 3 tests |
+| `src-tauri/src/util.rs` | Log, atomic write, shared debounce + 7 tests |
 | `src-tauri/tauri.conf.json` | Identity `id.ramerame.desktop`, version, CSP, NSIS/MSI bundle |
 | `src-tauri/capabilities/default.json` | IPC only for webview `ui` |
 | `src-tauri/Cargo.toml`, `Cargo.lock` | Pinned Rust dependencies |

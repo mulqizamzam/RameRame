@@ -48,11 +48,11 @@ Lapis UI memakai ES module native — **tidak ada framework dan tidak ada bundle
 | `ui/js/diagnostics.js` | Panel Diagnostik: minta snapshot `app_health`, render, salin laporan |
 | `bridge/bridge.js` | Sisi halaman: membungkus Notification & showNotification, kirim laporan |
 | `adblock/youtube.js`, `adblock/manifest.json` | Skrip bawaan + versi/hash |
-| `src-tauri/core/mod.rs` | Layout, LRU, dedupe notifikasi, snapshot config, validasi + 15 tes |
+| `src-tauri/core/mod.rs` | Layout, LRU, dedupe notifikasi, snapshot config, validasi + 18 tes |
 | `src-tauri/src/state.rs` | `AppState`: kumpulan Mutex/Atomic untuk layanan, policy, bridge, layout, notice, download, lock, adblock |
 | `src-tauri/src/lib.rs` | Builder Tauri, plugin, setup, 60 command, event window/tray, shutdown |
-| `src-tauri/src/commands.rs` | 36 command tipis untuk layanan, split, popup, berkas, adblock, config, kesehatan |
-| `src-tauri/src/health.rs` | Snapshot kesehatan shell read-only: WebView, bridge, unduhan, lock, ukuran berkas + 1 tes |
+| `src-tauri/src/commands.rs` | 41 command tipis untuk layanan, split, popup, berkas, adblock, config, kesehatan |
+| `src-tauri/src/health.rs` | Snapshot kesehatan shell read-only: WebView, bridge, unduhan, lock, ukuran berkas + 2 tes |
 | `src-tauri/src/lifecycle.rs` | Buat WebView, LRU, popup tautan, tray, shutdown |
 | `src-tauri/src/layout.rs` | Terapkan `core::compute_layout` ke WebView native + gate |
 | `src-tauri/src/bridge.rs` | Penerima WebMessage WebView2 (khusus Windows) |
@@ -61,7 +61,7 @@ Lapis UI memakai ES module native — **tidak ada framework dan tidak ada bundle
 | `src-tauri/src/config.rs` | `config.json` `{rev,data}`, backup, lock key, 24 kunci |
 | `src-tauri/src/lock.rs` | DPAPI, Hello, 11 command, brake Rust, idle watcher |
 | `src-tauri/src/shortcuts.rs` | Daftar shortcut + dispatch event |
-| `src-tauri/src/util.rs` | Log, atomic write, debounce bersama + 3 tes |
+| `src-tauri/src/util.rs` | Log, atomic write, debounce bersama + 7 tes |
 | `src-tauri/tauri.conf.json` | Identitas `id.ramerame.desktop`, versi, CSP, bundle NSIS/MSI |
 | `src-tauri/capabilities/default.json` | IPC hanya untuk webview `ui` |
 | `src-tauri/Cargo.toml`, `Cargo.lock` | Dependensi Rust, pinned |
